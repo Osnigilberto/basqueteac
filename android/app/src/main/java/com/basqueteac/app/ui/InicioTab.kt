@@ -326,7 +326,8 @@ private fun TopTres(titulo: String, lista: List<RankEntry>, meuUid: String) {
 
 @Composable
 internal fun LinhaRanking(e: RankEntry, souEu: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val nav = LocalNav.current
+    Row(Modifier.fillMaxWidth().clickable { nav.abrir("atleta/${e.uid}") }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             "${e.rank}º",
             style = MaterialTheme.typography.titleMedium,

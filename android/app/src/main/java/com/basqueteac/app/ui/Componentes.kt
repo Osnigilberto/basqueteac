@@ -126,6 +126,8 @@ internal fun Selinho(texto: String, cor: Color = MaterialTheme.colorScheme.secon
         Text(
             texto,
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }

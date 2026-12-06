@@ -137,6 +137,8 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
                 Topo(
                     state = state,
                     titulo = if (aba == Aba.Inicio) null else aba.rotulo,
+                    foto = dados.grupo?.profiles?.get(state.uid)?.photoURL?.ifBlank { null } ?: state.photoUrl,
+                    nome = dados.grupo?.profiles?.get(state.uid)?.displayName ?: state.name,
                     pendentes = pendentes,
                     onGestao = { nav.abrir("gestao") },
                     onPerfil = { aba = Aba.Perfil },
@@ -188,6 +190,7 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
         rota == "jogo/novo" -> NovoJogoScreen(state, dados)
         rota.startsWith("jogo/") -> JogoScreen(state, rota.removePrefix("jogo/"))
         rota == "perfil/editar" -> EditarPerfilScreen(state)
+        rota.startsWith("atleta/") -> AtletaScreen(state, dados, rota.removePrefix("atleta/"))
         rota == "categorias" -> com.basqueteac.app.ui.gestao.CategoriasScreen(state)
         rota == "convites" -> com.basqueteac.app.ui.gestao.ConvitesScreen(state)
         rota == "atletas" -> com.basqueteac.app.ui.gestao.AtletasScreen(state)
@@ -207,6 +210,8 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
 private fun Topo(
     state: AppState.SignedIn,
     titulo: String?,
+    foto: String,
+    nome: String,
     pendentes: Int,
     onGestao: () -> Unit,
     onPerfil: () -> Unit,
@@ -233,7 +238,7 @@ private fun Topo(
             }
         }
         IconButton(onClick = onPerfil) {
-            Foto(state.name, state.photoUrl, 32.dp, Modifier.clip(CircleShape))
+            Foto(nome, foto, 32.dp, Modifier.clip(CircleShape))
         }
     }
 }

@@ -686,6 +686,7 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
 
 @Composable
 internal fun DesafiosTurmaScreen(state: AppState.SignedIn) {
+    val nav = com.basqueteac.app.ui.LocalNav.current
     val repo = remember { GestaoRepository() }
     val (todas, minhas) = rememberCategorias(state, repo)
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
@@ -725,7 +726,7 @@ internal fun DesafiosTurmaScreen(state: AppState.SignedIn) {
             }
             if (turma.isEmpty()) item { TextoVazio("Os desafios são feitos no app. Atletas sem conta não aparecem aqui.", Modifier.padding(horizontal = 20.dp)) }
             items(ranking, key = { it.first.id }) { (a, estrelas) ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { a.uid?.let { nav.abrir("atleta/$it") } }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val pos = ranking.indexOfFirst { it.second == estrelas } + 1
                     Text(if (estrelas > 0) "$pos" else "–", Modifier.width(28.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Foto(a.nome, a.foto, 36.dp)
@@ -758,6 +759,7 @@ private data class LinhaTurma(val a: Integrante, val presencas: Int, val estrela
 
 @Composable
 internal fun TurmaScreen(state: AppState.SignedIn) {
+    val nav = com.basqueteac.app.ui.LocalNav.current
     val repo = remember { GestaoRepository() }
     val (todas, minhas) = rememberCategorias(state, repo)
     var cat by rememberSaveable { mutableStateOf<String?>(null) }
@@ -816,7 +818,7 @@ internal fun TurmaScreen(state: AppState.SignedIn) {
             }
             if (linhas.isEmpty()) item { TextoVazio("Nenhum atleta nesta categoria ainda.", Modifier.padding(horizontal = 20.dp)) }
             items(linhas, key = { it.a.id }) { l ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable(enabled = l.a.uid != null) { l.a.uid?.let { nav.abrir("atleta/$it") } }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Foto(l.a.nome, l.a.foto, 34.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {

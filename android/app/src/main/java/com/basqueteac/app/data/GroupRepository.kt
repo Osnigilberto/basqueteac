@@ -96,7 +96,7 @@ class GroupRepository {
                 gameId to PlayerLine(
                     uid = uid,
                     team = d.getString("team") ?: "A",
-                    stats = STAT_KEYS.associateWith { k -> (d.getLong(k) ?: 0L).toInt() },
+                    stats = (STAT_KEYS + "threePointers").associateWith { k -> (d.getLong(k) ?: 0L).toInt() },
                 )
             }
             .groupBy({ it.first }, { it.second })
