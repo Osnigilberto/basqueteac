@@ -5,12 +5,14 @@
         <item name="android:windowBackground">@color/fundo</item>
     </style>
 
+    <!-- Splash: selo circular da Farmers sobre verde (claro) ou grafite (escuro) -->
     <style name="Theme.BasqueteAC.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.BasqueteAC</item>
     </style>
 
     <color name="fundo">#FAF6EF</color>
     <color name="splash">#0E3A1E</color>
+    <color name="ic_launcher_background">#0F3A21</color>
 </resources>
