@@ -3,6 +3,7 @@ import './site.css'
 import Header from '@/components/site/Header'
 import Footer from '@/components/site/Footer'
 import { site } from '@/lib/site'
+import ThemeScript from '@/components/theme/ThemeScript'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -28,7 +29,10 @@ export const metadata = {
 }
 
 export const viewport = {
-  themeColor: '#0E3A1E',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#0E3A1E' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A0A0B' },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover', // usa a tela toda no iPhone com notch (com safe-area no CSS)
@@ -36,7 +40,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${barlow.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>
         <Header />
         <main>{children}</main>

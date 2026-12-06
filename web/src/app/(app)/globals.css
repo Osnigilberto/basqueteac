@@ -1,28 +1,35 @@
 /* ==========================================
-   VARIÁVEIS CSS (Light Mode)
+   VARIÁVEIS CSS (Light Mode — cores da Antônio Carlos Farmers)
    ========================================== */
 :root {
   /* ========== CORES ========== */
-  --color-bg: #F2F2F7;
-  --color-bg-secondary: #E5E5EA;
+  --color-bg: #FAF6EF;
+  --color-bg-secondary: #F3EBDD;
   --color-surface: #FFFFFF;
-  --color-border: #D1D1D6;
-  --color-border-light: #E5E5EA;
+  --color-border: #DDD3C0;
+  --color-border-light: #EDE5D6;
 
-  --color-primary: #D94315;
-  --color-primary-light: #F4541B;
-  --color-primary-dark: #B8390F;
+  --color-primary: #0E3A1E;
+  --color-primary-light: #1F8A3A;
+  --color-primary-dark: #082714;
 
-  --color-text: #111111;
-  --color-text-secondary: #6C6C70;
-  --color-text-tertiary: #9C9CA0;
-  --color-text-muted: #C7C7CC;
+  --color-text: #13201A;
+  --color-text-secondary: #4D5A52;
+  --color-text-tertiary: #7A857E;
+  --color-text-muted: #B5BDB7;
 
   --color-success: #34C759;
   --color-success-light: #DCFCE7;
-  --color-danger: #FF3B30;
+  --color-danger: #D7080A;
   --color-danger-light: #FEE2E2;
   --color-warning: #F59E0B;
+
+  /* Cores da marca Farmers (iguais nos dois temas) */
+  --farmers-verde: #0E3A1E;
+  --farmers-creme: #F3EBDD;
+  --farmers-vermelho: #D7080A;
+  --farmers-caramelo: #BC7B3D;
+  --color-accent: #D7080A;
 
   /* ========== TIPOGRAFIA ========== */
   --font-family-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -99,6 +106,8 @@
   --color-danger: #FF453A;
   --color-danger-light: rgba(255, 69, 58, 0.15);
   --color-warning: #FFD60A;
+
+  --color-accent: #F4541B;
 }
 
 /* ==========================================

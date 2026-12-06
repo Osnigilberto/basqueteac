@@ -53,7 +53,7 @@
 }
 
 .pilar {
-  background: #fff;
+  background: var(--superficie);
   border-radius: var(--raio);
   padding: 28px;
   box-shadow: var(--sombra);
@@ -183,4 +183,41 @@
   .pilares {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Seção do app */
+.recursosApp {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.recursosApp li {
+  display: grid;
+  gap: 4px;
+  padding: 20px 22px;
+  background: var(--superficie);
+  border-radius: var(--raio);
+  border-left: 6px solid var(--verde);
+  box-shadow: var(--sombra);
+}
+
+.recursosApp li:nth-child(2) { border-left-color: var(--caramelo); }
+.recursosApp li:nth-child(3) { border-left-color: var(--vermelho); }
+
+.recursosApp strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.recursosApp span {
+  color: var(--texto-suave);
+}
+
+[data-theme='dark'] .recursosApp li {
+  border-left-color: var(--vermelho);
 }

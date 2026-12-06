@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgb(14 58 30 / 0.96);
+  background: var(--cabecalho);
   backdrop-filter: blur(8px);
   color: var(--creme);
   border-bottom: 3px solid var(--vermelho);
@@ -110,4 +110,29 @@
 
   .nav :global(.btn) { margin-top: 16px; }
   .nav :global(.btn) + :global(.btn) { margin-top: 10px; }
+}
+
+/* Botão de tema + menu (no celular). No desktop fica à direita do menu. */
+.acoesTopo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  order: 3;
+  margin-left: 20px;
+}
+
+.nav {
+  margin-left: auto;
+}
+
+.tema {
+  width: 38px;
+  height: 38px;
+  color: var(--creme);
+}
+
+@media (max-width: 760px) {
+  .acoesTopo {
+    margin-left: auto;
+  }
 }

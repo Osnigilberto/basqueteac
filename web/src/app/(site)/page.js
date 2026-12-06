@@ -19,6 +19,12 @@ const pilares = [
   },
 ]
 
+const recursosApp = [
+  { titulo: 'Atletas', texto: 'Treinos com a câmera, desafios e o ranking da turma.' },
+  { titulo: 'Famílias', texto: 'Presença e evolução do filho, e a autorização assinada pelo celular.' },
+  { titulo: 'Comissão técnica', texto: 'Chamada rápida, montagem de treino e acompanhamento de cada atleta.' },
+]
+
 export const revalidate = 300
 
 export default async function Home() {
@@ -94,6 +100,36 @@ export default async function Home() {
               <li key={t.id}>
                 <strong>{t.name}</strong>
                 <span>{t.idade}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="secao secao-creme">
+        <div className={`container ${styles.duasColunas}`}>
+          <div>
+            <span className="rotulo">App BasqueteAC</span>
+            <h2>O treino continua no celular</h2>
+            <p>
+              Atletas, famílias e comissão técnica usam o mesmo app: presença nos treinos, desafios da
+              categoria, estatísticas dos jogos e análise de arremesso com a câmera.
+            </p>
+            <div className={styles.acoes}>
+              {/* /app usa outro layout raiz: <a> faz a troca de página inteira */}
+              <a href="/app" className="btn btn-verde">
+                Entrar no app
+              </a>
+              <Link href="/inscricao" className="btn btn-contorno">
+                Ainda não sou atleta
+              </Link>
+            </div>
+          </div>
+          <ul className={styles.recursosApp}>
+            {recursosApp.map((r) => (
+              <li key={r.titulo}>
+                <strong>{r.titulo}</strong>
+                <span>{r.texto}</span>
               </li>
             ))}
           </ul>

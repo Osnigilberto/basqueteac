@@ -1,6 +1,7 @@
   import { Inter, Barlow_Condensed } from 'next/font/google'
   import './globals.css'
   import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
+import ThemeScript from '@/components/theme/ThemeScript'
 
   const inter = Inter({
     subsets: ['latin'],
@@ -35,7 +36,10 @@
   }
 
   export const viewport = {
-    themeColor: '#F4541B',
+    themeColor: [
+      { media: '(prefers-color-scheme: light)', color: '#0E3A1E' },
+      { media: '(prefers-color-scheme: dark)', color: '#111111' },
+    ],
     width: 'device-width',
     initialScale: 1,
   }
@@ -44,21 +48,8 @@
     return (
       <html lang="pt-BR" suppressHydrationWarning>
         <head>
-          {/* Aplica o tema salvo ANTES da página pintar, evitando o "flash"
-              de aparecer um tema errado por um instante ao carregar */}
-          <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){
-              try {
-                var stored = localStorage.getItem('basqueteac-theme');
-                var systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                var theme = stored || (systemPrefersDark ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-              } catch (e) {}
-            })();`,
-          }}
-        />
-        </head>
+        <ThemeScript />
+      </head>
         <body className={`${inter.variable} ${barlowCondensed.variable}`}>
           {children}
           <ServiceWorkerRegister />

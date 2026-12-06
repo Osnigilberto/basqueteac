@@ -22,7 +22,7 @@
 }
 
 .cartao {
-  background: #fff;
+  background: var(--superficie);
   border-radius: var(--raio);
   padding: 26px;
   box-shadow: var(--sombra);

@@ -16,6 +16,12 @@
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: var(--font-barlow), 'Arial Narrow', sans-serif;
 
+  /* Superfícies (mudam no tema escuro) */
+  --superficie: #fff;
+  --fundo-creme: var(--creme);
+  --borda: #cfd6d1;
+  --cabecalho: rgb(14 58 30 / 0.96);
+
   --raio: 14px;
   --sombra: 0 10px 30px rgb(8 39 20 / 0.12);
   --largura: 1120px;
@@ -140,7 +146,7 @@ p { margin: 0 0 1em; }
 }
 
 .secao-creme {
-  background: var(--creme);
+  background: var(--fundo-creme);
 }
 
 .rotulo {
@@ -231,4 +237,43 @@ li,
 dd {
   overflow-wrap: break-word;
   hyphens: auto;
+}
+
+/* ==========================================================================
+   Tema escuro — o mesmo visual escuro do app BasqueteAC
+   (fundo grafite, laranja como destaque), mantendo os logos da Farmers.
+   ========================================================================== */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --verde: #151517;
+  --verde-escuro: #0a0a0b;
+  --verde-medio: #1c1c1e;
+  --folha: #30d158;
+  --creme: #f5f5f5;
+  --creme-claro: #111111;
+  --vermelho: #f4541b;
+  --vermelho-escuro: #d94315;
+  --caramelo: #ff7043;
+
+  --texto: #f5f5f5;
+  --texto-suave: #c7c7cc;
+
+  --superficie: #1c1c1e;
+  --fundo-creme: #161618;
+  --borda: #3a3a3c;
+  --cabecalho: rgb(10 10 11 / 0.92);
+  --sombra: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+
+[data-theme='dark'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f5f5f5' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[data-theme='dark'] .btn-verde {
+  border-color: var(--borda);
 }

@@ -27,6 +27,9 @@ export default function Footer() {
             <li>
               <Link href="/inscricao">Inscrição</Link>
             </li>
+            <li>
+              <a href="/app">Área do atleta (app)</a>
+            </li>
           </ul>
         </div>
 
