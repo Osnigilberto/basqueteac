@@ -1,11 +1,14 @@
 package com.basqueteac.app.data
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
+import java.security.SecureRandom
 import java.time.Period
+import java.util.Date
 
 /** Um membro como a administração vê (lista de Membros). */
 data class MemberRow(
@@ -21,6 +24,8 @@ data class MemberRow(
     val status: String,
     val categoryIds: List<String>,
     val suggestedCategoryId: String?,
+    /** O responsável já confirmou a autorização (só o servidor grava). */
+    val temConsentimento: Boolean,
 ) {
     val idade: Int? get() = birthDate?.let {
         runCatching { Period.between(LocalDate.parse(it.take(10)), LocalDate.now()).years }.getOrNull()
@@ -54,6 +59,7 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
             status = d.getString("status") ?: "pendente",
             categoryIds = (d.get("categoryIds") as? List<String>).orEmpty(),
             suggestedCategoryId = d.getString("suggestedCategoryId"),
+            temConsentimento = d.get("consent") != null,
         )
     }.sortedBy { it.displayName.lowercase() }
 
@@ -74,8 +80,15 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
      * Aprova (ou atualiza) um membro. Menor de idade fica aguardando a
      * autorização do responsável e ainda não ganha acesso.
      */
-    suspend fun save(uid: String, roles: List<String>, categoryIds: List<String>, menor: Boolean, approverUid: String) {
-        val status = if (menor) STATUS_AGUARDANDO_RESPONSAVEL else "ativo"
+    suspend fun save(
+        uid: String,
+        roles: List<String>,
+        categoryIds: List<String>,
+        menor: Boolean,
+        temConsentimento: Boolean,
+        approverUid: String,
+    ) {
+        val status = if (menor && !temConsentimento) STATUS_AGUARDANDO_RESPONSAVEL else "ativo"
         col.document(uid).set(
             mapOf(
                 "roles" to roles,
@@ -87,6 +100,26 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
             ),
             SetOptions.merge(),
         ).await()
+    }
+
+    /**
+     * Cria o link de autorização do responsável (vale 14 dias) e devolve o token.
+     * A página pública /consentimento/{token} confirma pelo servidor.
+     */
+    suspend fun criarLinkAutorizacao(uid: String, nomeAtleta: String, adminUid: String): String {
+        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val token = bytes.joinToString("") { "%02x".format(it) }
+        db.document("organizations/$orgId/consents/$token").set(
+            mapOf(
+                "memberUid" to uid,
+                "athleteName" to nomeAtleta,
+                "createdBy" to adminUid,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 14L * 24 * 60 * 60 * 1000)),
+                "status" to "pendente",
+            ),
+        ).await()
+        return token
     }
 
     /** Descarta um cadastro (não mexe no perfil antigo em `users`). */

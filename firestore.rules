@@ -70,8 +70,27 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if signedIn() && (request.auth.uid == uid || isStaff(orgId));
-        // Entrada por convite/consentimento é gravada pelo servidor (Admin SDK)
-        allow write: if isAdmin(orgId);
+        // A aceitação do responsável (consent) é gravada só pelo servidor
+        allow write: if isAdmin(orgId)
+          && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['consent']);
+        allow delete: if isAdmin(orgId);
+
+        // Contato do responsável: só a administração (gravado pelo servidor)
+        match /private/{docId} {
+          allow read, delete: if isAdmin(orgId);
+        }
+      }
+
+      // Links de autorização do responsável (menores). A administração cria
+      // e acompanha; a página pública lê e confirma pelo servidor (Admin SDK).
+      match /consents/{token} {
+        allow read: if isAdmin(orgId);
+        allow create: if isAdmin(orgId)
+          && request.resource.data.keys().hasOnly(['memberUid', 'athleteName', 'createdBy', 'createdAt', 'expiresAt', 'status'])
+          && request.resource.data.status == 'pendente'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isAdmin(orgId);
       }
 
       match /invites/{token} {

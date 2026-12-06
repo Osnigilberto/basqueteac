@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -55,7 +56,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.content.Intent
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
@@ -83,6 +86,7 @@ private fun nomeFuncao(r: String) = when (r) {
 fun MembersScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val repo = remember { MembersRepository() }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var membros by remember { mutableStateOf<List<MemberRow>?>(null) }
@@ -151,10 +155,29 @@ fun MembersScreen(onBack: () -> Unit) {
             onSalvar = { roles, cats, menor ->
                 scope.launch {
                     val me = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
-                    runCatching { repo.save(m.uid, roles, cats, menor, me) }
+                    runCatching { repo.save(m.uid, roles, cats, menor, m.temConsentimento, me) }
                         .onFailure { erro = "Não foi possível salvar." }
                     editando = null
                     carregar()
+                }
+            },
+            onEnviarAutorizacao = {
+                scope.launch {
+                    val me = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+                    runCatching { repo.criarLinkAutorizacao(m.uid, m.displayName, me) }
+                        .onSuccess { token ->
+                            val primeiro = m.displayName.substringBefore(' ')
+                            val texto = "Olá! $primeiro foi cadastrado na Associação Antônio Carlos Farmers. " +
+                                "Por ser menor de idade, precisamos da autorização do responsável para liberar o app: " +
+                                "$SITE_URL/consentimento/$token"
+                            context.startActivity(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto),
+                                    "Enviar autorização",
+                                ),
+                            )
+                        }
+                        .onFailure { erro = "Não foi possível criar o link." }
                 }
             },
             onDescartar = {
@@ -190,8 +213,8 @@ private fun MembroLinha(m: MemberRow, categorias: List<Category>, onClick: () ->
                 Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when {
-                m.menor == true -> Selo("Menor")
                 m.status == STATUS_AGUARDANDO_RESPONSAVEL -> Selo("Aguarda responsável")
+                m.menor == true && !m.temConsentimento -> Selo("Menor")
             }
         }
     }
@@ -239,6 +262,7 @@ private fun EditarMembroSheet(
     categorias: List<Category>,
     onDismiss: () -> Unit,
     onSalvar: (roles: List<String>, categoryIds: List<String>, menor: Boolean) -> Unit,
+    onEnviarAutorizacao: () -> Unit,
     onDescartar: () -> Unit,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -317,6 +341,12 @@ private fun EditarMembroSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
             ) { Text(if (pendente) "Aprovar" else "Salvar") }
+            if (membro.status == STATUS_AGUARDANDO_RESPONSAVEL) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onEnviarAutorizacao, modifier = Modifier.fillMaxWidth()) {
+                    Text("Enviar autorização ao responsável")
+                }
+            }
             if (pendente) {
                 TextButton(onClick = { confirmarDescarte = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Descartar cadastro", color = MaterialTheme.colorScheme.error)
