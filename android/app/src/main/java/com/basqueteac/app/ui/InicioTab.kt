@@ -57,6 +57,7 @@ private val VITORIA = Color(0xFF1F8A3A)
 @Composable
 internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Aba) -> Unit) {
     val web = abrirNoWeb()
+    val nav = LocalNav.current
     val grupo = dados.grupo
     val painel = remember(grupo, state.uid) {
         grupo?.let { g ->
@@ -109,10 +110,10 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Row {
                     AtalhoTile(Icons.Filled.Add, "Criar jogo", Modifier.weight(1f)) { web("/game/new") }
-                    AtalhoTile(Icons.Filled.SportsBasketball, "Treinar", Modifier.weight(1f)) { web("/training") }
+                    AtalhoTile(Icons.Filled.SportsBasketball, "Treinar", Modifier.weight(1f)) { onAba(Aba.Treinos) }
                 }
                 Row {
-                    AtalhoTile(Icons.Filled.EmojiEvents, "Desafios", Modifier.weight(1f)) { web("/training/challenges") }
+                    AtalhoTile(Icons.Filled.EmojiEvents, "Desafios", Modifier.weight(1f)) { nav.abrir("desafios") }
                     AtalhoTile(Icons.Filled.Leaderboard, "Ranking", Modifier.weight(1f)) { onAba(Aba.Stats) }
                 }
             }
@@ -183,14 +184,14 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
                         if (sequencia > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                onClick = { web("/training") },
+                onClick = { onAba(Aba.Treinos) },
             ) {
                 Text(
                     if (sequencia == 0) "Treine hoje para começar uma sequência." else "Mantenha a sequência: treine hoje também.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                TextButton(onClick = { web("/training") }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                    Text("Abrir treino com câmera")
+                TextButton(onClick = { onAba(Aba.Treinos) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text("Abrir treinos")
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                 }
             }

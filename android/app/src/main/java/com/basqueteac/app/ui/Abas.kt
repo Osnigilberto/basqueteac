@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Leaderboard
@@ -144,57 +145,6 @@ private fun PlacarLinha(time: String, pontos: Int, venceu: Boolean) {
     }
 }
 
-// ---------------------------------------------------------------- Treinos
-
-@Composable
-internal fun TreinosTab(dados: DadosDoGrupo) {
-    val web = abrirNoWeb()
-    val hoje = LocalDate.now(ZONA)
-    val sequencia = trainingStreak(dados.diasDeTreino, hoje)
-    val noMes = dados.diasDeTreino.count { YearMonth.from(it) == YearMonth.from(hoje) }
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp)) {
-        item {
-            Secao(Icons.Filled.LocalFireDepartment, "Sua sequência") {
-                LinhaDeNumeros(
-                    "$sequencia" to if (sequencia == 1) "dia seguido" else "dias seguidos",
-                    "$noMes" to "dias no mês",
-                    "${dados.diasDeTreino.size}" to "dias no total",
-                )
-            }
-        }
-        item {
-            Secao(Icons.Filled.Videocam, "Treino com câmera") {
-                Text(
-                    "Arremesso e drible com análise do movimento. A análise é feita no próprio celular.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { web("/training") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                ) { Text("Começar treino") }
-            }
-        }
-        item {
-            Secao(Icons.Filled.EmojiEvents, "Desafios") {
-                Text("Bronze, prata e ouro em cada fundamento. Compare com a sua categoria.", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = { web("/training/challenges") }, modifier = Modifier.fillMaxWidth()) { Text("Ver desafios") }
-            }
-        }
-        item {
-            Text(
-                "Por enquanto o treino com câmera e os desafios abrem no navegador.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------- Stats
 
 private enum class Periodo { Mes, Ano, Tudo }
@@ -283,7 +233,10 @@ internal fun StatsTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
 
 @Composable
 internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut: () -> Unit) {
-    val web = abrirNoWeb()
+    val nav = LocalNav.current
+    val perfil = dados.grupo?.profiles?.get(state.uid)
+    val meuNome = perfil?.displayName ?: state.name
+    val minhaFoto = perfil?.photoURL?.takeIf { it.isNotBlank() } ?: state.photoUrl
     val uri = LocalUriHandler.current
     val carreira = remember(dados.grupo, state.uid) { dados.grupo?.let { averages(playerLog(it.finished, state.uid)) } }
     val nomesCategorias = remember(state) {
@@ -297,9 +250,9 @@ internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut:
                 Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Foto(state.name, state.photoUrl, 96.dp)
+                Foto(meuNome, minhaFoto, 96.dp)
                 Spacer(Modifier.height(12.dp))
-                Text(state.name, style = MaterialTheme.typography.headlineMedium)
+                Text(meuNome, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     state.member?.let { rolesLabel(it) } ?: "Visitante",
                     style = MaterialTheme.typography.labelLarge,
@@ -334,7 +287,7 @@ internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut:
         }
         item {
             Secao(Icons.Filled.Settings, "Conta") {
-                ItemConta("Editar perfil", Icons.AutoMirrored.Filled.OpenInNew) { web("/profile/edit") }
+                ItemConta("Editar perfil", Icons.Filled.Edit) { nav.abrir("perfil/editar") }
                 HorizontalDivider()
                 ItemConta("Site da associação", Icons.Filled.Public) { uri.openUri(SITE_URL) }
                 HorizontalDivider()

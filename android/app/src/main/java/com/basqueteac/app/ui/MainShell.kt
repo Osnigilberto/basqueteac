@@ -167,7 +167,7 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
                 when (aba) {
                     Aba.Inicio -> InicioTab(state, dados, onAba = { aba = it })
                     Aba.Jogos -> JogosTab(state, dados)
-                    Aba.Treinos -> TreinosTab(dados)
+                    Aba.Treinos -> com.basqueteac.app.ui.treino.TreinosTab(state, dados)
                     Aba.Stats -> StatsTab(state, dados)
                     Aba.Perfil -> PerfilTab(state, dados, onSignOut)
                 }
@@ -184,6 +184,10 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
         rota == "membros" -> MembersScreen(onBack = nav.voltar)
         rota == "jogo/novo" -> NovoJogoScreen(state, dados)
         rota.startsWith("jogo/") -> JogoScreen(state, rota.removePrefix("jogo/"))
+        rota == "perfil/editar" -> EditarPerfilScreen(state)
+        rota == "desafios" -> com.basqueteac.app.ui.treino.DesafiosScreen(state)
+        rota.startsWith("desafios/") -> com.basqueteac.app.ui.treino.DesafiosScreen(state, rota.removePrefix("desafios/"))
+        rota.startsWith("treino/") -> com.basqueteac.app.ui.treino.TreinoRunner(state, rota.removePrefix("treino/"))
         else -> LaunchedEffect(rota) { nav.voltar() }
     }
 }
