@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Escuro: o grafite do BasqueteAC -->
+    <color name="fundo">#111111</color>
+    <color name="splash">#111111</color>
+</resources>
