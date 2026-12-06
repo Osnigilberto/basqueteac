@@ -3,7 +3,9 @@ package com.basqueteac.app.ui.jogo
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -108,6 +110,7 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
     var duelo1 by rememberSaveable { mutableStateOf<String?>(null) }
     var duelo2 by rememberSaveable { mutableStateOf<String?>(null) }
     var salvando by remember { mutableStateOf(false) }
+    var escolhendo by rememberSaveable { mutableStateOf(1) }
 
     LaunchedEffect(Unit) {
         runCatching { repo.locaisRecentes() }.onSuccess { recentes = (listOf(LOCAL_PADRAO) + it).distinct().take(4) }
@@ -163,18 +166,24 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
         }
     }
 
+    var pedirOutro by remember { mutableStateOf(false) }
+
     TelaInterna(
         titulo = "Criar jogo",
         rotulo = "Jogos",
         rodape = {
-            Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    falta ?: if (tipo == "1v1") "${nome(duelo1)} x ${nome(duelo2)} · $quando" else "${escolhidos.size} confirmados · $quando",
+                    falta ?: if (tipo == "1v1") "${nome(duelo1)} x ${nome(duelo2)}\n$quando" else "${escolhidos.size} confirmados\n$quando",
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (falta != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    maxLines = 2,
                 )
-                BotaoPrincipal(if (salvando) "Criando…" else "Criar jogo", ::criar, enabled = falta == null, ocupado = salvando)
+                BotaoPrincipal(
+                    if (salvando) "Criando…" else "Criar jogo", ::criar,
+                    modifier = Modifier.width(160.dp), enabled = falta == null, ocupado = salvando,
+                )
             }
         },
     ) {
@@ -184,68 +193,46 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip(data == hoje, "Hoje") { dia = hoje.toString() }
                         Chip(data == hoje.plusDays(1), "Amanhã") { dia = hoje.plusDays(1).toString() }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                DatePickerDialog(ctx, { _, y, m, d -> dia = LocalDate.of(y, m + 1, d).toString() }, data.year, data.monthValue - 1, data.dayOfMonth).show()
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                        ChipIcone(Icons.Filled.CalendarMonth, data.format(DateTimeFormatter.ofPattern("dd/MM")), data != hoje && data != hoje.plusDays(1)) {
+                            DatePickerDialog(ctx, { _, y, m, d -> dia = LocalDate.of(y, m + 1, d).toString() }, data.year, data.monthValue - 1, data.dayOfMonth).show()
                         }
-                        OutlinedButton(
-                            onClick = {
-                                TimePickerDialog(ctx, { _, h, min -> hora = LocalTime.of(h, min).toString() }, horario.hour, horario.minute, true).show()
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Filled.AccessTime, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(hora)
+                        ChipIcone(Icons.Filled.AccessTime, hora, true) {
+                            TimePickerDialog(ctx, { _, h, min -> hora = LocalTime.of(h, min).toString() }, horario.hour, horario.minute, true).show()
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
                     Campo(local, { local = it }, "Local", placeholder = LOCAL_PADRAO)
                     if (recentes.size > 1) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            recentes.forEach { l -> Chip(local == l, l) { local = l } }
+                            recentes.filter { it != local }.forEach { l -> Chip(false, l) { local = l } }
                         }
                     }
                 }
             }
             item {
                 Secao(Icons.Filled.Tune, "Formato") {
-                    Segmentado(listOf("teams" to "Time x Time", "1v1" to "1×1"), tipo, { tipo = it })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BotaoOpcao("Time x Time", tipo == "teams", Modifier.weight(1f)) { tipo = "teams" }
+                        BotaoOpcao("1×1", tipo == "1v1", Modifier.weight(1f)) { tipo = "1v1" }
+                    }
                     Spacer(Modifier.height(12.dp))
-                    Text("Pontos para vencer", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
-                        ALVOS.forEach { v -> Chip(alvo == v, "$v") { alvo = v } }
+                    Text("Pontos para vencer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip(alvo == null, "Livre") { alvo = null }
-                        if (alvo != null && alvo !in ALVOS) Chip(true, "$alvo") {}
+                        ALVOS.forEach { v -> Chip(alvo == v, "$v") { alvo = v } }
+                        Chip(alvo != null && alvo !in ALVOS, if (alvo != null && alvo !in ALVOS) "$alvo" else "Outro…") { pedirOutro = true }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            alvoOutro, { alvoOutro = it.filter(Char::isDigit).take(3) },
-                            label = { Text("Outro") }, singleLine = true, modifier = Modifier.width(120.dp),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        )
-                        TextButton(onClick = { alvoOutro.toIntOrNull()?.takeIf { it > 0 }?.let { alvo = it }; alvoOutro = "" }) { Text("Usar") }
-                    }
-                    Text(
-                        "Pode mudar isso a qualquer momento, mesmo com o jogo rolando.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             if (tipo == "teams") {
                 item {
                     Secao(Icons.Filled.Checkroom, "Times") {
-                        Campo(nomeA, { nomeA = it }, "Equipe 1")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(nomeA, { nomeA = it }, singleLine = true, modifier = Modifier.weight(1f), label = { Text("Equipe 1") })
+                            Text("x", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(nomeB, { nomeB = it }, singleLine = true, modifier = Modifier.weight(1f), label = { Text("Equipe 2") })
+                        }
                         Spacer(Modifier.height(6.dp))
-                        Campo(nomeB, { nomeB = it }, "Equipe 2")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PRESETS_TIMES.forEach { (a, b) ->
                                 Chip(nomeA == a && nomeB == b, "${a.removePrefix("Time ")} x ${b.removePrefix("Time ")}") { nomeA = a; nomeB = b }
@@ -256,27 +243,28 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                 item {
                     Secao(
                         Icons.Filled.Groups, "Quem vai jogar",
-                        extra = { Text("${escolhidos.size} confirmados", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary) },
+                        extra = { Text("${escolhidos.size}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold) },
                     ) {
-                        OutlinedTextField(
-                            busca, { busca = it },
-                            placeholder = { Text("Buscar jogador…") },
-                            leadingIcon = { Icon(Icons.Filled.Search, null) },
-                            singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        )
-                        Row {
-                            TextButton(onClick = { escolhidos = (escolhidos + visiveis.map { it.uid }).distinct() }) { Text("Todos") }
-                            TextButton(onClick = { escolhidos = escolhidos - visiveis.map { it.uid }.toSet() }) { Text("Limpar") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                busca, { busca = it },
+                                placeholder = { Text("Buscar") },
+                                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                                singleLine = true, modifier = Modifier.weight(1f),
+                            )
+                            val todos = visiveis.isNotEmpty() && visiveis.all { it.uid in escolhidos }
+                            TextButton(onClick = {
+                                escolhidos = if (todos) escolhidos - visiveis.map { it.uid }.toSet() else (escolhidos + visiveis.map { it.uid }).distinct()
+                            }) { Text(if (todos) "Limpar" else "Todos") }
                         }
+                        Spacer(Modifier.height(8.dp))
                         if (dados.grupo == null) TextoVazio("Carregando jogadores…")
                         else if (visiveis.isEmpty()) TextoVazio("Nenhum jogador encontrado.")
-                        visiveis.forEach { j ->
-                            LinhaJogador(j, j.uid in escolhidos) {
-                                escolhidos = if (j.uid in escolhidos) escolhidos - j.uid else escolhidos + j.uid
-                            }
+                        GradeJogadores(visiveis, { it in escolhidos }) { uid ->
+                            escolhidos = if (uid in escolhidos) escolhidos - uid else escolhidos + uid
                         }
                         Text(
-                            "Os times são montados (ou sorteados) na tela do jogo, antes de começar.",
+                            "Os times são montados (ou sorteados) na tela do jogo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
@@ -286,36 +274,106 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
             } else {
                 item {
                     Secao(Icons.Filled.Groups, "Duelo 1×1") {
-                        Text("Jogador 1", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-                        jogadores.filter { it.uid != duelo2 }.forEach { j -> LinhaJogador(j, duelo1 == j.uid) { duelo1 = if (duelo1 == j.uid) null else j.uid } }
-                        Spacer(Modifier.height(12.dp))
-                        Text("Jogador 2", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        jogadores.filter { it.uid != duelo1 }.forEach { j -> LinhaJogador(j, duelo2 == j.uid) { duelo2 = if (duelo2 == j.uid) null else j.uid } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BotaoOpcao("1 · ${duelo1?.let(::nome) ?: "escolha"}", escolhendo == 1, Modifier.weight(1f)) { escolhendo = 1 }
+                            BotaoOpcao("2 · ${duelo2?.let(::nome) ?: "escolha"}", escolhendo == 2, Modifier.weight(1f)) { escolhendo = 2 }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        GradeJogadores(jogadores, { it == duelo1 || it == duelo2 }) { uid ->
+                            when {
+                                uid == duelo1 -> duelo1 = null
+                                uid == duelo2 -> duelo2 = null
+                                escolhendo == 1 -> { duelo1 = uid; if (duelo2 == null) escolhendo = 2 }
+                                else -> { duelo2 = uid; if (duelo1 == null) escolhendo = 1 }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
+    if (pedirOutro) {
+        var valor by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pedirOutro = false },
+            title = { Text("Pontos para vencer") },
+            text = {
+                OutlinedTextField(
+                    valor, { valor = it.filter(Char::isDigit).take(3) }, singleLine = true, label = { Text("Pontos") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                )
+            },
+            confirmButton = { TextButton(onClick = { valor.toIntOrNull()?.takeIf { it > 0 }?.let { alvo = it }; pedirOutro = false }) { Text("Usar") } },
+            dismissButton = { TextButton(onClick = { pedirOutro = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+/** Chip com ícone (data, hora). */
+@Composable
+private fun ChipIcone(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String, marcado: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        selected = marcado, onClick = onClick,
+        label = { Text(texto) },
+        leadingIcon = { Icon(icone, null, Modifier.size(18.dp)) },
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
+            selectedLabelColor = MaterialTheme.colorScheme.secondary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.secondary,
+        ),
+    )
+}
+
+/** Opção grande (metade da largura). */
+@Composable
+internal fun BotaoOpcao(texto: String, marcado: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val cor = MaterialTheme.colorScheme.secondary
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (marcado) cor else MaterialTheme.colorScheme.surface,
+        contentColor = if (marcado) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, if (marcado) cor else MaterialTheme.colorScheme.outline),
+        modifier = modifier.height(44.dp).clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
+        }
+    }
+}
+
+/** Jogadores em duas colunas: foto + nome, marcado em destaque. */
+@Composable
+internal fun GradeJogadores(lista: List<Jogador>, marcado: (String) -> Boolean, onClick: (String) -> Unit) {
+    lista.chunked(2).forEach { par ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 3.dp)) {
+            par.forEach { j -> CartaoJogador(j, marcado(j.uid), Modifier.weight(1f)) { onClick(j.uid) } }
+            if (par.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
 }
 
 @Composable
-internal fun LinhaJogador(j: Jogador, marcado: Boolean, onClick: () -> Unit) {
+private fun CartaoJogador(j: Jogador, marcado: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val cor = MaterialTheme.colorScheme.secondary
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (marcado) cor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (marcado) cor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clickable(onClick = onClick),
+        border = BorderStroke(if (marcado) 2.dp else 1.dp, if (marcado) cor else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        modifier = modifier.clickable(onClick = onClick),
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Foto(j.profile.displayName, j.profile.photoURL, 32.dp)
-            Spacer(Modifier.width(10.dp))
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                Foto(j.profile.displayName, j.profile.photoURL, 30.dp)
+                if (marcado) Icon(Icons.Filled.CheckCircle, null, tint = cor, modifier = Modifier.size(14.dp).align(Alignment.BottomEnd).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(50)))
+            }
+            Spacer(Modifier.width(8.dp))
             Text(
                 j.profile.displayName, Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (marcado) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (marcado) Icon(Icons.Filled.CheckCircle, null, tint = cor)
         }
     }
 }

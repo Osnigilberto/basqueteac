@@ -7,6 +7,7 @@ import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.tasks.await
 import java.time.Instant
 import java.util.Date
@@ -293,4 +294,30 @@ class GameRepository {
         "uid" to uid, "team" to team,
         "points" to 0, "rebounds" to 0, "assists" to 0, "blocks" to 0, "steals" to 0, "threePointers" to 0,
     )
+}
+
+/** Perfis (users/{uid}) de uma lista de jogadores. */
+suspend fun perfisDe(uids: Collection<String>): Map<String, Profile> {
+    val db = FirebaseFirestore.getInstance()
+    return kotlinx.coroutines.coroutineScope {
+        val escopo = this
+        uids.distinct().map { uid ->
+            escopo.async {
+                uid to runCatching { db.document("users/$uid").get().await() }.getOrNull().let { d ->
+                    Profile(
+                        name = d?.getString("name").orEmpty(),
+                        nickname = d?.getString("nickname").orEmpty(),
+                        photoURL = d?.getString("photoURL").orEmpty(),
+                    )
+                }
+            }
+        }.map { it.await() }.toMap()
+    }
+}
+
+/** MVP do jogo ao vivo: maior soma de stats (empates dividem). */
+fun mvpAoVivo(linhas: List<LiveLine>): Pair<Set<String>, Int>? {
+    val max = linhas.maxOfOrNull { it.total } ?: return null
+    if (max == 0) return null
+    return linhas.filter { it.total == max }.map { it.uid }.toSet() to max
 }

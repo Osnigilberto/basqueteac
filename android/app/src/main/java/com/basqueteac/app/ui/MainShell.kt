@@ -54,6 +54,7 @@ import com.basqueteac.app.R
 import com.basqueteac.app.data.GroupData
 import com.basqueteac.app.data.GroupRepository
 import com.basqueteac.app.data.MembersRepository
+import com.basqueteac.app.ui.jogo.JogoScreen
 import com.basqueteac.app.ui.jogo.NovoJogoScreen
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -182,6 +183,7 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
         rota == "gestao" -> GestaoScreen(state, pendentes, onBack = nav.voltar, onOpen = nav.abrir)
         rota == "membros" -> MembersScreen(onBack = nav.voltar)
         rota == "jogo/novo" -> NovoJogoScreen(state, dados)
+        rota.startsWith("jogo/") -> JogoScreen(state, rota.removePrefix("jogo/"))
         else -> LaunchedEffect(rota) { nav.voltar() }
     }
 }
@@ -229,5 +231,9 @@ internal const val WEB_APP = "$SITE_URL/app"
 internal fun abrirNoWeb(): (String) -> Unit {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val nav = LocalNav.current
-    return { caminho -> if (caminho == "/game/new") nav.abrir("jogo/novo") else uri.openUri("$WEB_APP$caminho") }
+    return { caminho -> when {
+        caminho == "/game/new" -> nav.abrir("jogo/novo")
+        caminho.startsWith("/game/") -> nav.abrir("jogo/" + caminho.removePrefix("/game/"))
+        else -> uri.openUri("$WEB_APP$caminho")
+    } }
 }
