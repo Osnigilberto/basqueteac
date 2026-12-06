@@ -12,7 +12,13 @@ export const metadata = {
 
 async function carregar(token) {
   if (!/^[a-f0-9]{32}$/.test(token)) return { erro: 'Link inválido.' }
-  const snap = await adminDb().doc(`organizations/${ORG_ID}/consents/${token}`).get()
+  let snap
+  try {
+    snap = await adminDb().doc(`organizations/${ORG_ID}/consents/${token}`).get()
+  } catch (error) {
+    console.error('[consentimento]', error)
+    return { erro: 'Não foi possível abrir a autorização agora. Tente de novo em instantes.' }
+  }
   if (!snap.exists) return { erro: 'Link inválido.' }
   const c = snap.data()
   if (c.status !== 'pendente') return { erro: 'Esta autorização já foi confirmada. Obrigado!' }

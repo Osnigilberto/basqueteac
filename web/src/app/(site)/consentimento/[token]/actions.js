@@ -24,10 +24,9 @@ export async function confirmarConsentimento(token, _prev, formData) {
   if (telefone.replace(/\D/g, '').length < 10) return { erro: 'Informe um telefone com DDD.' }
   if (!aceite) return { erro: 'Para liberar o atleta é preciso marcar a autorização.' }
 
-  const db = adminDb()
-  const consentRef = db.doc(`organizations/${ORG_ID}/consents/${token}`)
-
   try {
+    const db = adminDb()
+    const consentRef = db.doc(`organizations/${ORG_ID}/consents/${token}`)
     return await db.runTransaction(async (tx) => {
       const snap = await tx.get(consentRef)
       if (!snap.exists) return { erro: 'Link inválido.' }
