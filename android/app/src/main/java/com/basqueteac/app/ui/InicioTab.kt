@@ -230,7 +230,7 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
                     }
                     p.mvp?.let { (nomes, vezes) ->
                         Text(
-                            "🏅 MVP: ${nomes.joinToString(" e ")} ($vezes ${if (vezes == 1) "vez" else "vezes"})",
+                            "MVP do mês: ${nomes.joinToString(" e ")} ($vezes ${if (vezes == 1) "vez" else "vezes"})",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -312,9 +312,10 @@ internal fun ProximoJogo(jogo: Game, onClick: () -> Unit) {
 @Composable
 private fun TopTres(titulo: String, lista: List<RankEntry>, meuUid: String) {
     Text(
-        titulo.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        titulo,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
     )
     if (lista.isEmpty()) {

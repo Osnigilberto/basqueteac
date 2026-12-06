@@ -369,6 +369,6 @@ private fun EditarMembroSheet(
 @Composable
 private fun Titulo(texto: String) {
     Spacer(Modifier.height(20.dp))
-    Text(texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+    Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
 }

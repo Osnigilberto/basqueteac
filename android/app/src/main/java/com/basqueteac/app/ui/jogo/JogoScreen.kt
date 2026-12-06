@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -250,13 +251,13 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
             }
             if (alvoAtingido != null && j.isLive) {
                 item {
-                    Aviso("🏆 $alvoAtingido atingiu ${j.targetScore} pontos!") {
+                    Aviso("$alvoAtingido atingiu ${j.targetScore} pontos!") {
                         TextButton(onClick = { confirmaFim = true }) { Text("Encerrar jogo", fontWeight = FontWeight.Bold) }
                     }
                 }
             }
             if (mvp != null) {
-                item { Aviso("🏅 MVP: ${mvp.first.joinToString(" e ") { nome(it) }} (${mvp.second} na soma geral)") }
+                item { Aviso("MVP: ${mvp.first.joinToString(" e ") { nome(it) }} (${mvp.second} na soma geral)") }
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -420,7 +421,7 @@ private fun LadoPlacar(j: LiveGame, t: String, vencedor: String?, modifier: Modi
     val perdeu = vencedor != null && vencedor != t
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            (if (vencedor == t) "🏆 " else "") + time.name,
+            time.name,
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (perdeu) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -459,6 +460,8 @@ private fun Aviso(texto: String, acao: (@Composable () -> Unit)? = null) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.basqueteac.app.ui.IconeEmCaixa(androidx.compose.material.icons.Icons.Filled.EmojiEvents, MaterialTheme.colorScheme.secondary, 32.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
             Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             acao?.invoke()
         }
@@ -510,7 +513,7 @@ private fun MontarTimes(j: LiveGame, perfis: Map<String, Profile>, repo: GameRep
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Groups, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.width(6.dp))
-                Text("MONTAR OS TIMES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                Text("Montar os times", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("${j.roster.size} confirmados", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(10.dp))

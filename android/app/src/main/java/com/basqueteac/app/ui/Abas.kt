@@ -75,10 +75,11 @@ private fun Carregando(dados: DadosDoGrupo) {
 @Composable
 private fun Rotulo(texto: String) {
     Text(
-        texto.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+        texto,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
     )
 }
 

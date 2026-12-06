@@ -108,10 +108,11 @@ internal fun GestaoScreen(state: AppState.SignedIn, pendentes: Int, onBack: () -
 @Composable
 private fun Titulo(texto: String) {
     Text(
-        texto.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp),
+        texto,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 6.dp),
     )
 }
 

@@ -150,7 +150,7 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
         item {
-            Secao(Icons.Filled.LocalFireDepartment, "Lab IA · Coach Carter") {
+            Secao(Icons.Filled.LocalFireDepartment, "Seu treino com IA") {
                 LinhaDeNumeros(
                     "$sequencia" to "seguidos",
                     "${historico?.total ?: 0}" to "treinos",
@@ -248,11 +248,11 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(x?.emoji ?: "🏀", fontSize = 26.sp)
+                com.basqueteac.app.ui.IconeEmCaixa(com.basqueteac.app.ui.iconeDrill(s.drillId), x?.let { Color(it.cor) } ?: MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        (s.desafioTitulo?.let { "🏆 $it · " } ?: "") + "${s.totalReps} ${if (s.modo == "targets") "alvos" else "arremessos"} · ${x?.curto ?: "Treino"}",
+                        (s.desafioTitulo?.let { "$it · " } ?: "") + "${s.totalReps} ${if (s.modo == "targets") "alvos" else "arremessos"} · ${x?.curto ?: "Treino"}",
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text((s.quando?.diaCurto() ?: "") + " · $detalhe", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -275,8 +275,9 @@ private fun CartaoDrill(d: Drill, ativo: Boolean, onClick: () -> Unit) {
         modifier = Modifier.width(150.dp).height(150.dp).clickable(onClick = onClick),
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text(d.emoji, fontSize = 28.sp)
-            Text(d.selo.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = cor)
+            com.basqueteac.app.ui.IconeEmCaixa(com.basqueteac.app.ui.iconeDrill(d.id), cor, 36.dp, cheio = ativo)
+            Spacer(Modifier.height(8.dp))
+            Text(d.selo, style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp), color = cor, fontWeight = FontWeight.SemiBold)
             Text(d.curto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text(d.medidas.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -416,7 +417,11 @@ private fun ResumoTreino(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(if (desafio != null) "🏆 DESAFIO CONCLUÍDO" else "🏅 TREINO CONCLUÍDO", color = cor, style = MaterialTheme.typography.labelSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (desafio != null) "Desafio concluído" else "Treino concluído", color = cor, style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.sp), fontWeight = FontWeight.Bold)
+            }
             Text(desafio?.titulo ?: d.titulo, color = Color.White, style = MaterialTheme.typography.headlineMedium)
             val s = resumo.durationMs / 1000
             Text("${s / 60}min ${"%02d".format(s % 60)}s de treino", color = Color.White.copy(alpha = 0.7f))
@@ -446,7 +451,7 @@ private fun ResumoTreino(
                 }
             }
 
-            Text(if (d.alvos) "DESEMPENHO" else "SHOT SCIENCE", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+            Text(if (d.alvos) "Desempenho" else "Ciência do arremesso", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val tiles: List<Triple<String, String, Pair<String?, Long?>>> = if (d.alvos) listOf(
                 Triple("Reação média", resumo.avgReaction?.let { seg(it) + "s" } ?: "--", null to null),
                 Triple("Melhor reação", resumo.bestReaction?.let { seg(it) + "s" } ?: "--", null to null),
@@ -465,7 +470,7 @@ private fun ResumoTreino(
                         Column(
                             Modifier.weight(1f).background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp)).padding(12.dp),
                         ) {
-                            Text(rot.uppercase(), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(rot, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Text(valor, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                             if (av.first != null && (valor != "--" || av.second == null)) {
                                 Text(av.first!!, color = av.second?.let { Color(it) } ?: Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
@@ -480,8 +485,8 @@ private fun ResumoTreino(
             else bruto.arremessos.map { (it.releaseTime ?: 0) to Color(avaliaCotovelo(it.elbowAngle).cor) }
             if (barras.isNotEmpty()) {
                 Text(
-                    if (d.alvos) "TEMPO DE REAÇÃO POR ALVO" else "TEMPO DE SOLTURA POR ARREMESSO",
-                    color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall,
+                    if (d.alvos) "Tempo de reação por alvo" else "Tempo de soltura por arremesso",
+                    color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 )
                 val max = maxOf(1, barras.maxOf { it.first })
                 Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
@@ -516,7 +521,7 @@ private fun ResumoTreino(
 private fun Grande(valor: String, rotulo: String, cor: Color, modifier: Modifier) {
     Column(modifier.background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(valor, color = cor, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(rotulo.uppercase(), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+        Text(rotulo, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
@@ -587,7 +592,7 @@ internal fun DesafiosScreen(state: AppState.SignedIn, inicial: String? = null) {
                             modifier = Modifier.clickable { fundamento = f.id; aberto = null },
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(f.icone, fontSize = 22.sp)
+                                Icon(com.basqueteac.app.ui.iconeDrill(f.id), contentDescription = null, tint = cor, modifier = Modifier.size(24.dp))
                                 Text(f.titulo, style = MaterialTheme.typography.labelLarge)
                                 Text("★ ${estrelasDe(lista, recordes)}/${lista.size * 3}", style = MaterialTheme.typography.bodySmall, color = cor)
                             }
@@ -638,7 +643,7 @@ private fun CartaoDesafio(des: Desafio, recordes: Map<String, Recorde>, aberto: 
             Modifier.fillMaxWidth().clickable(enabled = livre, onClick = onToggle).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(if (livre) des.icone else "🔒", fontSize = 26.sp)
+            com.basqueteac.app.ui.IconeEmCaixa(if (livre) com.basqueteac.app.ui.iconeDesafio(des.id) else Icons.Filled.Lock, if (livre) Color(d.cor) else MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(des.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (livre) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)

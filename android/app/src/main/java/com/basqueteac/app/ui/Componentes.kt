@@ -80,25 +80,26 @@ internal fun Secao(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .let { if (onClick != null) it.clip(CardDefaults.shape).clickable(onClick = onClick) else it },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    val forma = RoundedCornerShape(22.dp)
+    Surface(
+        shape = forma,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)
+            .let { if (onClick != null) it.clip(forma).clickable(onClick = onClick) else it },
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
                 Text(
-                    titulo.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
+                    titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 extra?.invoke()
             }
-            Spacer(Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(12.dp))
             content()
         }
     }
@@ -108,8 +109,8 @@ internal fun Secao(
 @Composable
 internal fun Numero(valor: String, legenda: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(valor, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-        Text(legenda.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(legenda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -159,15 +160,21 @@ internal fun nomeDoMes(m: java.time.YearMonth): String =
 /** Filtro com as cores do tema (vermelho Farmers / laranja no escuro). */
 @Composable
 internal fun Chip(selecionado: Boolean, texto: String, onClick: () -> Unit) {
-    androidx.compose.material3.FilterChip(
-        selected = selecionado,
-        onClick = onClick,
-        label = { Text(texto) },
-        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.secondary,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
-        ),
-    )
+    Box(
+        Modifier.padding(vertical = 4.dp).clip(RoundedCornerShape(50))
+            .background(if (selecionado) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto,
+            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.sp),
+            fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Medium,
+            color = if (selecionado) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
 }
 
 /**
@@ -212,10 +219,11 @@ internal fun TelaInterna(
 @Composable
 internal fun RotuloGrupo(texto: String, modifier: Modifier = Modifier) {
     Text(
-        texto.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+        texto,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
     )
 }
 
