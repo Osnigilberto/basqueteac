@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,7 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +65,7 @@ fun AppRoot(
     onSignOut: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (state) {
             AppState.SetupMissing -> SetupMissingScreen(onRetry)
             AppState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -188,14 +192,14 @@ private fun atalhosDo(member: Member): List<Atalho> = when (member.role) {
 
 @Composable
 private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
         item {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .background(heroBrush())
-                    .safeDrawingPadding()
-                    .padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+                    .statusBarsPadding()
+                    .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
@@ -225,17 +229,17 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color(0xFFF3EBDD),
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (state.member == null) "Bem-vindo à Antônio Carlos Farmers." else "Bom te ver de novo na quadra.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFF3EBDD).copy(alpha = 0.8f),
+                )
             }
         }
 
         if (state.member == null) {
-            item {
-                AvisoCard(
-                    "Você ainda não faz parte da associação",
-                    "Peça o link de convite ao técnico da sua categoria. Depois de aceitar, " +
-                        "seus treinos e desafios aparecem aqui.",
-                )
-            }
+            item { VisitanteCard() }
         } else {
             items(atalhosDo(state.member)) { atalho -> AtalhoCard(atalho) }
         }
@@ -245,11 +249,43 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                 "CATEGORIAS ATIVAS",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 8.dp),
             )
         }
         items(state.categories, key = { it.id }) { CategoriaLinha(it) }
         item { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
+private const val SITE_URL = "https://antonio-carlos-farmers.vercel.app"
+
+@Composable
+private fun VisitanteCard() {
+    val uri = LocalUriHandler.current
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Ainda não está numa categoria", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Se você já treina com a gente, peça o link de convite ao técnico. " +
+                    "Se quer começar, faça a pré-inscrição e a comissão entra em contato.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { uri.openUri("$SITE_URL/inscricao") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+            ) { Text("Fazer pré-inscrição") }
+            OutlinedButton(
+                onClick = { uri.openUri("$SITE_URL/turmas") },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Conhecer as turmas") }
+        }
     }
 }
 
@@ -288,17 +324,33 @@ private fun AtalhoCard(atalho: Atalho) {
 
 @Composable
 private fun CategoriaLinha(categoria: Category) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.SportsBasketball, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            Spacer(Modifier.width(14.dp))
             Text(
                 categoria.name.uppercase(),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            Text(categoria.idade, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelLarge)
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f),
+                contentColor = MaterialTheme.colorScheme.secondary,
+            ) {
+                Text(
+                    categoria.idade,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }
 

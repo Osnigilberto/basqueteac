@@ -2,6 +2,7 @@ package com.basqueteac.app
 
 import android.app.Activity
 import android.app.Application
+import android.util.Log
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -71,6 +72,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: GetCredentialCancellationException) {
                 _state.value = AppState.SignedOut()
             } catch (e: Exception) {
+                Log.e("Farmers", "Falha no login", e)
                 _state.value = AppState.SignedOut(error = "Não foi possível entrar. Tente de novo.")
             }
         }
