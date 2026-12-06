@@ -227,9 +227,10 @@ internal fun StatsTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Periodo.entries.forEach { p ->
                     Chip(periodo == p, rotulo(p)) { periodo = p }
@@ -258,9 +259,10 @@ internal fun StatsTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
             }
         }
         item {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 STAT_KEYS.forEach { k ->
                     Chip(stat == k, STAT_LABELS.getValue(k)) { stat = k }

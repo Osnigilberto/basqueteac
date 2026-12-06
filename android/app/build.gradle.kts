@@ -83,6 +83,13 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+
+    // Treino com câmera: CameraX + detecção de pose do ML Kit (no aparelho)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.pose)
 
     // Fotos de perfil (URLs do Google e do Firebase Storage)
     implementation(libs.coil.compose)

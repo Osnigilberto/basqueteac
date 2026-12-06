@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -159,3 +167,137 @@ internal fun Chip(selecionado: Boolean, texto: String, onClick: () -> Unit) {
         ),
     )
 }
+
+/**
+ * Tela interna: faixa do topo com voltar, rótulo pequeno e título, e o conteúdo
+ * por baixo ocupando o resto. `acoes` aparecem à direita do título.
+ */
+@Composable
+internal fun TelaInterna(
+    titulo: String,
+    rotulo: String? = null,
+    onBack: () -> Unit = LocalNav.current.voltar,
+    acoes: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    rodape: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val creme = Color(0xFFF3EBDD)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Row(
+            Modifier.fillMaxWidth().background(heroBrush()).statusBarsPadding()
+                .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = creme)
+            }
+            Column(Modifier.weight(1f)) {
+                if (rotulo != null) Text(rotulo.uppercase(), style = MaterialTheme.typography.labelSmall, color = heroLabel(), maxLines = 1)
+                Text(titulo, style = MaterialTheme.typography.titleLarge, color = creme, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides creme) { acoes() }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth()) { content() }
+        if (rodape != null) {
+            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+                Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) { rodape() }
+            }
+        }
+    }
+}
+
+/** Rótulo de grupo entre cards. */
+@Composable
+internal fun RotuloGrupo(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        texto.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+/** Campo de texto padrão. */
+@Composable
+internal fun Campo(
+    valor: String,
+    onChange: (String) -> Unit,
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    numerico: Boolean = false,
+    linhas: Int = 1,
+) {
+    androidx.compose.material3.OutlinedTextField(
+        value = valor,
+        onValueChange = onChange,
+        label = { Text(rotulo) },
+        placeholder = placeholder?.let { { Text(it) } },
+        singleLine = linhas == 1,
+        minLines = linhas,
+        keyboardOptions = if (numerico) androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+        else androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/** Botão principal cheio, na cor de destaque. */
+@Composable
+internal fun BotaoPrincipal(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, ocupado: Boolean = false, icone: ImageVector? = null) {
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        enabled = enabled && !ocupado,
+        modifier = modifier.fillMaxWidth().height(50.dp),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+    ) {
+        if (ocupado) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
+            Spacer(Modifier.width(8.dp))
+        } else if (icone != null) {
+            Icon(icone, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Pergunta de confirmação (ex.: encerrar, excluir). */
+@Composable
+internal fun Confirmar(
+    titulo: String,
+    texto: String,
+    confirmar: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    cancelar: String = "Cancelar",
+    perigo: Boolean = false,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(titulo) },
+        text = { Text(texto) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                Text(confirmar, color = if (perigo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(cancelar) } },
+    )
+}
+
+/** Mensagem curta no rodapé (toast). */
+@Composable
+internal fun avisar(): (String) -> Unit {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return { msg -> android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show() }
+}
+
+/** Grupo de opções lado a lado (segmentado). */
+@Composable
+internal fun <T> Segmentado(opcoes: List<Pair<T, String>>, valor: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        opcoes.forEach { (v, rotulo) -> Chip(v == valor, rotulo) { onChange(v) } }
+    }
+}
+
+internal val PT_BR: Locale = Locale.forLanguageTag("pt-BR")

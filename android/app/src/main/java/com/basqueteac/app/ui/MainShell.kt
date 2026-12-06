@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,12 +41,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.basqueteac.app.AppState
@@ -53,6 +54,7 @@ import com.basqueteac.app.R
 import com.basqueteac.app.data.GroupData
 import com.basqueteac.app.data.GroupRepository
 import com.basqueteac.app.data.MembersRepository
+import com.basqueteac.app.ui.jogo.NovoJogoScreen
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -64,9 +66,6 @@ internal enum class Aba(val rotulo: String, val icone: ImageVector) {
     Perfil("Perfil", Icons.Filled.Person),
 }
 
-/** Abre uma tela do /app do web (o que ainda não é nativo). */
-internal const val WEB_APP = "$SITE_URL/app"
-
 /** Quem vê o botão de gestão no topo. */
 internal fun AppState.SignedIn.gestor() =
     member?.isActive == true && (member.has("admin") || member.has("tecnico"))
@@ -74,10 +73,19 @@ internal fun AppState.SignedIn.gestor() =
 /** Dados do grupo carregados uma vez e divididos entre as abas. */
 internal class DadosDoGrupo(val grupo: GroupData?, val diasDeTreino: List<LocalDate>, val erro: Boolean)
 
+/**
+ * Navegação do app: uma pilha de rotas em texto (sobrevive à rotação).
+ *   jogo/novo · jogo/{id} · perfil/editar · desafios · treino/{config}
+ *   gestao · membros · categorias · convites · atletas · chamada · planos · desafios-turma · turma
+ */
+internal class Nav(val abrir: (String) -> Unit, val voltar: () -> Unit, val trocar: (String) -> Unit)
+
+internal val LocalNav = staticCompositionLocalOf<Nav> { error("Nav fora do MainShell") }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload: () -> Unit) {
-    var tela by rememberSaveable { mutableStateOf<String?>(null) }
+    var pilha by rememberSaveable { mutableStateOf(listOf<String>()) }
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
 
     val repo = remember { GroupRepository() }
@@ -100,56 +108,81 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
     }
     LaunchedEffect(Unit) { carregar() }
 
-    when (tela) {
-        "membros" -> MembersScreen(onBack = { tela = "gestao"; carregar() })
-        "gestao" -> GestaoScreen(state, pendentes, onBack = { tela = null }, onOpen = { tela = it })
-        else -> {
-            BackHandler(enabled = aba != Aba.Inicio) { aba = Aba.Inicio }
-            Scaffold(
-                topBar = {
-                    Topo(
-                        state = state,
-                        titulo = if (aba == Aba.Inicio) null else aba.rotulo,
-                        pendentes = pendentes,
-                        onGestao = { tela = "gestao" },
-                        onPerfil = { aba = Aba.Perfil },
-                    )
-                },
-                bottomBar = {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                        Aba.entries.forEach { a ->
-                            NavigationBarItem(
-                                selected = aba == a,
-                                onClick = { aba = a },
-                                icon = { Icon(a.icone, contentDescription = null) },
-                                label = { Text(a.rotulo) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
-                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
-                                    indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
-                        }
+    val nav = remember {
+        Nav(
+            abrir = { r -> pilha = pilha + r },
+            voltar = {
+                pilha = pilha.dropLast(1)
+                carregar() // o que mudou lá dentro (jogo, treino, membros) aparece nas abas
+            },
+            trocar = { r -> pilha = pilha.dropLast(1) + r },
+        )
+    }
+
+    CompositionLocalProvider(LocalNav provides nav) {
+        val rota = pilha.lastOrNull()
+        if (rota != null) {
+            BackHandler { nav.voltar() }
+            Rota(rota, state, dados, pendentes)
+            return@CompositionLocalProvider
+        }
+
+        BackHandler(enabled = aba != Aba.Inicio) { aba = Aba.Inicio }
+        Scaffold(
+            topBar = {
+                Topo(
+                    state = state,
+                    titulo = if (aba == Aba.Inicio) null else aba.rotulo,
+                    pendentes = pendentes,
+                    onGestao = { nav.abrir("gestao") },
+                    onPerfil = { aba = Aba.Perfil },
+                )
+            },
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    Aba.entries.forEach { a ->
+                        NavigationBarItem(
+                            selected = aba == a,
+                            onClick = { aba = a },
+                            icon = { Icon(a.icone, contentDescription = null) },
+                            label = { Text(a.rotulo, maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
                     }
-                },
-            ) { pad ->
-                PullToRefreshBox(
-                    isRefreshing = atualizando,
-                    onRefresh = { carregar(); onReload() },
-                    modifier = Modifier.fillMaxSize().padding(pad),
-                ) {
-                    when (aba) {
-                        Aba.Inicio -> InicioTab(state, dados, onAba = { aba = it })
-                        Aba.Jogos -> JogosTab(state, dados)
-                        Aba.Treinos -> TreinosTab(dados)
-                        Aba.Stats -> StatsTab(state, dados)
-                        Aba.Perfil -> PerfilTab(state, dados, onSignOut)
-                    }
+                }
+            },
+        ) { pad ->
+            PullToRefreshBox(
+                isRefreshing = atualizando,
+                onRefresh = { carregar(); onReload() },
+                modifier = Modifier.fillMaxSize().padding(pad),
+            ) {
+                when (aba) {
+                    Aba.Inicio -> InicioTab(state, dados, onAba = { aba = it })
+                    Aba.Jogos -> JogosTab(state, dados)
+                    Aba.Treinos -> TreinosTab(dados)
+                    Aba.Stats -> StatsTab(state, dados)
+                    Aba.Perfil -> PerfilTab(state, dados, onSignOut)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pendentes: Int) {
+    val nav = LocalNav.current
+    when {
+        rota == "gestao" -> GestaoScreen(state, pendentes, onBack = nav.voltar, onOpen = nav.abrir)
+        rota == "membros" -> MembersScreen(onBack = nav.voltar)
+        rota == "jogo/novo" -> NovoJogoScreen(state, dados)
+        else -> LaunchedEffect(rota) { nav.voltar() }
     }
 }
 
@@ -189,8 +222,12 @@ private fun Topo(
     }
 }
 
+/** Abre uma tela do /app do web (o que ainda não é nativo). */
+internal const val WEB_APP = "$SITE_URL/app"
+
 @Composable
 internal fun abrirNoWeb(): (String) -> Unit {
-    val uri = LocalUriHandler.current
-    return { caminho -> uri.openUri("$WEB_APP$caminho") }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val nav = LocalNav.current
+    return { caminho -> if (caminho == "/game/new") nav.abrir("jogo/novo") else uri.openUri("$WEB_APP$caminho") }
 }
