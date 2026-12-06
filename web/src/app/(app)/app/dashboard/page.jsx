@@ -45,6 +45,7 @@ import BottomNav from '@/components/BottomNav/BottomNav'
 import PlayerModal from '@/components/PlayerModal/PlayerModal'
 import RankingBoard from '@/components/RankingBoard/RankingBoard'
 import styles from './page.module.css'
+import AppBrand from '@/components/AppBrand/AppBrand'
 
 // No Início o ranking é só um resumo; o completo fica em Stats
 const HOME_CATEGORIES = RANKING_CATEGORIES.filter((c) => ['points', 'rebounds', 'assists'].includes(c.key))
@@ -192,9 +193,7 @@ export default function Dashboard() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.logo}>
-          Basquete<span className={styles.logoAccent}>AC</span>
-        </div>
+        <AppBrand />
 
         <div className={styles.headerActions}>
           <button className={styles.helpButton} onClick={() => setShowRules(true)} aria-label="Regras do jogo">

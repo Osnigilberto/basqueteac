@@ -14,6 +14,7 @@ import PeriodPicker from '@/components/PeriodPicker/PeriodPicker'
 import RankingBoard from '@/components/RankingBoard/RankingBoard'
 import PlayersList from '@/components/PlayersList/PlayersList'
 import styles from './page.module.css'
+import AppBrand from '@/components/AppBrand/AppBrand'
 
 const TABS = ['me', 'ranking', 'atletas']
 
@@ -82,9 +83,7 @@ export default function StatsPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.logo}>
-          Basquete<span className={styles.logoAccent}>AC</span>
-        </div>
+        <AppBrand />
       </header>
 
       <div className={styles.content}>

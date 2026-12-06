@@ -98,7 +98,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
     ) {
         Column {
             Text(
-                "BASQUETEAC · APP DA ASSOCIAÇÃO",
+                "ASSOCIAÇÃO DE BASQUETE · ANTÔNIO CARLOS/SC",
                 style = MaterialTheme.typography.labelSmall,
                 color = heroLabel(),
             )

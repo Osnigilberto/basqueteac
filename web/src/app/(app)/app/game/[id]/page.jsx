@@ -434,7 +434,7 @@ export default function GamePage() {
     const url = window.location.href
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'BasqueteAC', text: 'Confere o jogo:', url })
+        await navigator.share({ title: 'Farmers', text: 'Confere o jogo:', url })
       } catch {
         // Pessoa cancelou o compartilhamento — não é erro de verdade
       }

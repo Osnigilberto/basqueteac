@@ -127,7 +127,7 @@ export default function AppEntrada() {
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
-            <span className={styles.eyebrow}>BasqueteAC · app da associação</span>
+            <span className={styles.eyebrow}>Associação de basquete · Antônio Carlos/SC</span>
             <h1 className={styles.title}>
               Entre na <em>quadra</em>
             </h1>
@@ -224,7 +224,7 @@ export default function AppEntrada() {
       </section>
 
       <footer className={styles.footer}>
-        BasqueteAC — app da Associação Antônio Carlos Farmers · <Link href="/">antonio-carlos-farmers</Link>
+        © Associação Antônio Carlos Farmers · <Link href="/">Site da associação</Link>
       </footer>
     </main>
   )

@@ -23,7 +23,7 @@
         ],
         },
         house: {
-        title: "Faltas e violações (BasqueteAC)",
+        title: "Faltas e violações (Farmers)",
         items: [
             "Faltas e violações seguem o padrão FIBA (aba \"Faltas\").",
 
@@ -49,7 +49,7 @@
         ],
         },
         house: {
-        title: "Regras da casa (BasqueteAC)",
+        title: "Regras da casa (Farmers)",
         items: [
             "Além da vitória aos 21, o jogo pausa por 2 minutos para atualizar as estatísticas quando o primeiro time chega a 7 e a 14 pontos.",
             "Faltas e violações seguem o padrão FIBA (aba \"Faltas\").",
@@ -65,7 +65,7 @@
         items: [],
         },
         house: {
-        title: "Regras da casa (BasqueteAC)",
+        title: "Regras da casa (Farmers)",
         items: [
             "Mesma pontuação padrão: cesta de dentro do arco vale 2, de fora vale 3, lance livre vale 1.",
             "Posse de bola: 14 segundos.",

@@ -9,6 +9,7 @@ import { db } from '@/lib/firebase'
 import { formatShortDate } from '@/lib/format'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import styles from './page.module.css'
+import AppBrand from '@/components/AppBrand/AppBrand'
 
 const PAGE_SIZE = 10
 
@@ -94,9 +95,7 @@ export default function GamesPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.logo}>
-          Basquete<span className={styles.logoAccent}>AC</span>
-        </div>
+        <AppBrand />
       </header>
 
       <div className={styles.content}>

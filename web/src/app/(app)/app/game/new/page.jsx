@@ -10,6 +10,7 @@ import { db } from '@/lib/firebase'
 import { displayName, nextHalfHour, toDateInput } from '@/lib/format'
 import { fetchGroupData, invalidateGroupData } from '@/lib/gameStats'
 import styles from './page.module.css'
+import AppBrand from '@/components/AppBrand/AppBrand'
 
 const TARGET_PRESETS = [10, 15, 21, 30]
 const DEFAULT_LOCATION = 'Ginásio Municipal'
@@ -198,9 +199,7 @@ export default function NewGame() {
         <button className={styles.backButton} onClick={() => router.back()} aria-label="Voltar">
           <ArrowLeft size={18} />
         </button>
-        <div className={styles.logo}>
-          Basquete<span className={styles.logoAccent}>AC</span>
-        </div>
+        <AppBrand />
       </header>
 
       <form className={styles.content} onSubmit={handleSubmit}>

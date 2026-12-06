@@ -11,6 +11,7 @@
     import { POSITIONS, calculateAge } from '@/lib/format'
     import BottomNav from '@/components/BottomNav/BottomNav'
     import styles from './page.module.css'
+    import AppBrand from '@/components/AppBrand/AppBrand'
 
     // Recorta a imagem no centro em formato quadrado e redimensiona antes de
     // enviar — deixa o arquivo bem mais leve e sempre quadrado, sem precisar
@@ -217,9 +218,7 @@
             <button className={styles.backButton} onClick={() => router.push('/app/profile')} aria-label="Voltar ao perfil">
             <ArrowLeft size={18} />
             </button>
-            <div className={styles.logo}>
-            Basquete<span className={styles.logoAccent}>AC</span>
-            </div>
+            <AppBrand />
         </header>
 
         <div className={styles.content}>

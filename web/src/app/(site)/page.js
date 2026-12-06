@@ -109,7 +109,7 @@ export default async function Home() {
       <section className="secao secao-creme">
         <div className={`container ${styles.duasColunas}`}>
           <div>
-            <span className="rotulo">App BasqueteAC</span>
+            <span className="rotulo">App da Farmers</span>
             <h2>O treino continua no celular</h2>
             <p>
               Atletas, famílias e comissão técnica usam o mesmo app: presença nos treinos, desafios da

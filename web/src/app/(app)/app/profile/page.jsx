@@ -23,6 +23,7 @@ import {
 import BottomNav from '@/components/BottomNav/BottomNav'
 import AchievementBadges from '@/components/AchievementBadges/AchievementBadges'
 import styles from './page.module.css'
+import AppBrand from '@/components/AppBrand/AppBrand'
 
 /**
  * Central do atleta: cartão do jogador, números da carreira, treinos,
@@ -84,9 +85,7 @@ export default function ProfilePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.logo}>
-          Basquete<span className={styles.logoAccent}>AC</span>
-        </div>
+        <AppBrand />
       </header>
 
       <div className={styles.content}>

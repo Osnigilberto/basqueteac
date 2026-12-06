@@ -16,8 +16,8 @@ import ThemeScript from '@/components/theme/ThemeScript'
   })
 
   export const metadata = {
-    title: 'BasqueteAC',
-    description: 'Estatísticas de basquete, sem complicação — pontos, rebotes, assistências, tocos e roubos, em tempo real.',
+    title: 'Antônio Carlos Farmers',
+    description: 'App da Associação Antônio Carlos Farmers: treinos, desafios, jogos e estatísticas.',
     manifest: '/site.webmanifest',
     icons: {
       icon: [
@@ -31,7 +31,7 @@ import ThemeScript from '@/components/theme/ThemeScript'
     appleWebApp: {
       capable: true,
       statusBarStyle: 'black-translucent',
-      title: 'BasqueteAC',
+      title: 'Farmers',
     },
   }
 

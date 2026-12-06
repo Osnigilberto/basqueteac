@@ -1,13 +1,13 @@
     {
-    "name": "BasqueteAC",
-    "short_name": "BasqueteAC",
-    "description": "Estatísticas da pelada — pontos, rebotes, assistências, tocos e roubos, em tempo real.",
+    "name": "Antônio Carlos Farmers",
+    "short_name": "Farmers",
+    "description": "App da Associação Antônio Carlos Farmers: treinos, desafios, jogos e estatísticas.",
     "start_url": "/app",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait",
-    "background_color": "#111111",
-    "theme_color": "#F4541B",
+    "background_color": "#0E3A1E",
+    "theme_color": "#0E3A1E",
     "icons": [
         {
         "src": "/android-chrome-192x192.png",
