@@ -55,6 +55,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -173,17 +177,7 @@ private fun MembroLinha(m: MemberRow, categorias: List<Category>, onClick: () ->
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    m.displayName.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            Avatar(m, 44.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(m.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -199,6 +193,30 @@ private fun MembroLinha(m: MemberRow, categorias: List<Category>, onClick: () ->
                 m.menor == true -> Selo("Menor")
                 m.status == STATUS_AGUARDANDO_RESPONSAVEL -> Selo("Aguarda responsável")
             }
+        }
+    }
+}
+
+/** Foto de perfil; sem foto (ou enquanto carrega), a inicial do nome. */
+@Composable
+private fun Avatar(m: MemberRow, size: Dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            m.displayName.take(1).uppercase(),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.secondary,
+            fontWeight = FontWeight.Bold,
+        )
+        if (m.photoURL.isNotBlank()) {
+            AsyncImage(
+                model = m.photoURL,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
         }
     }
 }
@@ -239,13 +257,19 @@ private fun EditarMembroSheet(
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
         ) {
-            Text(membro.displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(
-                listOfNotNull(membro.idade?.let { "$it anos" } ?: "Idade não informada", membro.email.ifBlank { null })
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(membro, 64.dp)
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text(membro.displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        listOfNotNull(membro.idade?.let { "$it anos" } ?: "Idade não informada", membro.email.ifBlank { null })
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             if (membro.idade == null) {
                 Titulo("É menor de idade?")

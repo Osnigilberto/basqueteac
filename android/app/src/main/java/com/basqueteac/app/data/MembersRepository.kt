@@ -13,6 +13,7 @@ data class MemberRow(
     val name: String,
     val nickname: String,
     val email: String,
+    val photoURL: String,
     val birthDate: String?,
     /** null = idade não informada. */
     val menor: Boolean?,
@@ -46,6 +47,7 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
             name = d.getString("name").orEmpty(),
             nickname = d.getString("nickname").orEmpty(),
             email = d.getString("email").orEmpty(),
+            photoURL = d.getString("photoURL").orEmpty(),
             birthDate = d.getString("birthDate"),
             menor = d.getBoolean("menor"),
             roles = (d.get("roles") as? List<String>).orEmpty().ifEmpty { listOf("atleta") },

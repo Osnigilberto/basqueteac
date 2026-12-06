@@ -83,12 +83,14 @@ async function main() {
 
   let adminUid = null
   let adminName = ''
+  let adminPhoto = ''
   if (adminEmail || adminUidArg) {
     try {
       const u = adminUidArg ? await getAuth().getUser(adminUidArg) : await getAuth().getUserByEmail(adminEmail)
       adminUid = u.uid
       adminEmail = u.email ?? adminEmail
       adminName = u.displayName ?? ''
+      adminPhoto = u.photoURL ?? ''
     } catch {
       console.error(`Nenhuma conta com ${adminUidArg ?? adminEmail}. Entre no app com Google uma vez e rode de novo.`)
       process.exit(1)
@@ -134,6 +136,7 @@ async function main() {
         roles: adminRoles,
         status: 'ativo',
         name: adminName,
+        photoURL: adminPhoto,
         email: adminEmail,
         categoryIds: adminCategories,
         athleteIds: [],
