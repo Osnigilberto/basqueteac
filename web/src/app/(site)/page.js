@@ -57,7 +57,7 @@ export default async function Home() {
               src="/img/escudo.png"
               alt="Escudo do Antônio Carlos Farmers com o leão-baio"
               width={900}
-              height={802}
+              height={760}
               preload
               sizes="(max-width: 760px) 80vw, 480px"
             />
