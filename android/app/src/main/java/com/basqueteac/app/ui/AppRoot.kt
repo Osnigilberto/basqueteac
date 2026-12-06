@@ -104,18 +104,18 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "ÁREA DO",
+                "ENTRE NA",
                 style = MaterialTheme.typography.displaySmall,
                 color = Color(0xFFF3EBDD),
             )
             Text(
-                "ATLETA",
+                "QUADRA",
                 style = MaterialTheme.typography.displaySmall,
                 color = heroAccent(),
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Treinos, desafios, jogos e estatísticas da Antônio Carlos Farmers.",
+                "Atletas, famílias, comissão técnica e diretoria da Antônio Carlos Farmers.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(0xFFF3EBDD).copy(alpha = 0.85f),
             )

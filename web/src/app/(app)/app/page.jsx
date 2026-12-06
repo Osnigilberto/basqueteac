@@ -129,11 +129,11 @@ export default function AppEntrada() {
           <div className={styles.heroText}>
             <span className={styles.eyebrow}>BasqueteAC · app da associação</span>
             <h1 className={styles.title}>
-              Área do <em>atleta</em>
+              Entre na <em>quadra</em>
             </h1>
             <p className={styles.subtitle}>
-              Treinos, desafios, jogos e estatísticas da Antônio Carlos Farmers. Atletas, responsáveis e comissão
-              técnica entram com a conta Google.
+              Atletas, famílias, comissão técnica e diretoria da Antônio Carlos Farmers. Cada um vê o que é
+              seu: treinos, presença, desafios e jogos.
             </p>
 
             <button className={styles.loginButton} onClick={handleGoogleLogin}>
