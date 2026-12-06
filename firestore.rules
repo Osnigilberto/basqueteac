@@ -1,0 +1,124 @@
+rules_version = '2';
+
+// ============================================================================
+// ATENÇÃO — NÃO PUBLICAR AINDA (`firebase deploy --only firestore:rules`).
+// As regras das coleções antigas (users, games, training_sessions,
+// challenge_results...) estão hoje só no Console do Firebase. Antes do
+// primeiro deploy, copie-as do Console para o bloco "LEGADO" abaixo;
+// senão o app atual para de funcionar.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberDoc(orgId) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+    }
+
+    function isMember(orgId) {
+      return signedIn() && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+    }
+
+    function role(orgId) {
+      return memberDoc(orgId).data.role;
+    }
+
+    function isAdmin(orgId) {
+      return isMember(orgId) && role(orgId) == 'admin';
+    }
+
+    function isStaff(orgId) {
+      return isMember(orgId) && role(orgId) in ['admin', 'tecnico'];
+    }
+
+    // Técnico de pelo menos uma das categorias informadas
+    function coachesAny(orgId, categoryIds) {
+      return isMember(orgId)
+        && role(orgId) == 'tecnico'
+        && memberDoc(orgId).data.categoryIds.hasAny(categoryIds);
+    }
+
+    function isGuardianOf(orgId, athleteId) {
+      return isMember(orgId)
+        && role(orgId) == 'responsavel'
+        && athleteId in memberDoc(orgId).data.athleteIds;
+    }
+
+    function optionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---------- associações ----------
+    match /organizations/{orgId} {
+      // Nome, cores e logo aparecem no site público
+      allow read: if true;
+      allow write: if isAdmin(orgId);
+
+      match /categories/{catId} {
+        // A página pública /turmas lista as categorias ativas
+        allow read: if true;
+        allow write: if isAdmin(orgId);
+      }
+
+      match /members/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isStaff(orgId));
+        // Entrada por convite/consentimento é gravada pelo servidor (Admin SDK)
+        allow write: if isAdmin(orgId);
+      }
+
+      match /invites/{token} {
+        // Lido e consumido só pelo servidor (Admin SDK)
+        allow read, write: if isAdmin(orgId);
+      }
+
+      // Pré-inscrição do site: qualquer pessoa cria, só a equipe lê
+      match /inscricoes/{inscricaoId} {
+        allow create: if request.resource.data.keys().hasOnly([
+              'nome', 'nascimento', 'categoryId', 'telefone', 'responsavel',
+              'experiencia', 'consentimento', 'status', 'origem', 'createdAt'])
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() > 1 && request.resource.data.nome.size() <= 120
+          && request.resource.data.nascimento is string
+          && request.resource.data.nascimento.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.categoryId is string && request.resource.data.categoryId.size() <= 40
+          && request.resource.data.telefone is string
+          && request.resource.data.telefone.size() >= 8 && request.resource.data.telefone.size() <= 30
+          && optionalString(request.resource.data, 'responsavel', 120)
+          && optionalString(request.resource.data, 'experiencia', 1000)
+          && request.resource.data.consentimento == true
+          && request.resource.data.status == 'pendente'
+          && request.resource.data.origem == 'site'
+          && request.resource.data.createdAt == request.time;
+        allow read, update, delete: if isStaff(orgId);
+      }
+
+      match /athletes/{athleteId} {
+        allow read: if isMember(orgId);
+        allow create: if isAdmin(orgId)
+          || (isStaff(orgId) && coachesAny(orgId, request.resource.data.categoryIds));
+        // O consentimento só é gravado pelo servidor
+        allow update: if (isAdmin(orgId) || coachesAny(orgId, resource.data.categoryIds))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['consent']);
+        allow delete: if isAdmin(orgId);
+
+        // Contato do responsável: admin, técnico da categoria e o próprio responsável
+        match /private/{docId} {
+          allow read: if isAdmin(orgId)
+            || coachesAny(orgId, get(/databases/$(database)/documents/organizations/$(orgId)/athletes/$(athleteId)).data.categoryIds)
+            || isGuardianOf(orgId, athleteId);
+          allow write: if isAdmin(orgId)
+            || coachesAny(orgId, get(/databases/$(database)/documents/organizations/$(orgId)/athletes/$(athleteId)).data.categoryIds);
+        }
+      }
+    }
+
+    // ---------- LEGADO ----------
+    // Cole aqui as regras atuais do Console (users, games, training_sessions,
+    // challenge_results, ...) antes do primeiro deploy deste arquivo.
+  }
+}

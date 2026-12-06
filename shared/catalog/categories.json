@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "description": "Categorias padrão de toda associação. O seed grava todas em organizations/{orgId}/categories; o admin liga/desliga em Configurações → Categorias. 'active' aqui é só o valor inicial.",
+  "ageGroups": [
+    { "id": "sub11", "name": "Sub-11", "idade": "até 11 anos", "maxAge": 11, "foco": "Iniciação: coordenação, drible e passe em forma de brincadeira." },
+    { "id": "sub13", "name": "Sub-13", "idade": "12 e 13 anos", "maxAge": 13, "foco": "Fundamentos e primeiras regras de jogo coletivo." },
+    { "id": "sub15", "name": "Sub-15", "idade": "14 e 15 anos", "maxAge": 15, "foco": "Fundamentos, jogo coletivo e primeiros amistosos. Porta de entrada para quem está começando." },
+    { "id": "sub17", "name": "Sub-17", "idade": "16 e 17 anos", "maxAge": 17, "foco": "Tática, preparo físico e competições regionais." },
+    { "id": "sub19", "name": "Sub-19", "idade": "18 e 19 anos", "maxAge": 19, "foco": "Transição para o adulto: intensidade de jogo e competições." },
+    { "id": "sub22", "name": "Sub-22", "idade": "16 a 22 anos", "maxAge": 22, "foco": "Time jovem da associação: treinos, amistosos e campeonatos." },
+    { "id": "adulto", "name": "Adulto", "idade": "18+", "maxAge": null, "foco": "Time da associação: treinos, amistosos e campeonatos. Também forma monitores para as turmas de base." },
+    { "id": "master", "name": "Master", "idade": "35+", "maxAge": null, "foco": "Para quem quer continuar jogando: treinos e amistosos." }
+  ],
+  "genders": [
+    { "id": "m", "name": "Masculino" },
+    { "id": "f", "name": "Feminino" }
+  ],
+  "initiallyActive": ["sub22-m", "adulto-m"]
+}
