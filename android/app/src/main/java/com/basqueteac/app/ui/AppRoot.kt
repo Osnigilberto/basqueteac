@@ -161,6 +161,8 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
     }
 }
 
+private val ORDEM_FUNCOES = listOf("admin", "tecnico", "responsavel", "atleta")
+
 private fun roleLabel(role: String) = when (role) {
     "admin" -> "Administração"
     "tecnico" -> "Comissão técnica"
@@ -168,9 +170,20 @@ private fun roleLabel(role: String) = when (role) {
     else -> "Atleta"
 }
 
+/** "ADMINISTRAÇÃO · ATLETA" — funções na ordem de importância. */
+private fun rolesLabel(member: Member) =
+    member.roles.sortedBy { ORDEM_FUNCOES.indexOf(it).let { i -> if (i < 0) 99 else i } }
+        .joinToString(" · ") { roleLabel(it) }
+
 private data class Atalho(val icon: ImageVector, val titulo: String, val texto: String)
 
-private fun atalhosDo(member: Member): List<Atalho> = when (member.role) {
+/** Junta os atalhos de todas as funções da pessoa, sem repetir. */
+private fun atalhosDo(member: Member): List<Atalho> =
+    ORDEM_FUNCOES.filter { member.has(it) }
+        .flatMap { atalhosDaFuncao(it) }
+        .distinctBy { it.titulo }
+
+private fun atalhosDaFuncao(role: String): List<Atalho> = when (role) {
     "admin" -> listOf(
         Atalho(Icons.Filled.Settings, "Configurações", "Categorias e membros da associação"),
         Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
@@ -220,7 +233,7 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    (state.member?.let { roleLabel(it.role) } ?: "Visitante").uppercase(),
+                    (state.member?.let { rolesLabel(it) } ?: "Visitante").uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     color = heroLabel(),
                 )
@@ -231,7 +244,11 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (state.member == null) "Bem-vindo à Antônio Carlos Farmers." else "Bom te ver de novo na quadra.",
+                    when {
+                        state.member == null -> "Bem-vindo à Antônio Carlos Farmers."
+                        !state.member.isActive -> "Seu cadastro está em análise."
+                        else -> "Bom te ver de novo na quadra."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFFF3EBDD).copy(alpha = 0.8f),
                 )
@@ -240,6 +257,14 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
 
         if (state.member == null) {
             item { VisitanteCard() }
+        } else if (!state.member.isActive) {
+            item {
+                AvisoCard(
+                    "Cadastro aguardando aprovação",
+                    "A diretoria vai confirmar sua categoria. Se você é menor de idade, " +
+                        "seu responsável recebe um pedido de autorização antes de liberar o acesso.",
+                )
+            }
         } else {
             items(atalhosDo(state.member)) { atalho -> AtalhoCard(atalho) }
         }

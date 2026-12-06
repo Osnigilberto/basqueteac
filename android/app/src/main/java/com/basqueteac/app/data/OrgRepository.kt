@@ -4,12 +4,19 @@ import android.content.Context
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-/** Papel do usuário na associação: organizations/{orgId}/members/{uid}. */
+/**
+ * Cadastro na associação: organizations/{orgId}/members/{uid}.
+ * Uma pessoa pode ter várias funções (ex.: admin que também joga).
+ */
 data class Member(
-    val role: String,
+    val roles: List<String>,
+    val status: String,
     val categoryIds: List<String>,
     val athleteIds: List<String>,
-)
+) {
+    val isActive get() = status == "ativo"
+    fun has(role: String) = role in roles
+}
 
 /**
  * Leituras da associação no Firestore. Mesmas coleções e regras do web.
@@ -24,8 +31,11 @@ class OrgRepository(private val context: Context) {
         val snap = db.document("organizations/$orgId/members/$uid").get().await()
         if (!snap.exists()) return null
         @Suppress("UNCHECKED_CAST")
+        val roles = (snap.get("roles") as? List<String>)
+            ?: listOfNotNull(snap.getString("role")) // formato antigo, se existir
         return Member(
-            role = snap.getString("role") ?: "atleta",
+            roles = roles.ifEmpty { listOf("atleta") },
+            status = snap.getString("status") ?: "pendente",
             categoryIds = (snap.get("categoryIds") as? List<String>).orEmpty(),
             athleteIds = (snap.get("athleteIds") as? List<String>).orEmpty(),
         )

@@ -3,7 +3,8 @@
 //
 // Uso (PowerShell, dentro de web/):
 //   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\caminho\fora\do\repo\chave.json"
-//   npm.cmd run seed -- --admin-email voce@exemplo.com
+//   npm.cmd run seed -- --admin-email voce@exemplo.com [--admin-roles admin,atleta] [--admin-categorias adulto-m]
+//   (ou --admin-uid <uid> no lugar do e-mail)
 //
 // Pode rodar de novo sem medo: não apaga nada e não muda o liga/desliga
 // de categorias que já existem.
@@ -25,8 +26,14 @@ function arg(name) {
   return i === -1 ? null : process.argv[i + 1]
 }
 
-const adminEmail = arg('admin-email')
+let adminEmail = arg('admin-email')
+const adminUidArg = arg('admin-uid')
+// Funções e categorias do admin (ele também pode ser atleta, técnico...)
+const adminRoles = (arg('admin-roles') ?? 'admin').split(',').map((r) => r.trim()).filter(Boolean)
+const adminCategories = (arg('admin-categorias') ?? '').split(',').map((c) => c.trim()).filter(Boolean)
 const dryRun = process.argv.includes('--dry-run')
+
+if (!adminRoles.includes('admin')) adminRoles.unshift('admin')
 
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS && !dryRun) {
   console.error('Defina GOOGLE_APPLICATION_CREDENTIALS com o caminho da chave da conta de serviço.')
@@ -75,11 +82,15 @@ async function main() {
   const orgRef = db.doc(`organizations/${ORG_ID}`)
 
   let adminUid = null
-  if (adminEmail) {
+  let adminName = ''
+  if (adminEmail || adminUidArg) {
     try {
-      adminUid = (await getAuth().getUserByEmail(adminEmail)).uid
+      const u = adminUidArg ? await getAuth().getUser(adminUidArg) : await getAuth().getUserByEmail(adminEmail)
+      adminUid = u.uid
+      adminEmail = u.email ?? adminEmail
+      adminName = u.displayName ?? ''
     } catch {
-      console.error(`Nenhuma conta com o e-mail ${adminEmail}. Entre no app com Google uma vez e rode de novo.`)
+      console.error(`Nenhuma conta com ${adminUidArg ?? adminEmail}. Entre no app com Google uma vez e rode de novo.`)
       process.exit(1)
     }
   }
@@ -119,14 +130,22 @@ async function main() {
   if (adminUid) {
     batch.set(
       orgRef.collection('members').doc(adminUid),
-      { role: 'admin', email: adminEmail, categoryIds: [], athleteIds: [], joinedAt: FieldValue.serverTimestamp() },
+      {
+        roles: adminRoles,
+        status: 'ativo',
+        name: adminName,
+        email: adminEmail,
+        categoryIds: adminCategories,
+        athleteIds: [],
+        joinedAt: FieldValue.serverTimestamp(),
+      },
       { merge: true }
     )
   }
 
   await batch.commit()
   console.log(`Org ${ORG_ID}: ${orgSnap.exists ? 'já existia' : 'criada'}; ${created} categorias novas de ${categories.length}.`)
-  if (adminUid) console.log(`Admin: ${adminEmail} (${adminUid})`)
+  if (adminUid) console.log(`Admin: ${adminName} (${adminUid}) · funções ${adminRoles.join('+')} · categorias ${adminCategories.join(',') || '—'}`)
 }
 
 main().catch((error) => {

@@ -1,11 +1,12 @@
 rules_version = '2';
 
 // ============================================================================
-// ATENÇÃO — NÃO PUBLICAR AINDA (`firebase deploy --only firestore:rules`).
-// As regras das coleções antigas (users, games, training_sessions,
-// challenge_results...) estão hoje só no Console do Firebase. Antes do
-// primeiro deploy, copie-as do Console para o bloco "LEGADO" abaixo;
-// senão o app atual para de funcionar.
+// O bloco "LEGADO" no fim é cópia fiel das regras publicadas no Console em
+// 29/09/2026 (ruleset 441f4fe2). Ele mantém o app antigo funcionando.
+//
+// Membros: organizations/{orgId}/members/{uid} com
+//   roles: ['admin' | 'tecnico' | 'responsavel' | 'atleta', ...]
+//   status: 'ativo' | 'pendente'   (pendente não ganha acesso)
 // ============================================================================
 
 service cloud.firestore {
@@ -20,32 +21,34 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
     }
 
+    // Membro aprovado (importados e convidados começam como 'pendente')
     function isMember(orgId) {
-      return signedIn() && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+      return signedIn()
+        && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
+        && memberDoc(orgId).data.status == 'ativo';
     }
 
-    function role(orgId) {
-      return memberDoc(orgId).data.role;
+    // Uma pessoa pode ter várias funções (ex.: admin que também é atleta)
+    function hasRole(orgId, r) {
+      return isMember(orgId) && r in memberDoc(orgId).data.roles;
     }
 
     function isAdmin(orgId) {
-      return isMember(orgId) && role(orgId) == 'admin';
+      return hasRole(orgId, 'admin');
     }
 
     function isStaff(orgId) {
-      return isMember(orgId) && role(orgId) in ['admin', 'tecnico'];
+      return isMember(orgId) && memberDoc(orgId).data.roles.hasAny(['admin', 'tecnico']);
     }
 
     // Técnico de pelo menos uma das categorias informadas
     function coachesAny(orgId, categoryIds) {
-      return isMember(orgId)
-        && role(orgId) == 'tecnico'
+      return hasRole(orgId, 'tecnico')
         && memberDoc(orgId).data.categoryIds.hasAny(categoryIds);
     }
 
     function isGuardianOf(orgId, athleteId) {
-      return isMember(orgId)
-        && role(orgId) == 'responsavel'
+      return hasRole(orgId, 'responsavel')
         && athleteId in memberDoc(orgId).data.athleteIds;
     }
 
@@ -117,8 +120,54 @@ service cloud.firestore {
       }
     }
 
-    // ---------- LEGADO ----------
-    // Cole aqui as regras atuais do Console (users, games, training_sessions,
-    // challenge_results, ...) antes do primeiro deploy deste arquivo.
+    // ---------- LEGADO (cópia das regras do Console) ----------
+
+    // Perfis: leitura pública (necessário pra mostrar nomes na ficha
+    // de jogo compartilhada por link, mesmo sem login),
+    // mas só o próprio usuário edita o próprio perfil
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Jogos: leitura pública, criação/atualização para qualquer logado,
+    // só quem criou apaga
+    match /games/{gameId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.createdBy;
+
+      // Stats de cada jogador: leitura pública (placar completo no link
+      // compartilhado), escrita só para logados
+      match /stats/{statId} {
+        allow read: if true;
+        allow write: if request.auth != null;
+      }
+    }
+
+    // Treinos IA (Coach Carter): leitura pública (para ver no perfil),
+    // criação para atletas logados e exclusão apenas pelo próprio atleta
+    match /training_sessions/{sessionId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.uid;
+    }
+
+    // Mesma regra de leitura pública, exigida separadamente pra
+    // collection group queries (usadas em Estatísticas e Confronto Direto)
+    match /{path=**}/stats/{statId} {
+      allow read: if true;
+    }
+
+    // Recordes dos desafios: leitura pública (igual aos treinos),
+    // cada atleta só grava e apaga os próprios resultados
+    match /challenge_results/{resultId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if request.auth != null
+                            && request.auth.uid == resource.data.uid;
+    }
   }
 }
