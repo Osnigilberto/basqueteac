@@ -328,7 +328,7 @@ internal fun SessaoCamera(
         // Placar
         if (etapa == "ativo") {
             Column(Modifier.align(Alignment.TopCenter).padding(top = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (drill.alvos) "ALVOS" else "ARREMESSOS", color = Color.White.copy(alpha = 0.8f), style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                Text(if (drill.alvos) "ALVOS" else "ARREMESSOS", color = Color.White.copy(alpha = 0.8f), style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp))
                 Text(
                     reps.toString().padStart(2, '0') + (metaReps?.let { "/$it" } ?: ""),
                     color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.ExtraBold,

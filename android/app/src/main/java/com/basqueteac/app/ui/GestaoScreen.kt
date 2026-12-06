@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.basqueteac.app.AppState
 
 /** destino = tela que abre; null = ainda "em breve". */
@@ -52,7 +54,7 @@ private val DA_ADMINISTRACAO = listOf(
     Ferramenta(Icons.Filled.ManageAccounts, "Membros", "Aprovar cadastros, funções e categorias", "membros"),
     Ferramenta(Icons.Filled.Category, "Categorias", "Abrir turmas, dias, horário e local", "categorias"),
     Ferramenta(Icons.Filled.Link, "Convites", "Código para entrar numa categoria", "convites"),
-    Ferramenta(Icons.Filled.Groups, "Atletas", "Cadastro por categoria", "atletas"),
+    Ferramenta(Icons.Filled.Badge, "Atletas", "Cadastro por categoria", "atletas"),
 )
 
 private val DA_COMISSAO = listOf(
@@ -81,7 +83,7 @@ internal fun GestaoScreen(state: AppState.SignedIn, pendentes: Int, onBack: () -
             Column {
                 Text(
                     state.member?.let { rolesLabel(it) }.orEmpty().uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
                     color = heroLabel(),
                 )
                 Text("Gestão", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF3EBDD))
@@ -123,6 +125,7 @@ private fun Tile(f: Ferramenta, aviso: Int, onOpen: (String) -> Unit) {
         onClick = { f.destino?.let(onOpen) },
         enabled = ativo,
         modifier = Modifier.padding(4.dp).aspectRatio(1.3f),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
@@ -132,7 +135,7 @@ private fun Tile(f: Ferramenta, aviso: Int, onOpen: (String) -> Unit) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Box(
-                    Modifier.size(42.dp).background(MaterialTheme.colorScheme.secondary.copy(alpha = if (ativo) 0.15f else 0.07f), MaterialTheme.shapes.medium),
+                    Modifier.size(42.dp).background(MaterialTheme.colorScheme.secondary.copy(alpha = if (ativo) 0.15f else 0.07f), androidx.compose.foundation.shape.RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -155,7 +158,7 @@ private fun Tile(f: Ferramenta, aviso: Int, onOpen: (String) -> Unit) {
                     color = if (ativo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(2.dp))
-                Text(f.texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text(f.texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2, maxLines = 2)
             }
         }
     }

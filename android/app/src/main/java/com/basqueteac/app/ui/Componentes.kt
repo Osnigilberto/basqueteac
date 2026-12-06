@@ -201,7 +201,7 @@ internal fun TelaInterna(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = creme)
             }
             Column(Modifier.weight(1f)) {
-                if (rotulo != null) Text(rotulo.uppercase(), style = MaterialTheme.typography.labelSmall, color = heroLabel(), maxLines = 1)
+                if (rotulo != null) Text(rotulo.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp), color = heroLabel(), maxLines = 1)
                 Text(titulo, style = MaterialTheme.typography.titleLarge, color = creme, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides creme) { acoes() }

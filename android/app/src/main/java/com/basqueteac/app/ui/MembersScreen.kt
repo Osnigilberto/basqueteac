@@ -65,6 +65,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.basqueteac.app.data.Category
 import com.basqueteac.app.data.MemberRow
 import com.basqueteac.app.data.MembersRepository
@@ -115,7 +116,7 @@ fun MembersScreen(onBack: () -> Unit) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color(0xFFF3EBDD))
                 }
                 Column {
-                    Text("GESTÃO", style = MaterialTheme.typography.labelSmall, color = heroLabel())
+                    Text("GESTÃO", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp), color = heroLabel())
                     Text("Membros", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF3EBDD))
                 }
             }

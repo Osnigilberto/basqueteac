@@ -168,9 +168,9 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         zonas.forEach { (id, _) ->
                             val (c, t) = historico!!.zonas.getValue(id)
-                            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.weight(1f)) {
-                                Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(id, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.weight(1f)) {
+                                Column(Modifier.padding(vertical = 10.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(when (id) { "LL" -> "Lance livre"; "3PT" -> "3 pontos"; "2PT" -> "2 pontos"; else -> id }, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                     Text("$c-$t", style = MaterialTheme.typography.titleLarge)
                                     Text("${c * 100 / t}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                                 }
