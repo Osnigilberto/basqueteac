@@ -50,16 +50,16 @@ private data class Ferramenta(val icone: ImageVector, val titulo: String, val te
 
 private val DA_ADMINISTRACAO = listOf(
     Ferramenta(Icons.Filled.ManageAccounts, "Membros", "Aprovar cadastros, funções e categorias", "membros"),
-    Ferramenta(Icons.Filled.Category, "Categorias", "Turmas, horários e técnicos"),
-    Ferramenta(Icons.Filled.Link, "Convites", "Link para entrar numa categoria"),
-    Ferramenta(Icons.Filled.Groups, "Atletas", "Cadastro por categoria"),
+    Ferramenta(Icons.Filled.Category, "Categorias", "Abrir turmas, dias, horário e local", "categorias"),
+    Ferramenta(Icons.Filled.Link, "Convites", "Código para entrar numa categoria", "convites"),
+    Ferramenta(Icons.Filled.Groups, "Atletas", "Cadastro por categoria", "atletas"),
 )
 
 private val DA_COMISSAO = listOf(
-    Ferramenta(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
-    Ferramenta(Icons.Filled.FitnessCenter, "Planejar treino", "Treino da categoria"),
-    Ferramenta(Icons.Filled.EmojiEvents, "Desafios", "Desafios e ranking da turma"),
-    Ferramenta(Icons.Filled.Groups, "Minha turma", "Atletas e evolução"),
+    Ferramenta(Icons.Filled.Checklist, "Chamada", "Presença dos treinos", "chamada"),
+    Ferramenta(Icons.Filled.FitnessCenter, "Planejar treino", "Treino da categoria", "planos"),
+    Ferramenta(Icons.Filled.EmojiEvents, "Desafios", "Ranking de estrelas da turma", "desafios-turma"),
+    Ferramenta(Icons.Filled.Groups, "Minha turma", "Presença, estrelas e treinos", "turma"),
 )
 
 /** Gestão (botão no topo): ferramentas de administração e da comissão técnica, em grade 2x2. */

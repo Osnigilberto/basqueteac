@@ -94,7 +94,7 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
         }
 
         if (state.member == null) {
-            item { VisitanteCard() }
+            item { VisitanteCard(state) }
         } else if (!state.member.isActive) {
             item {
                 AvisoCard(

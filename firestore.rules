@@ -52,6 +52,11 @@ service cloud.firestore {
         && athleteId in memberDoc(orgId).data.athleteIds;
     }
 
+    function inviteOk(orgId, code, categoryId) {
+      let inv = get(/databases/$(database)/documents/organizations/$(orgId)/invites/$(code)).data;
+      return inv.active == true && inv.expiresAt > request.time && inv.categoryId == categoryId;
+    }
+
     function optionalString(data, field, maxLen) {
       return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
     }
@@ -74,6 +79,17 @@ service cloud.firestore {
         allow write: if isAdmin(orgId)
           && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['consent']);
         allow delete: if isAdmin(orgId);
+        // Quem ainda não é membro entra com um código de convite válido: cria o
+        // próprio cadastro como atleta pendente (a administração aprova depois).
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([name, email, photoURL, roles, status,
+               categoryIds, athleteIds, suggestedCategoryId, inviteCode, createdAt])
+          && request.resource.data.status == pendente
+          && request.resource.data.roles == [atleta]
+          && request.resource.data.categoryIds.size() == 0
+          && request.resource.data.athleteIds.size() == 0
+          && request.resource.data.createdAt == request.time
+          && inviteOk(orgId, request.resource.data.inviteCode, request.resource.data.suggestedCategoryId);
 
         // Contato do responsável: só a administração (gravado pelo servidor)
         match /private/{docId} {
@@ -93,9 +109,34 @@ service cloud.firestore {
         allow delete: if isAdmin(orgId);
       }
 
-      match /invites/{token} {
-        // Lido e consumido só pelo servidor (Admin SDK)
-        allow read, write: if isAdmin(orgId);
+      // Convites: o código (id do documento) é o segredo. Quem tem o código
+      // lê só aquele convite; a lista e a criação ficam com a administração e
+      // com o técnico da categoria.
+      match /invites/{code} {
+        allow get: if signedIn();
+        allow list: if isStaff(orgId);
+        allow create: if (isAdmin(orgId) || coachesAny(orgId, [request.resource.data.categoryId]))
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isAdmin(orgId) || coachesAny(orgId, [resource.data.categoryId])
+          // quem usa o convite só soma 1 em uses
+          || (signedIn()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([uses])
+              && request.resource.data.uses == resource.data.uses + 1);
+        allow delete: if isAdmin(orgId);
+      }
+
+      // Chamada: um documento por categoria e dia ({categoria}_{AAAA-MM-DD})
+      match /attendance/{id} {
+        allow read: if isMember(orgId);
+        allow create, update: if isAdmin(orgId) || coachesAny(orgId, [request.resource.data.categoryId]);
+        allow delete: if isAdmin(orgId);
+      }
+
+      // Planos de treino da categoria
+      match /plans/{planId} {
+        allow read: if isMember(orgId);
+        allow create, update: if isAdmin(orgId) || coachesAny(orgId, [request.resource.data.categoryId]);
+        allow delete: if isAdmin(orgId) || coachesAny(orgId, [resource.data.categoryId]);
       }
 
       // Pré-inscrição do site: qualquer pessoa cria, só a equipe lê

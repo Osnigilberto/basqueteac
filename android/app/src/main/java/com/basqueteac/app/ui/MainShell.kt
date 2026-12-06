@@ -83,6 +83,9 @@ internal class Nav(val abrir: (String) -> Unit, val voltar: () -> Unit, val troc
 
 internal val LocalNav = staticCompositionLocalOf<Nav> { error("Nav fora do MainShell") }
 
+/** Recarrega o estado do app (ex.: depois de entrar com convite). */
+internal val LocalRecarregar = staticCompositionLocalOf<() -> Unit> { {} }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload: () -> Unit) {
@@ -120,7 +123,7 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
         )
     }
 
-    CompositionLocalProvider(LocalNav provides nav) {
+    CompositionLocalProvider(LocalNav provides nav, LocalRecarregar provides onReload) {
         val rota = pilha.lastOrNull()
         if (rota != null) {
             BackHandler { nav.voltar() }
@@ -185,6 +188,13 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
         rota == "jogo/novo" -> NovoJogoScreen(state, dados)
         rota.startsWith("jogo/") -> JogoScreen(state, rota.removePrefix("jogo/"))
         rota == "perfil/editar" -> EditarPerfilScreen(state)
+        rota == "categorias" -> com.basqueteac.app.ui.gestao.CategoriasScreen(state)
+        rota == "convites" -> com.basqueteac.app.ui.gestao.ConvitesScreen(state)
+        rota == "atletas" -> com.basqueteac.app.ui.gestao.AtletasScreen(state)
+        rota == "chamada" -> com.basqueteac.app.ui.gestao.ChamadaScreen(state)
+        rota == "planos" -> com.basqueteac.app.ui.gestao.PlanosScreen(state)
+        rota == "desafios-turma" -> com.basqueteac.app.ui.gestao.DesafiosTurmaScreen(state)
+        rota == "turma" -> com.basqueteac.app.ui.gestao.TurmaScreen(state)
         rota == "desafios" -> com.basqueteac.app.ui.treino.DesafiosScreen(state)
         rota.startsWith("desafios/") -> com.basqueteac.app.ui.treino.DesafiosScreen(state, rota.removePrefix("desafios/"))
         rota.startsWith("treino/") -> com.basqueteac.app.ui.treino.TreinoRunner(state, rota.removePrefix("treino/"))

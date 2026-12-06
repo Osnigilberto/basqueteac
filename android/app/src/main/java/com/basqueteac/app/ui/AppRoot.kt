@@ -186,8 +186,11 @@ internal fun rolesLabel(member: Member) =
 internal const val SITE_URL = "https://basqueteac.vercel.app"
 
 @Composable
-internal fun VisitanteCard() {
+internal fun VisitanteCard(state: AppState.SignedIn) {
     val uri = LocalUriHandler.current
+    val recarregar = LocalRecarregar.current
+    var convite by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (convite) com.basqueteac.app.ui.gestao.EntrarComConvite(state, onFechar = { convite = false }, onEntrou = { convite = false; recarregar() })
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -196,16 +199,20 @@ internal fun VisitanteCard() {
             Text("Ainda não está numa categoria", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Se você já treina com a gente, peça o link de convite ao técnico. " +
+                "Se você já treina com a gente, peça o código de convite ao técnico. " +
                     "Se quer começar, faça a pré-inscrição e a comissão entra em contato.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
             Button(
-                onClick = { uri.openUri("$SITE_URL/inscricao") },
+                onClick = { convite = true },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+            ) { Text("Tenho um convite") }
+            OutlinedButton(
+                onClick = { uri.openUri("$SITE_URL/inscricao") },
+                modifier = Modifier.fillMaxWidth(),
             ) { Text("Fazer pré-inscrição") }
             OutlinedButton(
                 onClick = { uri.openUri("$SITE_URL/turmas") },
