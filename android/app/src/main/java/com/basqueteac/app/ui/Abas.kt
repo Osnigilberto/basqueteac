@@ -66,7 +66,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-private fun Carregando(dados: DadosDoGrupo) {
+internal fun Carregando(dados: DadosDoGrupo) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.TopCenter) {
         if (dados.erro) TextoVazio("Sem conexão. Puxe para baixo para tentar de novo.") else CircularProgressIndicator()
     }
@@ -81,69 +81,6 @@ private fun Rotulo(texto: String) {
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
     )
-}
-
-// ---------------------------------------------------------------- Jogos
-
-@Composable
-internal fun JogosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
-    val web = abrirNoWeb()
-    val grupo = dados.grupo ?: return Carregando(dados)
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Button(
-                onClick = { web("/game/new") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("Criar jogo")
-            }
-        }
-        if (grupo.upcoming.isNotEmpty()) {
-            item { Rotulo("Agenda") }
-            items(grupo.upcoming, key = { "p" + it.id }) { j -> ProximoJogo(j) { web("/game/${j.id}") } }
-        }
-        item { Rotulo("Encerrados") }
-        if (grupo.finished.isEmpty()) item { TextoVazio("Nenhum jogo encerrado ainda.", Modifier.padding(horizontal = 20.dp)) }
-        items(grupo.finished, key = { it.id }) { j -> JogoEncerrado(j, state.uid) { web("/game/${j.id}") } }
-    }
-}
-
-@Composable
-private fun JogoEncerrado(j: Game, uid: String, onClick: () -> Unit) {
-    val meu = j.players.firstOrNull { it.uid == uid }
-    Secao(
-        Icons.Filled.History,
-        j.date.diaCurto() + if (j.location.isNotBlank()) " · ${j.location}" else "",
-        onClick = onClick,
-        extra = {
-            if (meu != null) {
-                if (meu.team == "A") Resultado(j.teamA.score, j.teamB.score) else Resultado(j.teamB.score, j.teamA.score)
-            }
-        },
-    ) {
-        PlacarLinha(j.teamA.name, j.teamA.score, j.teamA.score > j.teamB.score)
-        PlacarLinha(j.teamB.name, j.teamB.score, j.teamB.score > j.teamA.score)
-        if (meu != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Você: ${meu.stats["points"] ?: 0} pts · ${meu.stats["rebounds"] ?: 0} reb · ${meu.stats["assists"] ?: 0} ast",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PlacarLinha(time: String, pontos: Int, venceu: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(time, style = MaterialTheme.typography.titleMedium, fontWeight = if (venceu) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        Text("$pontos", style = MaterialTheme.typography.titleLarge, fontWeight = if (venceu) FontWeight.ExtraBold else FontWeight.Normal)
-    }
 }
 
 // ---------------------------------------------------------------- Stats

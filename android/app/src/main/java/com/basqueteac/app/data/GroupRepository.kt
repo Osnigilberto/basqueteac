@@ -38,6 +38,7 @@ data class Game(
     val teamA: Team,
     val teamB: Team,
     val players: List<PlayerLine> = emptyList(),
+    val modalidade: Modalidade? = null,
 ) {
     val isLive get() = status == "live"
 
@@ -143,6 +144,7 @@ class GroupRepository {
             location = getString("location").orEmpty(),
             teamA = team("teamA"),
             teamB = team("teamB"),
+            modalidade = Modalidade.de(getString("modalidade")),
         )
     }
 }

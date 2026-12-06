@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import com.basqueteac.app.data.consequenciaFalta
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Delete
@@ -122,7 +124,7 @@ private val COR_B = Color(0xFF3B82F6)
 private fun corTime(t: String) = if (t == "A") MaterialTheme.colorScheme.secondary else COR_B
 
 /** Toca um som curto do res/raw (apito, buzina). */
-private class Sons(private val ctx: android.content.Context) {
+internal class Sons(private val ctx: android.content.Context) {
     private val tocando = mutableListOf<MediaPlayer>()
     fun tocar(@RawRes id: Int) {
         runCatching {
@@ -158,6 +160,7 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
         if (chaveRoster.isNotEmpty()) perfis = perfisDe(chaveRoster.split(","))
     }
     fun nome(uid: String) = perfis[uid]?.displayName ?: "Jogador"
+    fun nomeCurto(uid: String) = nome(uid)
 
     // Ações marcadas neste aparelho (para desfazer)
     var pilha by remember { mutableStateOf(listOf<Acao>()) }
@@ -173,6 +176,17 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
 
     fun marcar(a: Acao, registrar: Boolean = true) {
         if (registrar) pilha = (pilha + a).takeLast(LIMITE_DESFAZER)
+        val jg = jogo
+        if (a is Acao.Falta && a.value > 0 && jg != null) {
+            val r = jg.regras
+            val doJogador = (linhas.firstOrNull { it.uid == a.uid }?.fouls ?: 0) + 1
+            val doTime = jg.team(a.team).fouls + 1
+            val msg = when {
+                r.limiteFaltas != null && doJogador >= r.limiteFaltas -> "${nomeCurto(a.uid)} chegou a $doJogador faltas e está excluído do jogo."
+                else -> consequenciaFalta(doTime, jg.modalidade, r)?.let { "Falta nº $doTime do time: $it" }
+            }
+            if (msg != null) aviso(msg)
+        }
         scope.launch {
             runCatching { repo.aplicar(gameId, a) }.onFailure { aviso("Sem conexão: a marcação não foi salva.") }
         }
@@ -215,10 +229,18 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
         j.teamB.score > j.teamA.score -> "B"
         else -> null
     } else null
-    val alvoAtingido = j.targetScore?.let { alvo ->
+    val alvoAtingido = j.regras.pontosVitoria?.takeIf { !j.emProrrogacao }?.let { alvo ->
         when {
             j.teamA.score >= alvo -> j.teamA.name
             j.teamB.score >= alvo -> j.teamB.name
+            else -> null
+        }
+    }
+    val venceuProrrogacao = j.baseProrrogacao?.takeIf { j.emProrrogacao }?.let { (ba, bb) ->
+        val n = j.regras.pontosProrrogacao ?: return@let null
+        when {
+            j.teamA.score - ba >= n -> j.teamA.name
+            j.teamB.score - bb >= n -> j.teamB.name
             else -> null
         }
     }
@@ -228,6 +250,9 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
         titulo = "${j.teamA.name} x ${j.teamB.name}",
         rotulo = when (j.status) { "live" -> "● Ao vivo"; "finished" -> "Finalizado"; else -> "Agendado" },
         acoes = {
+            IconButton(onClick = { nav.abrir("regras/${j.modalidade?.id ?: "racha"}") }) {
+                Icon(Icons.AutoMirrored.Filled.MenuBook, "Regras")
+            }
             IconButton(onClick = {
                 val texto = "Confere o jogo: ${j.teamA.name} ${j.teamA.score} x ${j.teamB.score} ${j.teamB.name}\n$SITE_URL/app/game/${j.id}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Compartilhar jogo"))
@@ -251,7 +276,14 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
             }
             if (alvoAtingido != null && j.isLive) {
                 item {
-                    Aviso("$alvoAtingido atingiu ${j.targetScore} pontos!") {
+                    Aviso("$alvoAtingido chegou a ${j.regras.pontosVitoria} pontos e venceu!") {
+                        TextButton(onClick = { confirmaFim = true }) { Text("Encerrar jogo", fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+            if (venceuProrrogacao != null && j.isLive) {
+                item {
+                    Aviso("$venceuProrrogacao venceu na prorrogação!") {
                         TextButton(onClick = { confirmaFim = true }) { Text("Encerrar jogo", fontWeight = FontWeight.Bold) }
                     }
                 }
@@ -263,7 +295,8 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Info(Icons.Filled.CalendarMonth, j.date.diaHora())
                     if (j.location.isNotBlank()) Info(Icons.Filled.Place, j.location)
-                    Info(Icons.Filled.Flag, j.targetScore?.let { "Alvo: $it pontos" } ?: "Sem limite de pontos")
+                    if (j.modalidade != null) Info(iconeModalidade(j.modalidade), j.modalidade.titulo)
+                    resumoRegras(j.modalidade, j.regras).take(if (j.modalidade == null) 1 else 2).forEach { (ic, t) -> Info(ic, t) }
                 }
             }
 
@@ -284,7 +317,14 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                     }
                 }
             }
-            if (j.isLive) item { Cronometro(sons) }
+            if (j.isLive) item {
+                RelogioJogo(
+                    j, sons,
+                    onProximoPeriodo = { novo -> scope.launch { runCatching { repo.mudarPeriodo(j, novo) }.onFailure { aviso("Sem conexão: o período não mudou.") } } },
+                    onPedidoTempo = { t -> scope.launch { runCatching { repo.pedidoDeTempo(gameId, t, 1) } } },
+                    onEncerrar = { confirmaFim = true },
+                )
+            }
 
             if (!j.needsTeamSetup) {
                 if (j.isLive) {
@@ -300,7 +340,7 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                 }
                 listOf("A", "B").forEach { t ->
                     item(key = "time$t") {
-                        TabelaTime(j.team(t).name, j.team(t).score, t, linhasDo(t), perfis, mvp?.first.orEmpty(), j.isLive) { selecionado = it }
+                        TabelaTime(j.team(t).name, j.team(t).score, t, linhasDo(t), perfis, mvp?.first.orEmpty(), j.isLive, faltas = j.modalidade != null, limite = j.regras.limiteFaltas) { selecionado = it }
                     }
                 }
                 if (linhas.any { it.switchedTeams }) {
@@ -336,7 +376,7 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                         linhas = linhas, nome = ::nome, trocando = trocando, onTrocar = ::trocarTime,
                         podeExcluir = j.isScheduled && j.createdBy == state.uid,
                         onExcluir = { confirmaExcluir = true },
-                        onAlvo = { v -> scope.launch { runCatching { repo.alvo(gameId, v) } } },
+                        onAlvo = { v -> scope.launch { runCatching { repo.alvo(gameId, v, j.regrasSalvas != null) } } },
                         onNomes = { a, b -> scope.launch { runCatching { repo.nomes(gameId, a, b) } } },
                     )
                 }
@@ -402,9 +442,14 @@ private fun Placar(j: LiveGame, vencedor: String?) {
                 Text("×", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
                 LadoPlacar(j, "B", vencedor, Modifier.weight(1f))
             }
-            if (j.targetScore != null && !j.isFinished) {
+            if (j.modalidade != null && !j.isFinished && j.regras.controlaFaltas) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    listOf("A", "B").forEach { t -> FaltasTime(j, t, Modifier.weight(1f)) }
+                }
+            }
+            if (j.regras.pontosVitoria != null && !j.isFinished && !j.emProrrogacao) {
                 Text(
-                    "Alvo: ${j.targetScore} pontos",
+                    "Vence quem chegar a ${j.regras.pontosVitoria} pontos",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -431,14 +476,33 @@ private fun LadoPlacar(j: LiveGame, t: String, vencedor: String?, modifier: Modi
             fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.ExtraBold,
             color = if (perdeu) MaterialTheme.colorScheme.onSurfaceVariant else corTime(t),
         )
-        val alvo = j.targetScore
-        if (alvo != null && !j.isFinished) {
+        val alvo = j.regras.pontosVitoria
+        if (alvo != null && !j.isFinished && !j.emProrrogacao) {
             LinearProgressIndicator(
                 progress = { (time.score.toFloat() / alvo).coerceIn(0f, 1f) },
                 color = corTime(t),
                 modifier = Modifier.fillMaxWidth(0.8f).height(6.dp),
                 drawStopIndicator = {},
             )
+        }
+    }
+}
+
+@Composable
+private fun FaltasTime(j: LiveGame, t: String, modifier: Modifier) {
+    val r = j.regras
+    val n = j.team(t).fouls
+    val bonus = r.faltaBonus != null && n >= r.faltaBonus - 1
+    Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "Faltas $n", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (bonus) {
+            Spacer(Modifier.width(6.dp))
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.error) {
+                Text("Bônus", Modifier.padding(horizontal = 8.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = Color.White)
+            }
         }
     }
 }
@@ -597,87 +661,12 @@ private fun ChipJogador(p: Profile?, cor: Color?, compacto: Boolean = false, onC
     }
 }
 
-// ---------------------------------------------------------------- cronômetro de posse
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Cronometro(sons: Sons) {
-    var duracao by rememberSaveable { mutableIntStateOf(24) }
-    var restante by rememberSaveable { mutableIntStateOf(24) }
-    var rodando by rememberSaveable { mutableStateOf(false) }
-    var opcoes by remember { mutableStateOf(false) }
-
-    LaunchedEffect(rodando) {
-        while (rodando) {
-            delay(1000)
-            if (restante <= 1) {
-                restante = 0
-                rodando = false
-                sons.tocar(R.raw.buzzer)
-            } else restante -= 1
-        }
-    }
-    fun reiniciar(d: Int = duracao) { rodando = false; restante = d }
-
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "$restante",
-                    fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
-                    color = if (restante <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(76.dp),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            rodando -> "Contando…"
-                            restante == 0 -> "Zerou"
-                            restante == duracao -> "Pronto"
-                            else -> "Pausado"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Row(Modifier.clickable { opcoes = !opcoes }, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Timer, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(" Posse de ${duracao}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(if (opcoes) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                IconButton(
-                    onClick = {
-                        if (rodando) rodando = false
-                        else {
-                            if (restante == 0) restante = duracao
-                            rodando = true
-                        }
-                        sons.tocar(R.raw.apito)
-                    },
-                    modifier = Modifier.size(52.dp).background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(50)),
-                ) {
-                    Icon(if (rodando) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (rodando) "Pausar" else "Iniciar", tint = MaterialTheme.colorScheme.onSecondary)
-                }
-                Spacer(Modifier.width(8.dp))
-                IconButton(onClick = { reiniciar() }) { Icon(Icons.Filled.Refresh, "Reiniciar") }
-            }
-            AnimatedVisibility(opcoes) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    listOf(14, 24, 30, 12, 60).forEach { d -> Chip(duracao == d, "${d}s") { duracao = d; reiniciar(d) } }
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------- tabelas
 
 @Composable
 private fun TabelaTime(
     titulo: String, placar: Int, t: String, linhas: List<LiveLine>, perfis: Map<String, Profile>,
-    mvp: Set<String>, editavel: Boolean, onSelect: (String) -> Unit,
+    mvp: Set<String>, editavel: Boolean, faltas: Boolean = false, limite: Int? = null, onSelect: (String) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -691,14 +680,15 @@ private fun TabelaTime(
                 Text("$placar", style = MaterialTheme.typography.titleLarge, color = corTime(t))
             }
             Spacer(Modifier.height(6.dp))
-            LinhaTabela("Jogador", listOf("PTS", "REB", "AST", "BLO", "ROU"), cabecalho = true)
+            LinhaTabela("Jogador", listOf("PTS", "REB", "AST", "BLO", "ROU") + if (faltas) listOf("FAL") else emptyList(), cabecalho = true)
             HorizontalDivider()
             if (linhas.isEmpty()) TextoVazio("Nenhum jogador.", Modifier.padding(horizontal = 16.dp))
             linhas.forEach { l ->
                 val p = perfis[l.uid]
                 LinhaTabela(
                     nome = (p?.displayName ?: "Jogador") + (if (l.switchedTeams) " ⇄" else "") + (if (l.uid in mvp) " ★" else ""),
-                    valores = listOf(l.points, l.rebounds, l.assists, l.blocks, l.steals).map { "$it" },
+                    valores = (listOf(l.points, l.rebounds, l.assists, l.blocks, l.steals) + if (faltas) listOf(l.fouls) else emptyList()).map { "$it" },
+                    alerta = limite != null && l.fouls >= limite,
                     foto = p,
                     onClick = if (editavel) ({ onSelect(l.uid) }) else null,
                 )
@@ -707,7 +697,7 @@ private fun TabelaTime(
                 HorizontalDivider()
                 LinhaTabela(
                     "Total",
-                    listOf("$placar") + listOf<(LiveLine) -> Int>({ it.rebounds }, { it.assists }, { it.blocks }, { it.steals }).map { f -> "${linhas.sumOf(f)}" },
+                    listOf("$placar") + (listOf<(LiveLine) -> Int>({ it.rebounds }, { it.assists }, { it.blocks }, { it.steals }) + if (faltas) listOf<(LiveLine) -> Int>({ it.fouls }) else emptyList()).map { f -> "${linhas.sumOf(f)}" },
                     cabecalho = true,
                 )
             }
@@ -716,7 +706,7 @@ private fun TabelaTime(
 }
 
 @Composable
-private fun LinhaTabela(nome: String, valores: List<String>, cabecalho: Boolean = false, foto: Profile? = null, onClick: (() -> Unit)? = null) {
+private fun LinhaTabela(nome: String, valores: List<String>, cabecalho: Boolean = false, foto: Profile? = null, alerta: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 16.dp, vertical = if (cabecalho) 6.dp else 8.dp),
@@ -735,10 +725,14 @@ private fun LinhaTabela(nome: String, valores: List<String>, cabecalho: Boolean 
         }
         valores.forEachIndexed { i, v ->
             Text(
-                v, Modifier.width(36.dp), textAlign = TextAlign.Center,
+                v, Modifier.width(if (valores.size > 5) 32.dp else 36.dp), textAlign = TextAlign.Center,
                 style = if (cabecalho) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp) else MaterialTheme.typography.bodyMedium,
-                fontWeight = if (i == 0 && !cabecalho) FontWeight.ExtraBold else null,
-                color = if (cabecalho) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if ((i == 0 || (alerta && i == valores.lastIndex)) && !cabecalho) FontWeight.ExtraBold else null,
+                color = when {
+                    cabecalho -> MaterialTheme.colorScheme.onSurfaceVariant
+                    alerta && i == valores.lastIndex -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
             )
         }
     }
@@ -776,8 +770,17 @@ private fun PainelJogador(
             }
         }
         Spacer(Modifier.height(14.dp))
+        val r = j.regras
+        val excluido = r.limiteFaltas != null && l.fouls >= r.limiteFaltas
+        if (excluido) {
+            Text(
+                "Excluído: ${l.fouls} faltas. Precisa ser substituído.",
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            (1..3).forEach { v ->
+            r.valores.forEach { v ->
                 Button(
                     onClick = { onMarcar(Acao.Pontos(l.uid, l.team, v)) },
                     modifier = Modifier.weight(1f).height(72.dp),
@@ -789,7 +792,26 @@ private fun PainelJogador(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
             Text("Corrigir:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { onMarcar(Acao.Pontos(l.uid, l.team, -1)) }, enabled = l.points > 0) { Text("−1") }
-            TextButton(onClick = { onMarcar(Acao.TiraTres(l.uid, l.team)) }, enabled = l.threePointers > 0) { Text("−3 (cesta de 3)") }
+            if (2 in r.valores && 3 !in r.valores) TextButton(onClick = { onMarcar(Acao.Pontos(l.uid, l.team, -2)) }, enabled = l.points >= 2) { Text("−2") }
+            if (3 in r.valores) TextButton(onClick = { onMarcar(Acao.TiraTres(l.uid, l.team)) }, enabled = l.threePointers > 0) { Text("−3 (cesta de 3)") }
+        }
+        if (j.modalidade != null) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Faltas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        " ${l.fouls}" + (r.limiteFaltas?.let { " de $it" } ?: ""),
+                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                        color = if (excluido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text("time: ${j.team(l.team).fouls}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(onClick = { onMarcar(Acao.Falta(l.uid, l.team, -1)) }, enabled = l.fouls > 0) { Text("−", fontSize = 22.sp) }
+                    IconButton(
+                        onClick = { onMarcar(Acao.Falta(l.uid, l.team, 1)) },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f), RoundedCornerShape(50)),
+                    ) { Text("+", fontSize = 22.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
+                }
+            }
         }
         // estatísticas 2×2
         STATS_LINHA.chunked(2).forEach { par ->

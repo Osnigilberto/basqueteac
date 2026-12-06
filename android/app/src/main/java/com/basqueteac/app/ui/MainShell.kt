@@ -187,6 +187,8 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
     when {
         rota == "gestao" -> GestaoScreen(state, pendentes, onBack = nav.voltar, onOpen = nav.abrir)
         rota == "membros" -> MembersScreen(onBack = nav.voltar)
+        rota == "regras" -> RegrasScreen(null)
+        rota.startsWith("regras/") -> RegrasScreen(rota.removePrefix("regras/"))
         rota == "jogo/novo" -> NovoJogoScreen(state, dados)
         rota.startsWith("jogo/") -> JogoScreen(state, rota.removePrefix("jogo/"))
         rota == "perfil/editar" -> EditarPerfilScreen(state)

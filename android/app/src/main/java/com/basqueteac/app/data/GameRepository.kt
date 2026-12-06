@@ -27,6 +27,7 @@ data class LiveLine(
     val steals: Int,
     val threePointers: Int,
     val switchedTeams: Boolean,
+    val fouls: Int = 0,
 ) {
     fun get(field: String) = when (field) {
         "points" -> points
@@ -34,12 +35,13 @@ data class LiveLine(
         "assists" -> assists
         "blocks" -> blocks
         "steals" -> steals
+        "fouls" -> fouls
         else -> 0
     }
     val total get() = points + rebounds + assists + blocks + steals
 }
 
-data class LiveTeam(val name: String, val score: Int, val players: List<String>)
+data class LiveTeam(val name: String, val score: Int, val players: List<String>, val fouls: Int = 0, val timeouts: Int = 0)
 
 data class LiveGame(
     val id: String,
@@ -52,7 +54,16 @@ data class LiveGame(
     val roster: List<String>,
     val teamA: LiveTeam,
     val teamB: LiveTeam,
+    val modalidade: Modalidade? = null,
+    val regrasSalvas: RegrasJogo? = null,
+    /** Período atual (1..periodos; acima disso é prorrogação). */
+    val periodo: Int = 1,
+    /** Placar no início da prorrogação por pontos (3x3). */
+    val baseProrrogacao: Pair<Int, Int>? = null,
 ) {
+    /** Regras do jogo (jogos antigos: só o alvo de pontos). */
+    val regras: RegrasJogo get() = regrasSalvas ?: modalidade?.regras ?: RegrasJogo(pontosVitoria = targetScore, posse = 24)
+    val emProrrogacao get() = periodo > regras.periodos
     val isLive get() = status == "live"
     val isScheduled get() = status == "scheduled"
     val isFinished get() = status == "finished"
@@ -66,14 +77,16 @@ sealed interface Acao {
     data class Pontos(override val uid: String, val team: String, val value: Int) : Acao
     data class TiraTres(override val uid: String, val team: String) : Acao
     data class Stat(override val uid: String, val field: String, val value: Int) : Acao
+    data class Falta(override val uid: String, val team: String, val value: Int) : Acao
 }
 
-val ROTULO_STAT = mapOf("rebounds" to "REB", "assists" to "AST", "blocks" to "BLO", "steals" to "ROU")
+val ROTULO_STAT = mapOf("rebounds" to "REB", "assists" to "AST", "blocks" to "BLO", "steals" to "ROU", "fouls" to "FAL")
 
 fun Acao.inversa(): Acao = when (this) {
     is Acao.Pontos -> if (value == 3) Acao.TiraTres(uid, team) else copy(value = -value)
     is Acao.TiraTres -> Acao.Pontos(uid, team, 3)
     is Acao.Stat -> copy(value = -value)
+    is Acao.Falta -> copy(value = -value)
 }
 
 fun Acao.descricao(): String {
@@ -82,6 +95,7 @@ fun Acao.descricao(): String {
         is Acao.TiraTres -> "−3"
         is Acao.Pontos -> sinal(value)
         is Acao.Stat -> "${sinal(value)} ${ROTULO_STAT[field] ?: field}"
+        is Acao.Falta -> "${sinal(value)} falta"
     }
 }
 
@@ -125,8 +139,11 @@ class GameRepository {
                     name = m["name"] as? String ?: if (key == "teamA") "Time A" else "Time B",
                     score = (m["score"] as? Number)?.toInt() ?: 0,
                     players = (m["players"] as? List<String>).orEmpty(),
+                    fouls = (m["fouls"] as? Number)?.toInt() ?: 0,
+                    timeouts = (m["timeouts"] as? Number)?.toInt() ?: 0,
                 )
             }
+            val base = snap.get("baseProrrogacao") as? Map<String, Any?>
             trySend(
                 LiveGame(
                     id = snap.id,
@@ -139,6 +156,10 @@ class GameRepository {
                     roster = (snap.get("roster") as? List<String>).orEmpty(),
                     teamA = team("teamA"),
                     teamB = team("teamB"),
+                    modalidade = Modalidade.de(snap.getString("modalidade")),
+                    regrasSalvas = RegrasJogo.deMapa(snap.get("regras") as? Map<*, *>),
+                    periodo = snap.getLong("periodo")?.toInt() ?: 1,
+                    baseProrrogacao = base?.let { ((it["A"] as? Number)?.toInt() ?: 0) to ((it["B"] as? Number)?.toInt() ?: 0) },
                 ),
             )
         }
@@ -161,6 +182,7 @@ class GameRepository {
                         steals = n("steals"),
                         threePointers = n("threePointers"),
                         switchedTeams = d.getBoolean("switchedTeams") == true,
+                        fouls = n("fouls"),
                     )
                 },
             )
@@ -190,10 +212,36 @@ class GameRepository {
         statRef(id, uid).update(field, FieldValue.increment(value.toLong())).await()
     }
 
+    /** Falta pessoal: conta para o jogador e para o time. */
+    suspend fun falta(id: String, uid: String, team: String, value: Int) {
+        val b = db.batch()
+        b.update(gameRef(id), mapOf("team$team.fouls" to FieldValue.increment(value.toLong()), "updatedAt" to FieldValue.serverTimestamp()))
+        b.update(statRef(id, uid), mapOf("fouls" to FieldValue.increment(value.toLong())))
+        b.commit().await()
+    }
+
     suspend fun aplicar(id: String, a: Acao) = when (a) {
         is Acao.Pontos -> pontos(id, a.uid, a.team, a.value)
         is Acao.TiraTres -> tiraTres(id, a.uid, a.team)
         is Acao.Stat -> stat(id, a.uid, a.field, a.value)
+        is Acao.Falta -> falta(id, a.uid, a.team, a.value)
+    }
+
+    /** Pedido de tempo (+1) ou correção (−1). */
+    suspend fun pedidoDeTempo(id: String, team: String, value: Int) =
+        atualizar(id, mapOf("team$team.timeouts" to FieldValue.increment(value.toLong())))
+
+    /**
+     * Avança o período. Zera faltas coletivas quando a regra manda (5x5) e os
+     * pedidos de tempo quando muda a fase. Na prorrogação por pontos guarda o placar de partida.
+     */
+    suspend fun mudarPeriodo(j: LiveGame, novo: Int) {
+        val r = j.regras
+        val campos = mutableMapOf<String, Any?>("periodo" to novo)
+        if (r.faltasPorPeriodo && novo <= r.periodos) { campos["teamA.fouls"] = 0; campos["teamB.fouls"] = 0 }
+        if (fasePedidos(novo, r) != fasePedidos(j.periodo, r)) { campos["teamA.timeouts"] = 0; campos["teamB.timeouts"] = 0 }
+        if (novo > r.periodos && r.pontosProrrogacao != null) campos["baseProrrogacao"] = mapOf("A" to j.teamA.score, "B" to j.teamB.score)
+        atualizar(j.id, campos)
     }
 
     private suspend fun atualizar(id: String, campos: Map<String, Any?>) {
@@ -202,7 +250,8 @@ class GameRepository {
 
     suspend fun iniciar(id: String) = atualizar(id, mapOf("status" to "live"))
     suspend fun encerrar(id: String) = atualizar(id, mapOf("status" to "finished"))
-    suspend fun alvo(id: String, valor: Int?) = atualizar(id, mapOf("targetScore" to valor))
+    suspend fun alvo(id: String, valor: Int?, temRegras: Boolean = false) =
+        atualizar(id, mapOf("targetScore" to valor) + if (temRegras) mapOf("regras.pontosVitoria" to valor) else emptyMap())
     suspend fun nomes(id: String, a: String, b: String) = atualizar(id, mapOf("teamA.name" to a, "teamB.name" to b))
 
     /** Troca o jogador de time. Os pontos já marcados ficam no placar do time antigo. */
@@ -247,6 +296,8 @@ class GameRepository {
         data: Instant,
         local: String,
         alvo: Int?,
+        modalidade: Modalidade,
+        regras: RegrasJogo,
         umContraUm: Pair<Pair<String, String>, Pair<String, String>>?,
         nomeA: String,
         nomeB: String,
@@ -258,6 +309,9 @@ class GameRepository {
             "location" to local,
             "status" to "scheduled",
             "targetScore" to alvo,
+            "modalidade" to modalidade.id,
+            "regras" to regras.paraMapa(),
+            "periodo" to 1,
             "createdBy" to uid,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp(),
@@ -292,7 +346,7 @@ class GameRepository {
 
     private fun linhaVazia(uid: String, team: String) = mapOf(
         "uid" to uid, "team" to team,
-        "points" to 0, "rebounds" to 0, "assists" to 0, "blocks" to 0, "steals" to 0, "threePointers" to 0,
+        "points" to 0, "rebounds" to 0, "assists" to 0, "blocks" to 0, "steals" to 0, "threePointers" to 0, "fouls" to 0,
     )
 }
 
