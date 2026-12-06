@@ -159,7 +159,7 @@ export default function AppEntrada() {
               src="/img/escudo.png"
               alt="Escudo do Antônio Carlos Farmers"
               width={900}
-              height={760}
+              height={802}
               className={styles.escudo}
               sizes="(max-width: 768px) 60vw, 340px"
               preload

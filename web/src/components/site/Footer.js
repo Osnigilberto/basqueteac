@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="faixa-tricolor" />
       <div className={`container ${styles.grid}`}>
         <div className={styles.marca}>
-          <Image src="/img/escudo.png" alt={site.nome} width={150} height={127} />
+          <Image src="/img/escudo.png" alt={site.nome} width={150} height={134} />
           <p>{site.slogan}</p>
         </div>
 
