@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,7 +99,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
     ) {
         Column {
             Text(
-                "ASSOCIAÇÃO DE BASQUETE · ANTÔNIO CARLOS/SC",
+                "BASQUETE · ANTÔNIO CARLOS/SC",
                 style = MaterialTheme.typography.labelSmall,
                 color = heroLabel(),
             )
@@ -122,9 +123,9 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
         }
 
         Image(
-            painter = painterResource(R.drawable.farmers_escudo),
-            contentDescription = "Escudo do Antônio Carlos Farmers",
-            modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally),
+            painter = painterResource(R.drawable.farmers_circular),
+            contentDescription = "Selo do Antônio Carlos Farmers",
+            modifier = Modifier.fillMaxWidth(0.62f).aspectRatio(1f).align(Alignment.CenterHorizontally),
         )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {

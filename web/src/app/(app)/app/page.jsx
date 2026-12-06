@@ -127,7 +127,7 @@ export default function AppEntrada() {
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
-            <span className={styles.eyebrow}>Associação de basquete · Antônio Carlos/SC</span>
+            <span className={styles.eyebrow}>Basquete · Antônio Carlos/SC</span>
             <h1 className={styles.title}>
               Entre na <em>quadra</em>
             </h1>
@@ -156,10 +156,10 @@ export default function AppEntrada() {
 
           <div className={styles.heroLado}>
             <Image
-              src="/img/escudo.png"
-              alt="Escudo do Antônio Carlos Farmers"
-              width={900}
-              height={760}
+              src="/img/circular.png"
+              alt="Selo do Antônio Carlos Farmers"
+              width={600}
+              height={600}
               className={styles.escudo}
               sizes="(max-width: 768px) 60vw, 340px"
               preload
