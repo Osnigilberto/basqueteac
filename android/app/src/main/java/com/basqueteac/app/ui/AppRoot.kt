@@ -295,7 +295,7 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit, onOpen: 
     }
 }
 
-internal const val SITE_URL = "https://antonio-carlos-farmers.vercel.app"
+internal const val SITE_URL = "https://basqueteac.vercel.app"
 
 @Composable
 private fun VisitanteCard() {
