@@ -28,3 +28,13 @@ Sem o arquivo o app compila e abre com o aviso "Firebase ainda não configurado"
 ## Próximos passos (Fase 3)
 
 Chamada, treinos, desafios e atletas por papel; câmera com CameraX + MediaPipe Tasks Vision.
+
+## Conferir telas no emulador (só build de debug)
+
+Sem conta Google no emulador, dá para abrir o app como um usuário, só com leitura dos dados públicos (jogos, stats, perfis, treinos):
+
+```
+adb shell am start -S -n com.basqueteac.app/.MainActivity --es demo_uid <uid> --es demo_roles admin,atleta
+```
+
+O build de release ignora esses parâmetros.

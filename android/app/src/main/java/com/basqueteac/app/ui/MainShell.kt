@@ -1,0 +1,196 @@
+package com.basqueteac.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SportsBasketball
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.basqueteac.app.AppState
+import com.basqueteac.app.R
+import com.basqueteac.app.data.GroupData
+import com.basqueteac.app.data.GroupRepository
+import com.basqueteac.app.data.MembersRepository
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+internal enum class Aba(val rotulo: String, val icone: ImageVector) {
+    Inicio("Início", Icons.Filled.Home),
+    Jogos("Jogos", Icons.Filled.CalendarMonth),
+    Treinos("Treinos", Icons.Filled.SportsBasketball),
+    Stats("Stats", Icons.Filled.TrendingUp),
+    Perfil("Perfil", Icons.Filled.Person),
+}
+
+/** Abre uma tela do /app do web (o que ainda não é nativo). */
+internal const val WEB_APP = "$SITE_URL/app"
+
+/** Quem vê o botão de gestão no topo. */
+internal fun AppState.SignedIn.gestor() =
+    member?.isActive == true && (member.has("admin") || member.has("tecnico"))
+
+/** Dados do grupo carregados uma vez e divididos entre as abas. */
+internal class DadosDoGrupo(val grupo: GroupData?, val diasDeTreino: List<LocalDate>, val erro: Boolean)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload: () -> Unit) {
+    var tela by rememberSaveable { mutableStateOf<String?>(null) }
+    var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
+
+    val repo = remember { GroupRepository() }
+    val scope = rememberCoroutineScope()
+    var dados by remember { mutableStateOf(DadosDoGrupo(null, emptyList(), false)) }
+    var atualizando by remember { mutableStateOf(false) }
+    var pendentes by remember { mutableIntStateOf(0) }
+
+    fun carregar() {
+        scope.launch {
+            atualizando = true
+            val grupo = runCatching { repo.load() }.getOrNull()
+            val dias = runCatching { repo.trainingDays(state.uid) }.getOrDefault(emptyList())
+            dados = DadosDoGrupo(grupo ?: dados.grupo, dias, grupo == null)
+            if (state.member?.has("admin") == true && state.member.isActive) {
+                pendentes = runCatching { MembersRepository().list().count { it.status == "pendente" } }.getOrDefault(0)
+            }
+            atualizando = false
+        }
+    }
+    LaunchedEffect(Unit) { carregar() }
+
+    when (tela) {
+        "membros" -> MembersScreen(onBack = { tela = "gestao"; carregar() })
+        "gestao" -> GestaoScreen(state, pendentes, onBack = { tela = null }, onOpen = { tela = it })
+        else -> {
+            BackHandler(enabled = aba != Aba.Inicio) { aba = Aba.Inicio }
+            Scaffold(
+                topBar = {
+                    Topo(
+                        state = state,
+                        titulo = if (aba == Aba.Inicio) null else aba.rotulo,
+                        pendentes = pendentes,
+                        onGestao = { tela = "gestao" },
+                        onPerfil = { aba = Aba.Perfil },
+                    )
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                        Aba.entries.forEach { a ->
+                            NavigationBarItem(
+                                selected = aba == a,
+                                onClick = { aba = a },
+                                icon = { Icon(a.icone, contentDescription = null) },
+                                label = { Text(a.rotulo) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+                },
+            ) { pad ->
+                PullToRefreshBox(
+                    isRefreshing = atualizando,
+                    onRefresh = { carregar(); onReload() },
+                    modifier = Modifier.fillMaxSize().padding(pad),
+                ) {
+                    when (aba) {
+                        Aba.Inicio -> InicioTab(state, dados, onAba = { aba = it })
+                        Aba.Jogos -> JogosTab(state, dados)
+                        Aba.Treinos -> TreinosTab(dados)
+                        Aba.Stats -> StatsTab(state, dados)
+                        Aba.Perfil -> PerfilTab(state, dados, onSignOut)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Faixa do topo: selo + nome, botão de gestão (admin/técnico) e foto do perfil. */
+@Composable
+private fun Topo(
+    state: AppState.SignedIn,
+    titulo: String?,
+    pendentes: Int,
+    onGestao: () -> Unit,
+    onPerfil: () -> Unit,
+) {
+    val creme = Color(0xFFF3EBDD)
+    Row(
+        Modifier.fillMaxWidth().background(heroBrush()).statusBarsPadding()
+            .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(painterResource(R.drawable.farmers_circular), contentDescription = null, modifier = Modifier.size(36.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            (titulo ?: "Farmers").uppercase(),
+            style = MaterialTheme.typography.titleLarge,
+            color = creme,
+            modifier = Modifier.weight(1f),
+        )
+        if (state.gestor()) {
+            IconButton(onClick = onGestao) {
+                BadgedBox(badge = { if (pendentes > 0) Badge { Text("$pendentes") } }) {
+                    Icon(Icons.Filled.AdminPanelSettings, contentDescription = "Gestão", tint = creme)
+                }
+            }
+        }
+        IconButton(onClick = onPerfil) {
+            Foto(state.name, state.photoUrl, 32.dp, Modifier.clip(CircleShape))
+        }
+    }
+}
+
+@Composable
+internal fun abrirNoWeb(): (String) -> Unit {
+    val uri = LocalUriHandler.current
+    return { caminho -> uri.openUri("$WEB_APP$caminho") }
+}

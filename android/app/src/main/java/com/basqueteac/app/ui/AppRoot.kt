@@ -79,11 +79,7 @@ fun AppRoot(
             }
             is AppState.SignedOut -> LoginScreen(state, onSignIn)
             is AppState.SignedIn -> {
-                var tela by rememberSaveable { mutableStateOf("inicio") }
-                when (tela) {
-                    "membros" -> MembersScreen(onBack = { tela = "inicio"; onRetry() })
-                    else -> HomeScreen(state, onSignOut, onOpen = { tela = it })
-                }
+                MainShell(state, onSignOut, onReload = onRetry)
             }
         }
     }
@@ -182,123 +178,15 @@ private fun roleLabel(role: String) = when (role) {
     else -> "Atleta"
 }
 
-/** "ADMINISTRAÇÃO · ATLETA" — funções na ordem de importância. */
-private fun rolesLabel(member: Member) =
+/** "Administração · Atleta" — funções na ordem de importância. */
+internal fun rolesLabel(member: Member) =
     member.roles.sortedBy { ORDEM_FUNCOES.indexOf(it).let { i -> if (i < 0) 99 else i } }
         .joinToString(" · ") { roleLabel(it) }
-
-/** destino = tela que o atalho abre; null = ainda "em breve". */
-private data class Atalho(val icon: ImageVector, val titulo: String, val texto: String, val destino: String? = null)
-
-/** Junta os atalhos de todas as funções da pessoa, sem repetir. */
-private fun atalhosDo(member: Member): List<Atalho> =
-    ORDEM_FUNCOES.filter { member.has(it) }
-        .flatMap { atalhosDaFuncao(it) }
-        .distinctBy { it.titulo }
-
-private fun atalhosDaFuncao(role: String): List<Atalho> = when (role) {
-    "admin" -> listOf(
-        Atalho(Icons.Filled.Settings, "Membros", "Aprovar cadastros, categorias e funções", destino = "membros"),
-        Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
-        Atalho(Icons.Filled.Groups, "Atletas", "Cadastro por categoria"),
-    )
-    "tecnico" -> listOf(
-        Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
-        Atalho(Icons.Filled.SportsBasketball, "Treinos", "Montar o treino da categoria"),
-        Atalho(Icons.Filled.EmojiEvents, "Desafios", "Desafios e ranking"),
-    )
-    "responsavel" -> listOf(
-        Atalho(Icons.Filled.Groups, "Meus filhos", "Presença, evolução e autorização"),
-    )
-    else -> listOf(
-        Atalho(Icons.Filled.SportsBasketball, "Treinar", "Câmera de arremesso e drible"),
-        Atalho(Icons.Filled.EmojiEvents, "Desafios", "Ranking da sua categoria"),
-    )
-}
-
-@Composable
-private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit, onOpen: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
-        item {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(heroBrush())
-                    .statusBarsPadding()
-                    .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painterResource(R.drawable.farmers_circular),
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "FARMERS",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color(0xFFF3EBDD),
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onSignOut) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sair", tint = Color(0xFFF3EBDD))
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    (state.member?.let { rolesLabel(it) } ?: "Visitante").uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = heroLabel(),
-                )
-                Text(
-                    "Olá, ${state.name.substringBefore(' ')}!",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color(0xFFF3EBDD),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    when {
-                        state.member == null -> "Bem-vindo à Antônio Carlos Farmers."
-                        !state.member.isActive -> "Seu cadastro está em análise."
-                        else -> "Bom te ver de novo na quadra."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFF3EBDD).copy(alpha = 0.8f),
-                )
-            }
-        }
-
-        if (state.member == null) {
-            item { VisitanteCard() }
-        } else if (!state.member.isActive) {
-            item {
-                AvisoCard(
-                    "Cadastro aguardando aprovação",
-                    "A diretoria vai confirmar sua categoria. Se você é menor de idade, " +
-                        "seu responsável recebe um pedido de autorização antes de liberar o acesso.",
-                )
-            }
-        } else {
-            items(atalhosDo(state.member)) { atalho -> AtalhoCard(atalho) { atalho.destino?.let(onOpen) } }
-        }
-
-        item {
-            Text(
-                "CATEGORIAS ATIVAS",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 8.dp),
-            )
-        }
-        items(state.categories, key = { it.id }) { CategoriaLinha(it) }
-        item { Spacer(Modifier.height(32.dp)) }
-    }
-}
 
 internal const val SITE_URL = "https://basqueteac.vercel.app"
 
 @Composable
-private fun VisitanteCard() {
+internal fun VisitanteCard() {
     val uri = LocalUriHandler.current
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
@@ -328,7 +216,7 @@ private fun VisitanteCard() {
 }
 
 @Composable
-private fun AvisoCard(titulo: String, texto: String) {
+internal fun AvisoCard(titulo: String, texto: String) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -337,62 +225,6 @@ private fun AvisoCard(titulo: String, texto: String) {
             Text(titulo, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))
             Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun AtalhoCard(atalho: Atalho, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .clickable(enabled = atalho.destino != null, onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(atalho.icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(atalho.titulo.uppercase(), style = MaterialTheme.typography.titleLarge)
-                Text(atalho.texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (atalho.destino == null) {
-                Text("em breve", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategoriaLinha(categoria: Category) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.SportsBasketball, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Spacer(Modifier.width(14.dp))
-            Text(
-                categoria.name.uppercase(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f),
-                contentColor = MaterialTheme.colorScheme.secondary,
-            ) {
-                Text(
-                    categoria.idade,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
         }
     }
 }

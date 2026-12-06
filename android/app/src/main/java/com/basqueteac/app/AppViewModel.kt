@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 sealed interface AppState {
     /** google-services.json ainda não foi adicionado. */
@@ -21,7 +22,9 @@ sealed interface AppState {
     data object Loading : AppState
     data class SignedOut(val busy: Boolean = false, val error: String? = null) : AppState
     data class SignedIn(
+        val uid: String,
         val name: String,
+        val photoUrl: String,
         val email: String,
         /** null = ainda não é membro da associação (precisa do convite). */
         val member: Member?,
@@ -41,7 +44,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    private var demo = false
+
+    /**
+     * Só no build de debug (ver MainActivity): abre o app como um usuário, sem
+     * login, para conferir as telas no emulador. Lê apenas dados públicos.
+     */
+    fun demo(uid: String, roles: List<String>) {
+        if (!BuildConfig.DEBUG) return
+        demo = true
+        viewModelScope.launch {
+            val perfil = runCatching {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance().document("users/$uid").get().await()
+            }.getOrNull()
+            _state.value = AppState.SignedIn(
+                uid = uid,
+                name = perfil?.getString("name") ?: "Demo",
+                photoUrl = perfil?.getString("photoURL").orEmpty(),
+                email = "demonstração (debug)",
+                member = Member(roles, "ativo", listOf("adulto-m"), emptyList()),
+                categories = org.activeCategories(),
+            )
+        }
+    }
+
     fun refresh() {
+        if (demo) return
         if (!auth.isConfigured) {
             _state.value = AppState.SetupMissing
             return
@@ -51,11 +79,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _state.value = AppState.SignedOut()
             return
         }
-        _state.value = AppState.Loading
+        // Já logado (ex.: puxar para atualizar): mantém a tela e só troca os dados
+        if (_state.value !is AppState.SignedIn) _state.value = AppState.Loading
         viewModelScope.launch {
             val member = runCatching { org.member(user.uid) }.getOrNull()
             _state.value = AppState.SignedIn(
+                uid = user.uid,
                 name = user.displayName ?: "Atleta",
+                photoUrl = user.photoUrl?.toString().orEmpty(),
                 email = user.email.orEmpty(),
                 member = member,
                 categories = org.activeCategories(),

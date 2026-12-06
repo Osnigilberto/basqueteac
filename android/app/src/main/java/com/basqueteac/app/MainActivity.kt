@@ -19,6 +19,13 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { viewModel.state.value is AppState.Loading }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Debug: adb shell am start -n com.basqueteac.app/.MainActivity --es demo_uid <uid> --es demo_roles admin,atleta
+        if (BuildConfig.DEBUG && savedInstanceState == null) {
+            intent.getStringExtra("demo_uid")?.let { uid ->
+                val roles = intent.getStringExtra("demo_roles")?.split(',') ?: listOf("atleta")
+                viewModel.demo(uid, roles)
+            }
+        }
         setContent {
             BasqueteTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()

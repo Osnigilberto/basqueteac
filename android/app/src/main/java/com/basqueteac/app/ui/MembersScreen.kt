@@ -81,7 +81,7 @@ private fun nomeFuncao(r: String) = when (r) {
     else -> "Atleta"
 }
 
-/** Configurações → Membros: aprovar quem chegou, ajustar categoria e funções. */
+/** Gestão → Membros: aprovar quem chegou, ajustar categoria e funções. */
 @Composable
 fun MembersScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -115,7 +115,7 @@ fun MembersScreen(onBack: () -> Unit) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color(0xFFF3EBDD))
                 }
                 Column {
-                    Text("CONFIGURAÇÕES", style = MaterialTheme.typography.labelSmall, color = heroLabel())
+                    Text("GESTÃO", style = MaterialTheme.typography.labelSmall, color = heroLabel())
                     Text("Membros", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF3EBDD))
                 }
             }
