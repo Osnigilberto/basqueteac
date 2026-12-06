@@ -1,4 +1,4 @@
-﻿package com.basqueteac.app.ui
+package com.basqueteac.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -98,13 +98,13 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
     ) {
         Column {
             Text(
-                "BASQUETEAC Â· APP DA ASSOCIAÃ‡ÃƒO",
+                "BASQUETEAC · APP DA ASSOCIAÇÃO",
                 style = MaterialTheme.typography.labelSmall,
                 color = heroLabel(),
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "ÃREA DO",
+                "ÁREA DO",
                 style = MaterialTheme.typography.displaySmall,
                 color = Color(0xFFF3EBDD),
             )
@@ -115,7 +115,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Treinos, desafios, jogos e estatÃ­sticas da AntÃ´nio Carlos Farmers.",
+                "Treinos, desafios, jogos e estatísticas da Antônio Carlos Farmers.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(0xFFF3EBDD).copy(alpha = 0.85f),
             )
@@ -123,7 +123,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
 
         Image(
             painter = painterResource(R.drawable.farmers_escudo),
-            contentDescription = "Escudo do AntÃ´nio Carlos Farmers",
+            contentDescription = "Escudo do Antônio Carlos Farmers",
             modifier = Modifier.fillMaxWidth(0.8f).align(Alignment.CenterHorizontally),
         )
 
@@ -147,7 +147,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Atletas menores entram depois da autorizaÃ§Ã£o do responsÃ¡vel.",
+                "Atletas menores entram depois da autorização do responsável.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFF3EBDD).copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
@@ -157,9 +157,9 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
 }
 
 private fun roleLabel(role: String) = when (role) {
-    "admin" -> "AdministraÃ§Ã£o"
-    "tecnico" -> "ComissÃ£o tÃ©cnica"
-    "responsavel" -> "ResponsÃ¡vel"
+    "admin" -> "Administração"
+    "tecnico" -> "Comissão técnica"
+    "responsavel" -> "Responsável"
     else -> "Atleta"
 }
 
@@ -167,20 +167,20 @@ private data class Atalho(val icon: ImageVector, val titulo: String, val texto: 
 
 private fun atalhosDo(member: Member): List<Atalho> = when (member.role) {
     "admin" -> listOf(
-        Atalho(Icons.Filled.Settings, "ConfiguraÃ§Ãµes", "Categorias e membros da associaÃ§Ã£o"),
-        Atalho(Icons.Filled.Checklist, "Chamada", "PresenÃ§a dos treinos"),
+        Atalho(Icons.Filled.Settings, "Configurações", "Categorias e membros da associação"),
+        Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
         Atalho(Icons.Filled.Groups, "Atletas", "Cadastro por categoria"),
     )
     "tecnico" -> listOf(
-        Atalho(Icons.Filled.Checklist, "Chamada", "PresenÃ§a dos treinos"),
+        Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
         Atalho(Icons.Filled.SportsBasketball, "Treinos", "Montar o treino da categoria"),
         Atalho(Icons.Filled.EmojiEvents, "Desafios", "Desafios e ranking"),
     )
     "responsavel" -> listOf(
-        Atalho(Icons.Filled.Groups, "Meus filhos", "PresenÃ§a, evoluÃ§Ã£o e autorizaÃ§Ã£o"),
+        Atalho(Icons.Filled.Groups, "Meus filhos", "Presença, evolução e autorização"),
     )
     else -> listOf(
-        Atalho(Icons.Filled.SportsBasketball, "Treinar", "CÃ¢mera de arremesso e drible"),
+        Atalho(Icons.Filled.SportsBasketball, "Treinar", "Câmera de arremesso e drible"),
         Atalho(Icons.Filled.EmojiEvents, "Desafios", "Ranking da sua categoria"),
     )
 }
@@ -220,7 +220,7 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                     color = heroLabel(),
                 )
                 Text(
-                    "OlÃ¡, ${state.name.substringBefore(' ')}!",
+                    "Olá, ${state.name.substringBefore(' ')}!",
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color(0xFFF3EBDD),
                 )
@@ -230,8 +230,8 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
         if (state.member == null) {
             item {
                 AvisoCard(
-                    "VocÃª ainda nÃ£o faz parte da associaÃ§Ã£o",
-                    "PeÃ§a o link de convite ao tÃ©cnico da sua categoria. Depois de aceitar, " +
+                    "Você ainda não faz parte da associação",
+                    "Peça o link de convite ao técnico da sua categoria. Depois de aceitar, " +
                         "seus treinos e desafios aparecem aqui.",
                 )
             }
@@ -310,7 +310,7 @@ private fun SetupMissingScreen(onRetry: () -> Unit) {
     ) {
         Image(painterResource(R.drawable.farmers_circular), contentDescription = null, modifier = Modifier.size(96.dp))
         Spacer(Modifier.height(20.dp))
-        Text("Firebase ainda nÃ£o configurado", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text("Firebase ainda não configurado", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         Text(
             "Adicione o app Android no Console do Firebase (projeto basqueteac), baixe o " +
