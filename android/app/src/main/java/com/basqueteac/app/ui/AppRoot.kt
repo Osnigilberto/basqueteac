@@ -2,6 +2,7 @@ package com.basqueteac.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -42,6 +44,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -72,14 +78,20 @@ fun AppRoot(
                 CircularProgressIndicator()
             }
             is AppState.SignedOut -> LoginScreen(state, onSignIn)
-            is AppState.SignedIn -> HomeScreen(state, onSignOut)
+            is AppState.SignedIn -> {
+                var tela by rememberSaveable { mutableStateOf("inicio") }
+                when (tela) {
+                    "membros" -> MembersScreen(onBack = { tela = "inicio"; onRetry() })
+                    else -> HomeScreen(state, onSignOut, onOpen = { tela = it })
+                }
+            }
         }
     }
 }
 
 /** Faixa do topo: verde Farmers no claro, grafite no escuro (igual ao /app do web). */
 @Composable
-private fun heroBrush(): Brush = if (isSystemInDarkTheme()) {
+internal fun heroBrush(): Brush = if (isSystemInDarkTheme()) {
     Brush.verticalGradient(listOf(Basquete.Superficie, Basquete.Fundo))
 } else {
     Brush.verticalGradient(listOf(Farmers.VerdeMedio, Farmers.Verde, Farmers.VerdeEscuro))
@@ -89,7 +101,7 @@ private fun heroBrush(): Brush = if (isSystemInDarkTheme()) {
 private fun heroAccent(): Color = if (isSystemInDarkTheme()) Basquete.Laranja else Color(0xFFFF4D4F)
 
 @Composable
-private fun heroLabel(): Color = if (isSystemInDarkTheme()) Basquete.LaranjaClaro else Farmers.Caramelo
+internal fun heroLabel(): Color = if (isSystemInDarkTheme()) Basquete.LaranjaClaro else Farmers.Caramelo
 
 @Composable
 private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
@@ -175,7 +187,8 @@ private fun rolesLabel(member: Member) =
     member.roles.sortedBy { ORDEM_FUNCOES.indexOf(it).let { i -> if (i < 0) 99 else i } }
         .joinToString(" · ") { roleLabel(it) }
 
-private data class Atalho(val icon: ImageVector, val titulo: String, val texto: String)
+/** destino = tela que o atalho abre; null = ainda "em breve". */
+private data class Atalho(val icon: ImageVector, val titulo: String, val texto: String, val destino: String? = null)
 
 /** Junta os atalhos de todas as funções da pessoa, sem repetir. */
 private fun atalhosDo(member: Member): List<Atalho> =
@@ -185,7 +198,7 @@ private fun atalhosDo(member: Member): List<Atalho> =
 
 private fun atalhosDaFuncao(role: String): List<Atalho> = when (role) {
     "admin" -> listOf(
-        Atalho(Icons.Filled.Settings, "Configurações", "Categorias e membros da associação"),
+        Atalho(Icons.Filled.Settings, "Membros", "Aprovar cadastros, categorias e funções", destino = "membros"),
         Atalho(Icons.Filled.Checklist, "Chamada", "Presença dos treinos"),
         Atalho(Icons.Filled.Groups, "Atletas", "Cadastro por categoria"),
     )
@@ -204,7 +217,7 @@ private fun atalhosDaFuncao(role: String): List<Atalho> = when (role) {
 }
 
 @Composable
-private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
+private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit, onOpen: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
         item {
             Column(
@@ -266,7 +279,7 @@ private fun HomeScreen(state: AppState.SignedIn, onSignOut: () -> Unit) {
                 )
             }
         } else {
-            items(atalhosDo(state.member)) { atalho -> AtalhoCard(atalho) }
+            items(atalhosDo(state.member)) { atalho -> AtalhoCard(atalho) { atalho.destino?.let(onOpen) } }
         }
 
         item {
@@ -329,9 +342,10 @@ private fun AvisoCard(titulo: String, texto: String) {
 }
 
 @Composable
-private fun AtalhoCard(atalho: Atalho) {
+private fun AtalhoCard(atalho: Atalho, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clickable(enabled = atalho.destino != null, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
@@ -342,7 +356,11 @@ private fun AtalhoCard(atalho: Atalho) {
                 Text(atalho.titulo.uppercase(), style = MaterialTheme.typography.titleLarge)
                 Text(atalho.texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("em breve", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (atalho.destino == null) {
+                Text("em breve", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+            }
         }
     }
 }
