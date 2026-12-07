@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -71,6 +73,8 @@ import androidx.compose.ui.unit.sp
 import com.basqueteac.app.AppState
 import com.basqueteac.app.data.AtletaSemConta
 import com.basqueteac.app.data.BlocoTreino
+import com.basqueteac.app.data.BancoExercicios
+import com.basqueteac.app.data.Exercicio
 import com.basqueteac.app.data.CORES_NIVEL
 import com.basqueteac.app.data.CategoriaGestao
 import com.basqueteac.app.data.Chamada
@@ -645,10 +649,18 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
     var objetivo by remember(p) { mutableStateOf(p.objetivo) }
     var blocos by remember(p) { mutableStateOf(p.blocos) }
     var excluir by remember { mutableStateOf(false) }
+    val banco = remember { BancoExercicios.de(ctx) }
+    val nivel = remember(p.categoryId) { banco.nivelDaCategoria(p.categoryId) }
+    var sugerindo by remember { mutableStateOf<Int?>(null) } // índice do bloco; -1 = treino inteiro
+    var comExercicio by remember(p) { mutableStateOf(setOf<Int>()) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (p.id.isBlank()) "Novo plano" else "Editar plano", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Text("${blocos.sumOf { it.minutos }} min", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+        }
+        OutlinedButton(onClick = { sugerindo = -1 }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+            Text("Montar treino sugerido (${banco.niveis.firstOrNull { it.id == nivel }?.nome.orEmpty()})")
         }
         OutlinedButton(onClick = { escolherData(ctx, runCatching { LocalDate.parse(data) }.getOrDefault(LocalDate.now())) { data = it.toString() } }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(data.dataBonita())
@@ -664,7 +676,10 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
                         Campo(if (b.minutos == 0) "" else "${b.minutos}", { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(minutos = v.filter(Char::isDigit).take(3).toIntOrNull() ?: 0) } }, "min", Modifier.width(76.dp), numerico = true)
                         IconButton(onClick = { blocos = blocos.toMutableList().also { it.removeAt(i) } }) { Icon(Icons.Filled.Delete, "Remover bloco", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    Campo(b.descricao, { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(descricao = v) } }, "Exercícios", linhas = 2)
+                    Campo(b.descricao, { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(descricao = v) } }, "Exercícios", linhas = if (b.descricao.length > 120) 5 else 2)
+                    TextButton(onClick = { sugerindo = i }) {
+                        Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Sugerir exercícios")
+                    }
                 }
             }
         }
@@ -680,6 +695,102 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
         }
     }
     if (excluir) Confirmar("Excluir plano?", "O plano de ${p.data.dataBonita()} será apagado de vez.", "Excluir", onConfirm = { excluir = false; onExcluir() }, onDismiss = { excluir = false }, perigo = true)
+
+    when (val s = sugerindo) {
+        null -> {}
+        -1 -> TreinoSugeridoDialog(banco, nivel, onFechar = { sugerindo = null }) { (t, o, novos) ->
+            blocos = novos
+            comExercicio = novos.indices.toSet()
+            if (titulo.isBlank()) titulo = t
+            if (objetivo.isBlank()) objetivo = o
+            sugerindo = null
+        }
+        else -> blocos.getOrNull(s)?.let { b ->
+            SugestoesDialog(banco, nivel, b.nome, onFechar = { sugerindo = null }) { ex ->
+                val atual = blocos[s]
+                val vazio = atual.descricao.isBlank() || s !in comExercicio
+                blocos = blocos.toMutableList().also {
+                    it[s] = atual.copy(
+                        descricao = if (vazio) ex.texto else atual.descricao + "\n\n" + ex.texto,
+                        minutos = if (vazio) ex.minutos else atual.minutos + ex.minutos,
+                    )
+                }
+                comExercicio = comExercicio + s
+            }
+        }
+    }
+}
+
+/** Exercícios do banco para um bloco, filtrados pelo nível da turma. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SugestoesDialog(banco: BancoExercicios, nivel: String, nomeBloco: String, onFechar: () -> Unit, onEscolher: (Exercicio) -> Unit) {
+    val tipo = BancoExercicios.tipoDoBloco(nomeBloco)
+    var fund by remember { mutableStateOf<String?>(null) }
+    var usados by remember { mutableStateOf(setOf<String>()) }
+    val funds = banco.fundamentos.filter { banco.para(nivel, tipo, it.id).isNotEmpty() }
+    val lista = banco.para(nivel, tipo, fund)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text("Exercícios · ${nomeBloco.ifBlank { "bloco" }}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Toque para acrescentar ao bloco. O tempo do bloco passa a ser a soma dos exercícios escolhidos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (funds.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip(fund == null, "Todos") { fund = null }
+                    funds.forEach { f -> Chip(fund == f.id, f.nome) { fund = f.id } }
+                }
+                if (lista.isEmpty()) Text("Nenhum exercício para este bloco e nível.")
+                lista.forEach { e ->
+                    val usado = e.id in usados
+                    Surface(
+                        onClick = { onEscolher(e); usados = usados + e.id },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (usado) MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                            Text("${e.nome} · ${e.minutos} min${if (usado) " ✓" else ""}", fontWeight = FontWeight.Bold)
+                            Text("${banco.nomeFundamento(e.fundamento)} · ${e.material}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(e.descricao, style = MaterialTheme.typography.bodySmall)
+                            if (e.dica.isNotBlank()) Text("Dica: ${e.dica}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onFechar) { Text("Pronto") } },
+    )
+}
+
+/** Escolhe o foco do dia e monta o treino inteiro. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TreinoSugeridoDialog(banco: BancoExercicios, nivel: String, onFechar: () -> Unit, onUsar: (Triple<String, String, List<BlocoTreino>>) -> Unit) {
+    val focos = banco.fundamentos.filter { it.id != "fisico" && it.id != "coletivo" }
+    var foco by remember { mutableStateOf(focos.first().id) }
+    var t by remember { mutableStateOf(banco.treinoSugerido(nivel, focos.first().id)) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text("Treino sugerido · ${t.third.sumOf { it.minutos }} min") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Foco do dia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    focos.forEach { f -> Chip(foco == f.id, f.nome) { foco = f.id; t = banco.treinoSugerido(nivel, f.id) } }
+                }
+                t.third.forEach { b ->
+                    Column {
+                        Text("${b.nome} · ${b.minutos} min", fontWeight = FontWeight.Bold)
+                        Text(b.descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                TextButton(onClick = { t = banco.treinoSugerido(nivel, foco) }) { Text("Sortear outro") }
+                Text("Substitui os blocos do plano. Dá para editar tudo depois.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onUsar(t) }) { Text("Usar este treino") } },
+        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
+    )
 }
 
 // ---------------------------------------------------------------- Desafios da turma
@@ -720,7 +831,7 @@ internal fun DesafiosTurmaScreen(state: AppState.SignedIn) {
                     LinhaDeNumeros(
                         "${turma.size}" to "atletas",
                         "$ativos" to "já jogaram",
-                        (if (turma.isEmpty()) "--" else "${ranking.sumOf { it.second } / maxOf(1, turma.size)}") to "★ média",
+                        (if (turma.isEmpty()) "--" else String.format(PT_BR, "%.1f", ranking.sumOf { it.second }.toDouble() / turma.size).removeSuffix(",0")) to "★ média",
                     )
                 }
             }

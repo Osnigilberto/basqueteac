@@ -42,7 +42,7 @@ export default function DesafiosTurmaPage() {
             <div className={styles.row} style={{ justifyContent: 'space-around', textAlign: 'center' }}>
               <div><strong style={{ fontSize: 22 }}>{dados.turma.length}</strong><br /><small>atletas</small></div>
               <div><strong style={{ fontSize: 22 }}>{ativos}</strong><br /><small>já jogaram</small></div>
-              <div><strong style={{ fontSize: 22 }}>{dados.turma.length ? Math.floor(ranking.reduce((s, r) => s + r.e, 0) / dados.turma.length) : '--'}</strong><br /><small>★ média</small></div>
+              <div><strong style={{ fontSize: 22 }}>{dados.turma.length ? (ranking.reduce((s, r) => s + r.e, 0) / dados.turma.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '--'}</strong><br /><small>★ média</small></div>
             </div>
           </section>
           {dados.turma.length === 0 && <p className={styles.empty}>Os desafios são feitos no app. Atletas sem conta não aparecem aqui.</p>}

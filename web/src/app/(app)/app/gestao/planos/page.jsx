@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { Plus, Trash2, X, Lightbulb, Sparkles } from 'lucide-react'
+import { NIVEIS, FUNDAMENTOS, nivelDaCategoria, tipoDoBloco, exerciciosPara, adicionarAoBloco, treinoSugerido, nomeFundamento } from '@/lib/exercicios'
 import { useGestao } from '@/components/Gestao/useGestao'
 import GestaoTela, { SeletorCategoria } from '@/components/Gestao/GestaoTela'
 import { planosDe, salvarPlano, excluirPlano, hojeISO } from '@/lib/gestao'
@@ -49,7 +50,7 @@ export default function PlanosPage() {
         </>
       )}
       {editando && (
-        <Editor key={editando.id + editando.data} p={editando} onFechar={() => setEditando(null)}
+        <Editor key={editando.id + editando.data} p={editando} nivel={nivelDaCategoria(editando.categoryId)} onFechar={() => setEditando(null)}
           onSalvar={async (n) => { try { await salvarPlano(n, g.user.uid); setEditando(null); setVersao((v) => v + 1) } catch { alert('Não foi possível salvar.') } }}
           onExcluir={async () => {
             if (!confirm(`Excluir o plano de ${dataBonita(editando.data)}? Ele será apagado de vez.`)) return
@@ -61,12 +62,14 @@ export default function PlanosPage() {
   )
 }
 
-function Editor({ p, onFechar, onSalvar, onExcluir, onDuplicar }) {
+function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
   const [data, setData] = useState(p.data)
   const [titulo, setTitulo] = useState(p.titulo)
   const [objetivo, setObjetivo] = useState(p.objetivo)
   const [blocos, setBlocos] = useState(p.blocos)
+  const [sugerindo, setSugerindo] = useState(null) // índice do bloco ou 'treino'
   const muda = (i, campo, v) => setBlocos((l) => l.map((b, j) => (j === i ? { ...b, [campo]: v } : b)))
+  const nomeNivel = NIVEIS.find((n) => n.id === nivel)?.nome
   return (
     <div className={styles.overlay} onClick={onFechar}>
       <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
@@ -74,6 +77,9 @@ function Editor({ p, onFechar, onSalvar, onExcluir, onDuplicar }) {
           <strong style={{ flex: 1 }}>{p.id ? 'Editar plano' : 'Novo plano'} · {minutos(blocos)} min</strong>
           <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
         </div>
+        <button type="button" className={styles.secondary} onClick={() => setSugerindo('treino')}>
+          <Sparkles size={16} /> Montar treino sugerido ({nomeNivel})
+        </button>
         <input className={styles.input} type="date" value={data} onChange={(e) => setData(e.target.value)} />
         <input className={styles.input} placeholder="Título (ex.: Arremesso após drible)" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
         <textarea className={styles.input} rows={2} placeholder="Objetivo: o que a turma deve sair sabendo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
@@ -85,7 +91,8 @@ function Editor({ p, onFechar, onSalvar, onExcluir, onDuplicar }) {
               <input className={styles.input} style={{ width: 76 }} inputMode="numeric" placeholder="min" value={b.minutos || ''} onChange={(e) => muda(i, 'minutos', parseInt(e.target.value.replace(/\D/g, '').slice(0, 3), 10) || 0)} />
               <button type="button" className={styles.back} aria-label="Remover bloco" onClick={() => setBlocos((l) => l.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
             </div>
-            <textarea className={styles.input} rows={2} placeholder="Exercícios" value={b.descricao} onChange={(e) => muda(i, 'descricao', e.target.value)} />
+            <textarea className={styles.input} rows={b.descricao && b.descricao.length > 120 ? 5 : 2} placeholder="Exercícios" value={b.descricao} onChange={(e) => muda(i, 'descricao', e.target.value)} />
+            <button type="button" className={styles.secondary} onClick={() => setSugerindo(i)}><Lightbulb size={16} /> Sugerir exercícios</button>
           </div>
         ))}
         <button type="button" className={styles.secondary} onClick={() => setBlocos((l) => [...l, { nome: '', minutos: 10, descricao: '' }])}><Plus size={16} /> Adicionar bloco</button>
@@ -96,6 +103,97 @@ function Editor({ p, onFechar, onSalvar, onExcluir, onDuplicar }) {
             <button type="button" className={styles.danger} onClick={onExcluir}>Excluir</button>
           </div>
         )}
+      </div>
+
+      {sugerindo === 'treino' && (
+        <TreinoSugerido
+          nivel={nivel}
+          onFechar={() => setSugerindo(null)}
+          onUsar={(t) => {
+            setBlocos(t.blocos)
+            if (!titulo.trim()) setTitulo(t.titulo)
+            if (!objetivo.trim()) setObjetivo(t.objetivo)
+            setSugerindo(null)
+          }}
+        />
+      )}
+      {typeof sugerindo === 'number' && blocos[sugerindo] && (
+        <Sugestoes
+          nivel={nivel}
+          bloco={blocos[sugerindo]}
+          onFechar={() => setSugerindo(null)}
+          onEscolher={(ex) => setBlocos((l) => l.map((b, j) => (j === sugerindo ? adicionarAoBloco(b, ex) : b)))}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Lista de exercícios do banco para um bloco (filtra pelo nível da turma). */
+function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
+  const tipo = tipoDoBloco(bloco.nome)
+  const [fund, setFund] = useState(null)
+  const [usados, setUsados] = useState([])
+  const lista = exerciciosPara(nivel, tipo, fund)
+  const fundsDoTipo = FUNDAMENTOS.filter((f) => exerciciosPara(nivel, tipo, f.id).length > 0)
+  return (
+    <div className={styles.overlay} style={{ zIndex: 60 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
+      <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.equipeTop}>
+          <strong style={{ flex: 1 }}>Exercícios · {bloco.nome || 'bloco'}</strong>
+          <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
+        </div>
+        <p className={styles.dica}>Toque para acrescentar ao bloco. O tempo do bloco passa a ser a soma dos exercícios escolhidos.</p>
+        {fundsDoTipo.length > 1 && (
+          <div className={styles.chips}>
+            <button type="button" className={!fund ? styles.chipOn : styles.chip} onClick={() => setFund(null)}>Todos</button>
+            {fundsDoTipo.map((f) => <button key={f.id} type="button" className={fund === f.id ? styles.chipOn : styles.chip} onClick={() => setFund(f.id)}>{f.nome}</button>)}
+          </div>
+        )}
+        {lista.length === 0 && <p className={styles.empty}>Nenhum exercício para este bloco e nível.</p>}
+        {lista.map((e) => (
+          <button key={e.id} type="button" className={styles.opcao} style={usados.includes(e.id) ? { borderColor: 'var(--color-primary)' } : undefined}
+            onClick={() => { onEscolher(e); setUsados((u) => [...u, e.id]) }}>
+            <strong>{e.nome} · {e.minutos} min {usados.includes(e.id) ? '✓' : ''}</strong>
+            <small>{nomeFundamento(e.fundamento)} · {e.material}</small>
+            <small>{e.descricao}</small>
+            {e.dica && <small><em>Dica: {e.dica}</em></small>}
+          </button>
+        ))}
+        <button type="button" className={styles.primary} onClick={onFechar}>Pronto</button>
+      </div>
+    </div>
+  )
+}
+
+/** Escolhe o foco do dia e monta o treino inteiro com o banco de exercícios. */
+function TreinoSugerido({ nivel, onFechar, onUsar }) {
+  const focos = FUNDAMENTOS.filter((f) => f.id !== 'fisico' && f.id !== 'coletivo')
+  const [foco, setFoco] = useState(focos[0].id)
+  const [t, setT] = useState(() => treinoSugerido(nivel, focos[0].id))
+  const trocar = (f) => { setFoco(f); setT(treinoSugerido(nivel, f)) }
+  return (
+    <div className={styles.overlay} style={{ zIndex: 60 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
+      <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.equipeTop}>
+          <strong style={{ flex: 1 }}>Treino sugerido · {t.blocos.reduce((s, b) => s + b.minutos, 0)} min</strong>
+          <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
+        </div>
+        <span className={styles.label}>Foco do dia</span>
+        <div className={styles.chips}>
+          {focos.map((f) => <button key={f.id} type="button" className={foco === f.id ? styles.chipOn : styles.chip} onClick={() => trocar(f.id)}>{f.nome}</button>)}
+        </div>
+        {t.blocos.map((b) => (
+          <div key={b.nome} className={styles.equipe}>
+            <strong>{b.nome} · {b.minutos} min</strong>
+            <small className={styles.dica} style={{ whiteSpace: 'pre-line' }}>{b.descricao}</small>
+          </div>
+        ))}
+        <div className={styles.row}>
+          <button type="button" className={styles.secondary} onClick={() => setT(treinoSugerido(nivel, foco))}><Sparkles size={16} /> Sortear outro</button>
+          <button type="button" className={styles.primary} style={{ flex: 1 }} onClick={() => onUsar(t)}>Usar este treino</button>
+        </div>
+        <p className={styles.dica}>Substitui os blocos do plano. Dá para editar tudo depois.</p>
       </div>
     </div>
   )
