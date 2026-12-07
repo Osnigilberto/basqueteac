@@ -22,6 +22,7 @@ import {
 } from '@/lib/trainingStore'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import MeusFilhos from '@/components/MeusFilhos/MeusFilhos'
+import PapelGestao from '@/components/MeusFilhos/PapelGestao'
 import AchievementBadges from '@/components/AchievementBadges/AchievementBadges'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
@@ -120,6 +121,7 @@ export default function ProfilePage() {
           </Link>
         </section>
 
+        <PapelGestao user={user} />
         <MeusFilhos uid={user?.uid} />
 
         {/* CARREIRA */}
