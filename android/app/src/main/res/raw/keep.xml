@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recursos buscados por nome (getIdentifier) que o shrinkResources não enxerga.
+     default_web_client_id vem do google-services.json e é usado no login com Google. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/default_web_client_id" />

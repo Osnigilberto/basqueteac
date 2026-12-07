@@ -24,3 +24,11 @@ android/.idea/
 *.iml
 
 .DS_Store
+
+# Assinatura de release do app (nunca no git)
+*.jks
+*.keystore
+android/keystore.properties
+android/keystore/
+*.apk
+*.aab

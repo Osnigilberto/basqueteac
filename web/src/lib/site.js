@@ -32,6 +32,7 @@ export const nav = [
   { href: '/sobre', label: 'Sobre' },
   { href: '/turmas', label: 'Turmas' },
   { href: '/apoie', label: 'Apoie' },
+  { href: '/baixar-app', label: 'App' },
 ]
 
 export function whatsappLink(mensagem = '') {

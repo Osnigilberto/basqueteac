@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -9,6 +11,14 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// Chave de release (android/keystore.properties + android/keystore/), fora do git.
+// Sem ela o assembleRelease sai sem assinatura; o debug continua normal.
+val keystoreProperties = Properties().apply {
+    val arq = rootProject.file("keystore.properties")
+    if (arq.exists()) arq.inputStream().use { load(it) }
+}
+val temChaveDeRelease = keystoreProperties.getProperty("storeFile") != null
+
 android {
     namespace = "com.basqueteac.app"
     compileSdk = 37
@@ -17,15 +27,33 @@ android {
         applicationId = "com.basqueteac.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // Versão nova: suba os dois e o web/public/app-android.json (aviso de atualização).
+        versionCode = 2
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (temChaveDeRelease) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 tira o que não é usado (ex.: ícones não usados) e deixa o APK bem menor.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (temChaveDeRelease) signingConfig = signingConfigs.getByName("release")
+            // Só os processadores de celular de verdade (x86 é de emulador): a detecção de pose
+            // (ML Kit) leva ~20 MB por tipo.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
