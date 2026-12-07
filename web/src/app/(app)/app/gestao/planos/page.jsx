@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, X, Lightbulb, Sparkles } from 'lucide-react'
-import { NIVEIS, FUNDAMENTOS, nivelDaCategoria, tipoDoBloco, exerciciosPara, adicionarAoBloco, treinoSugerido, nomeFundamento } from '@/lib/exercicios'
+import { Plus, Trash2, X, Lightbulb, Sparkles, PlayCircle } from 'lucide-react'
+import { NIVEIS, FUNDAMENTOS, nivelDaCategoria, tipoDoBloco, exerciciosPara, adicionarAoBloco, treinoSugerido, nomeFundamento, EXERCICIOS } from '@/lib/exercicios'
+import { animacaoDe } from '@/lib/animacoes'
+import QuadraAnimada from '@/components/Quadra/QuadraAnimada'
 import { useGestao } from '@/components/Gestao/useGestao'
 import GestaoTela, { SeletorCategoria } from '@/components/Gestao/GestaoTela'
 import { planosDe, salvarPlano, excluirPlano, hojeISO } from '@/lib/gestao'
@@ -68,6 +70,7 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
   const [objetivo, setObjetivo] = useState(p.objetivo)
   const [blocos, setBlocos] = useState(p.blocos)
   const [sugerindo, setSugerindo] = useState(null) // índice do bloco ou 'treino'
+  const [vendo, setVendo] = useState(null)
   const muda = (i, campo, v) => setBlocos((l) => l.map((b, j) => (j === i ? { ...b, [campo]: v } : b)))
   const nomeNivel = NIVEIS.find((n) => n.id === nivel)?.nome
   return (
@@ -95,6 +98,11 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
               <button type="button" className={styles.back} aria-label="Remover bloco" onClick={() => setBlocos((l) => l.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
             </div>
             <textarea className={styles.input} rows={b.descricao && b.descricao.length > 120 ? 5 : 2} placeholder="Exercícios" value={b.descricao} onChange={(e) => muda(i, 'descricao', e.target.value)} />
+            {animadosNoTexto(b.descricao).length > 0 && (
+              <div className={styles.chips}>
+                {animadosNoTexto(b.descricao).map((e) => <button key={e.id} type="button" className={styles.chip} onClick={() => setVendo(e)}><PlayCircle size={14} style={{ verticalAlign: -2 }} /> {e.nome}</button>)}
+              </div>
+            )}
             <button type="button" className={styles.secondary} onClick={() => setSugerindo(i)}><Lightbulb size={16} /> Sugerir exercícios</button>
           </div>
         ))}
@@ -121,6 +129,7 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
           }}
         />
       )}
+      {vendo && <JanelaQuadra ex={vendo} onFechar={() => setVendo(null)} />}
       {typeof sugerindo === 'number' && blocos[sugerindo] && (
         <Sugestoes
           nivel={nivel}
@@ -138,6 +147,7 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
   const tipo = tipoDoBloco(bloco.nome)
   const [fund, setFund] = useState(null)
   const [usados, setUsados] = useState([])
+  const [vendo, setVendo] = useState(null)
   const lista = exerciciosPara(nivel, tipo, fund)
   const fundsDoTipo = FUNDAMENTOS.filter((f) => exerciciosPara(nivel, tipo, f.id).length > 0)
   return (
@@ -157,17 +167,21 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
         {lista.length === 0 && <p className={styles.empty}>Nenhum exercício para este bloco e nível.</p>}
         <div className={styles.grade}>
         {lista.map((e) => (
-          <button key={e.id} type="button" className={styles.opcao} style={usados.includes(e.id) ? { borderColor: 'var(--color-primary)' } : undefined}
-            onClick={() => { onEscolher(e); setUsados((u) => [...u, e.id]) }}>
-            <strong>{e.nome} · {e.minutos} min {usados.includes(e.id) ? '✓' : ''}</strong>
-            <small>{nomeFundamento(e.fundamento)} · {e.material}</small>
-            <small>{e.descricao}</small>
-            {e.dica && <small><em>Dica: {e.dica}</em></small>}
-          </button>
+          <div key={e.id} className={styles.opcaoCaixa}>
+            <button type="button" className={styles.opcao} style={usados.includes(e.id) ? { borderColor: 'var(--color-primary)' } : undefined}
+              onClick={() => { onEscolher(e); setUsados((u) => [...u, e.id]) }}>
+              <strong>{e.nome} · {e.minutos} min {usados.includes(e.id) ? '✓' : ''}</strong>
+              <small>{nomeFundamento(e.fundamento)} · {e.material}</small>
+              <small>{e.descricao}</small>
+              {e.dica && <small><em>Dica: {e.dica}</em></small>}
+            </button>
+            {animacaoDe(e.id) && <button type="button" className={styles.verQuadra} onClick={() => setVendo(e)}><PlayCircle size={16} /> Ver na quadra</button>}
+          </div>
         ))}
         </div>
         <button type="button" className={styles.primary} onClick={onFechar}>Pronto</button>
       </div>
+      {vendo && <JanelaQuadra ex={vendo} onFechar={() => setVendo(null)} />}
     </div>
   )
 }
@@ -202,6 +216,28 @@ function TreinoSugerido({ nivel, onFechar, onUsar }) {
           <button type="button" className={styles.primary} style={{ flex: 1 }} onClick={() => onUsar(t)}>Usar este treino</button>
         </div>
         <p className={styles.dica}>Substitui os blocos do plano. Dá para editar tudo depois.</p>
+      </div>
+    </div>
+  )
+}
+
+/** Exercícios do banco, com animação, citados no texto do bloco. */
+function animadosNoTexto(texto) {
+  if (!texto) return []
+  return EXERCICIOS.filter((e) => animacaoDe(e.id) && texto.includes(`${e.nome} (`))
+}
+
+/** O exercício animado na quadra. */
+function JanelaQuadra({ ex, onFechar }) {
+  return (
+    <div className={styles.overlay} style={{ zIndex: 620 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
+      <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.equipeTop}>
+          <strong style={{ flex: 1 }}>{ex.nome}</strong>
+          <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
+        </div>
+        <QuadraAnimada animacao={animacaoDe(ex.id)} />
+        <small className={styles.dica}>{ex.material} · {ex.minutos} min. {ex.descricao}</small>
       </div>
     </div>
   )

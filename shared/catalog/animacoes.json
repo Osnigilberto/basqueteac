@@ -1,0 +1,305 @@
+{
+  "_formato": "Animações dos exercícios na quadra, por id do exercício. Medidas em decímetros: x de 0 a 150 (lateral a lateral); y de 0 (linha de fundo, cesta em y=16) até 140 (meio da quadra) na meia quadra, ou até 280 na quadra inteira (outra cesta em y=264). Cada quadro tem o tempo t em segundos, as posições que mudam (quem não aparece fica onde estava), com quem está a bola (id do jogador, \"cesta\", \"cesta2\" ou [x, y]), se está driblando e uma legenda opcional. Tipos: ataque, apoio, defesa, cone, tecnico.",
+  "animacoes": {
+    "pa-triangulo": {
+      "quadra": "meia",
+      "atores": [
+        {
+          "id": "A",
+          "tipo": "ataque",
+          "rotulo": "1"
+        },
+        {
+          "id": "B",
+          "tipo": "ataque",
+          "rotulo": "2"
+        },
+        {
+          "id": "C",
+          "tipo": "ataque",
+          "rotulo": "3"
+        },
+        {
+          "id": "D",
+          "tipo": "ataque",
+          "rotulo": "4"
+        }
+      ],
+      "quadros": [
+        {
+          "t": 0,
+          "pos": {
+            "A": [40, 100],
+            "D": [26, 114],
+            "B": [110, 100],
+            "C": [75, 48]
+          },
+          "bola": "A",
+          "txt": "Passe de peito para o colega."
+        },
+        {
+          "t": 0.8,
+          "pos": {
+            "A": [42, 100]
+          },
+          "bola": "B",
+          "txt": "Quem passa corre para o lugar para onde passou."
+        },
+        {
+          "t": 2,
+          "pos": {
+            "A": [124, 112],
+            "D": [40, 100],
+            "B": [110, 100]
+          },
+          "bola": "B"
+        },
+        {
+          "t": 2.8,
+          "pos": {
+            "A": [124, 112],
+            "B": [108, 98]
+          },
+          "bola": "C",
+          "txt": "Passe picado e corre atrás."
+        },
+        {
+          "t": 4.4,
+          "pos": {
+            "B": [92, 36],
+            "A": [110, 100],
+            "C": [75, 48]
+          },
+          "bola": "C"
+        },
+        {
+          "t": 5.2,
+          "pos": {
+            "C": [74, 50],
+            "D": [40, 100]
+          },
+          "bola": "D",
+          "txt": "Passe com uma mão. A roda não para."
+        },
+        {
+          "t": 6.8,
+          "pos": {
+            "C": [26, 114],
+            "B": [75, 48]
+          },
+          "bola": "D"
+        }
+      ]
+    },
+    "dr-zigue-cones": {
+      "quadra": "meia",
+      "atores": [
+        {
+          "id": "c1",
+          "tipo": "cone"
+        },
+        {
+          "id": "c2",
+          "tipo": "cone"
+        },
+        {
+          "id": "c3",
+          "tipo": "cone"
+        },
+        {
+          "id": "c4",
+          "tipo": "cone"
+        },
+        {
+          "id": "c5",
+          "tipo": "cone"
+        },
+        {
+          "id": "c6",
+          "tipo": "cone"
+        },
+        {
+          "id": "A",
+          "tipo": "ataque",
+          "rotulo": "1"
+        },
+        {
+          "id": "B",
+          "tipo": "ataque",
+          "rotulo": "2"
+        }
+      ],
+      "quadros": [
+        {
+          "t": 0,
+          "pos": {
+            "c1": [50, 122],
+            "c2": [100, 102],
+            "c3": [50, 82],
+            "c4": [100, 62],
+            "c5": [50, 42],
+            "c6": [100, 22],
+            "A": [75, 132],
+            "B": [90, 136]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Driblando, ataca o primeiro cone."
+        },
+        {
+          "t": 1.1,
+          "pos": {
+            "A": [58, 120]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Troca pela frente."
+        },
+        {
+          "t": 2.2,
+          "pos": {
+            "A": [92, 101]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Entre as pernas."
+        },
+        {
+          "t": 3.3,
+          "pos": {
+            "A": [58, 81]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Por trás das costas."
+        },
+        {
+          "t": 4.4,
+          "pos": {
+            "A": [92, 61]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Giro."
+        },
+        {
+          "t": 5.5,
+          "pos": {
+            "A": [58, 41]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Troca pela frente de novo."
+        },
+        {
+          "t": 6.6,
+          "pos": {
+            "A": [92, 22]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Cabeça erguida: olhar para frente, não para a bola."
+        },
+        {
+          "t": 7.4,
+          "pos": {
+            "A": [118, 22]
+          },
+          "bola": "A",
+          "drible": true
+        }
+      ]
+    },
+    "bj-duas-filas": {
+      "quadra": "meia",
+      "atores": [
+        {
+          "id": "A",
+          "tipo": "ataque",
+          "rotulo": "1"
+        },
+        {
+          "id": "B",
+          "tipo": "ataque",
+          "rotulo": "2"
+        },
+        {
+          "id": "R",
+          "tipo": "apoio",
+          "rotulo": "R"
+        },
+        {
+          "id": "S",
+          "tipo": "apoio",
+          "rotulo": "R"
+        }
+      ],
+      "quadros": [
+        {
+          "t": 0,
+          "pos": {
+            "A": [115, 88],
+            "B": [124, 100],
+            "R": [35, 88],
+            "S": [26, 100]
+          },
+          "bola": "A",
+          "drible": true,
+          "txt": "Bandeja pela direita: um, dois, sobe."
+        },
+        {
+          "t": 1.3,
+          "pos": {
+            "A": [90, 36]
+          },
+          "bola": "A",
+          "drible": true
+        },
+        {
+          "t": 1.7,
+          "pos": {
+            "A": [83, 24]
+          },
+          "bola": "A",
+          "txt": "Sobe e finaliza usando a tabela."
+        },
+        {
+          "t": 2.1,
+          "pos": {
+            "A": [80, 20],
+            "R": [66, 28],
+            "B": [115, 88]
+          },
+          "bola": "cesta"
+        },
+        {
+          "t": 2.6,
+          "pos": {
+            "R": [68, 28]
+          },
+          "bola": "R",
+          "txt": "Quem está no rebote pega a bola e passa para a fila da bandeja."
+        },
+        {
+          "t": 3.4,
+          "pos": {
+            "R": [68, 30],
+            "A": [70, 40],
+            "S": [26, 100]
+          },
+          "bola": "B"
+        },
+        {
+          "t": 5,
+          "pos": {
+            "R": [130, 100],
+            "A": [26, 100],
+            "S": [35, 88]
+          },
+          "bola": "B",
+          "txt": "Cada um vai para o fim da outra fila."
+        }
+      ]
+    }
+  }
+}
