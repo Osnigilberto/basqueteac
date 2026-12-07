@@ -80,8 +80,10 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
         <button type="button" className={styles.secondary} onClick={() => setSugerindo('treino')}>
           <Sparkles size={16} /> Montar treino sugerido ({nomeNivel})
         </button>
-        <input className={styles.input} type="date" value={data} onChange={(e) => setData(e.target.value)} />
-        <input className={styles.input} placeholder="Título (ex.: Arremesso após drible)" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+        <div className={styles.dataTitulo}>
+          <input className={styles.input} type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <input className={styles.input} placeholder="Título (ex.: Arremesso após drible)" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+        </div>
         <textarea className={styles.input} rows={2} placeholder="Objetivo: o que a turma deve sair sabendo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
         <span className={styles.label}>Blocos</span>
         <div className={styles.grade}>

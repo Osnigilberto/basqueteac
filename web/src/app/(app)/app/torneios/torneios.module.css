@@ -54,6 +54,10 @@
   .dialog { border-radius: var(--radius-xl); }
 }
 
+/* numa janela com altura máxima, os campos não encolhem: a janela rola */
+.dialog > * { flex-shrink: 0; }
+textarea.input { resize: vertical; min-height: 64px; }
+.dataTitulo { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .grade { display: flex; flex-direction: column; gap: var(--spacing-sm); }
 .dialogLargo { composes: dialog; }
 
@@ -67,6 +71,7 @@
   a.card:hover, button.card:hover { border-color: var(--color-primary); transform: translateY(-1px); }
   .dialog { max-width: 560px; max-height: 90vh; overflow-y: auto; }
   .dialogLargo { max-width: 820px; }
+  .dataTitulo { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
   .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-sm); }
   .opcao:hover, .chip:hover, .secondary:hover { border-color: var(--color-primary); }
 }
