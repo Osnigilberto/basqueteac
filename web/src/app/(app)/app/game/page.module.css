@@ -236,3 +236,9 @@
     @keyframes spin {
     to { transform: rotate(360deg); }
     }
+
+/* ===== ATALHOS E MESES ===== */
+.shortcuts { display: flex; gap: var(--spacing-sm); }
+.shortcut { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-decoration: none; }
+.monthGroup + .monthGroup { margin-top: var(--spacing-md); }
+.monthLabel { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-secondary); text-transform: capitalize; padding: var(--spacing-xs) 0; border-bottom: 1px solid var(--color-border); }

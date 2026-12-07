@@ -1,0 +1,148 @@
+.mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 var(--spacing-md);
+  padding: 16px;
+  background: #14181b;
+  color: #fff;
+  border-radius: 20px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-lg);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.aviso {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: var(--font-size-sm);
+}
+
+.pedido {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffc94d;
+}
+
+.pedido span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedido b {
+  font-size: 1.75rem;
+}
+
+.relogios {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.relogio {
+  display: flex;
+  flex-direction: column;
+}
+
+.relogio:first-child {
+  flex: 1;
+}
+
+.relogio small,
+.rotulo {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: var(--font-size-xs);
+}
+
+.relogio span {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.posse {
+  color: #ffc94d;
+}
+
+.alerta {
+  color: #ff6b5e;
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.play:disabled {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.botoes button,
+.fim button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.botoes button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fim {
+  display: flex;
+}
+
+.fim button {
+  min-height: 48px;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}

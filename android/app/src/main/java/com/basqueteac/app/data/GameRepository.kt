@@ -60,6 +60,8 @@ data class LiveGame(
     val periodo: Int = 1,
     /** Placar no início da prorrogação por pontos (3x3). */
     val baseProrrogacao: Pair<Int, Int>? = null,
+    /** Nome do torneio, quando o jogo é de um. */
+    val torneio: String? = null,
 ) {
     /** Regras do jogo (jogos antigos: só o alvo de pontos). */
     val regras: RegrasJogo get() = regrasSalvas ?: modalidade?.regras ?: RegrasJogo(pontosVitoria = targetScore, posse = 24)
@@ -159,6 +161,7 @@ class GameRepository {
                     modalidade = Modalidade.de(snap.getString("modalidade")),
                     regrasSalvas = RegrasJogo.deMapa(snap.get("regras") as? Map<*, *>),
                     periodo = snap.getLong("periodo")?.toInt() ?: 1,
+                    torneio = (snap.get("torneio") as? Map<*, *>)?.get("nome") as? String,
                     baseProrrogacao = base?.let { ((it["A"] as? Number)?.toInt() ?: 0) to ((it["B"] as? Number)?.toInt() ?: 0) },
                 ),
             )

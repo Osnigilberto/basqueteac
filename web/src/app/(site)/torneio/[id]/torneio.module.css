@@ -1,0 +1,26 @@
+/* O componente usa as variáveis do app; aqui elas apontam para as do site. */
+.tema {
+  max-width: 860px;
+  --color-surface: var(--superficie);
+  --color-bg: var(--fundo-creme);
+  --color-border: var(--borda);
+  --color-text: var(--texto);
+  --color-text-secondary: var(--texto-suave);
+  --color-text-tertiary: var(--texto-suave);
+  --color-primary: var(--folha);
+  --color-accent: var(--vermelho);
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 20px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: var(--raio);
+  --font-size-xs: 0.78rem;
+  --font-size-sm: 0.9rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.15rem;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+}

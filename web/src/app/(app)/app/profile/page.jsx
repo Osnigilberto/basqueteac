@@ -21,6 +21,7 @@ import {
   loadChallengeBest,
 } from '@/lib/trainingStore'
 import BottomNav from '@/components/BottomNav/BottomNav'
+import MeusFilhos from '@/components/MeusFilhos/MeusFilhos'
 import AchievementBadges from '@/components/AchievementBadges/AchievementBadges'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
@@ -118,6 +119,8 @@ export default function ProfilePage() {
             <Pencil size={14} /> Editar perfil
           </Link>
         </section>
+
+        <MeusFilhos uid={user?.uid} />
 
         {/* CARREIRA */}
         <section className={styles.card}>

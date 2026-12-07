@@ -1,0 +1,55 @@
+.page { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 96px; }
+.header { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-md) var(--spacing-lg); border-bottom: 1px solid var(--color-border); }
+.back { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; background: transparent; color: var(--color-text); border-radius: 50%; cursor: pointer; }
+.title { flex: 1; font-size: var(--font-size-lg); font-weight: var(--font-weight-extrabold); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content { display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-lg); width: 100%; }
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; min-height: 40px; border: none; border-radius: var(--radius-lg); background: var(--color-primary); color: #fff; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; text-decoration: none; }
+.primary:disabled { opacity: 0.5; cursor: default; }
+.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; min-height: 40px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: transparent; color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; text-decoration: none; }
+.danger { composes: secondary; color: var(--color-accent); border-color: var(--color-accent); }
+.empty { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.card { display: flex; flex-direction: column; gap: 4px; padding: var(--spacing-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); color: var(--color-text); text-decoration: none; }
+.cardTop { display: flex; align-items: center; gap: var(--spacing-sm); font-weight: var(--font-weight-bold); }
+.cardMeta { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.tag { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--color-border); color: var(--color-text-secondary); }
+.tagLive { composes: tag; background: var(--color-accent); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
+
+/* formulário */
+.section { display: flex; flex-direction: column; gap: var(--spacing-sm); padding: var(--spacing-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); }
+.label { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: 0.08em; color: var(--color-text-tertiary); text-transform: uppercase; }
+.input { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg, transparent); color: var(--color-text); font-size: var(--font-size-base); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
+.chipOn { composes: chip; background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.opcao { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: transparent; color: var(--color-text); text-align: left; cursor: pointer; }
+.opcao small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.opcaoOn { composes: opcao; border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.contador { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); font-size: var(--font-size-sm); color: var(--color-text); }
+.contador small { display: block; color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.passos { display: flex; align-items: center; gap: 6px; }
+.passo { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); font-size: 18px; cursor: pointer; }
+.passo:disabled { opacity: 0.35; cursor: default; }
+.valor { min-width: 24px; text-align: center; font-weight: var(--font-weight-bold); }
+.dica { font-size: var(--font-size-xs); color: var(--color-text-tertiary); line-height: 1.5; }
+.equipe { display: flex; flex-direction: column; gap: 6px; padding: var(--spacing-md); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.equipeTop { display: flex; gap: 6px; align-items: center; }
+.jogadores { display: flex; flex-wrap: wrap; gap: 4px; }
+.lista { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.listaItem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: none; border-top: 1px solid var(--color-border); background: transparent; color: var(--color-text); font-size: var(--font-size-sm); text-align: left; cursor: pointer; }
+.listaItem:first-child { border-top: none; }
+.listaItemOn { composes: listaItem; background: var(--color-border); font-weight: var(--font-weight-bold); }
+.rodape { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-lg); background: var(--color-surface); border-top: 1px solid var(--color-border); z-index: 10; }
+.rodape p { flex: 1; font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.erro { color: var(--color-accent); }
+
+/* diálogo */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.dialog { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-lg); background: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; color: var(--color-text); }
+.placarForm { display: grid; grid-template-columns: 1fr 72px; gap: var(--spacing-sm); align-items: center; font-size: var(--font-size-sm); }
+
+@media (min-width: 768px) {
+  .content { max-width: 760px; margin: 0 auto; }
+  .overlay { align-items: center; }
+  .dialog { border-radius: var(--radius-xl); }
+}

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
@@ -100,13 +101,21 @@ internal fun JogosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     Text("Criar jogo", style = MaterialTheme.typography.labelLarge)
                 }
                 OutlinedButton(
-                    onClick = { nav.abrir("regras") },
-                    modifier = Modifier.height(50.dp),
+                    onClick = { nav.abrir("torneios") },
+                    modifier = Modifier.weight(1f).height(50.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Regras", style = MaterialTheme.typography.labelLarge)
+                    Text("Torneios", style = MaterialTheme.typography.labelLarge)
+                }
+                OutlinedButton(
+                    onClick = { nav.abrir("regras") },
+                    modifier = Modifier.size(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Regras", modifier = Modifier.size(22.dp))
                 }
             }
         }

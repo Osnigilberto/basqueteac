@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
@@ -253,6 +254,13 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
             IconButton(onClick = { nav.abrir("regras/${j.modalidade?.id ?: "racha"}") }) {
                 Icon(Icons.AutoMirrored.Filled.MenuBook, "Regras")
             }
+            IconButton(onClick = {
+                scope.launch {
+                    runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { gerarSumula(ctx, j, linhas, perfis) } }
+                        .onSuccess { compartilharSumula(ctx, it) }
+                        .onFailure { aviso("Não foi possível gerar a súmula.") }
+                }
+            }) { Icon(Icons.Filled.PictureAsPdf, "Súmula em PDF") }
             IconButton(onClick = {
                 val texto = "Confere o jogo: ${j.teamA.name} ${j.teamA.score} x ${j.teamB.score} ${j.teamB.name}\n$SITE_URL/app/game/${j.id}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Compartilhar jogo"))

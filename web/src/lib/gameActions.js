@@ -4,6 +4,7 @@
 //   { kind: 'points', uid, team, value }  +1/+2/+3 (ou −1); +3 também conta cesta de 3
 //   { kind: 'undoThree', uid, team }      −3 corrigindo a cesta de 3
 //   { kind: 'stat', uid, field, value }   rebote, assistência, toco, roubo (±1)
+//   { kind: 'foul', uid, team, value }    falta pessoal (conta para o jogador e para o time)
 
 export const UNDO_LIMIT = 20
 
@@ -12,6 +13,7 @@ export const STAT_LABELS = {
   assists: 'AST',
   blocks: 'BLO',
   steals: 'ROU',
+  fouls: 'FAL',
 }
 
 /** Ação que desfaz `action` */
@@ -24,6 +26,7 @@ export function inverseAction(action) {
     case 'undoThree':
       return { kind: 'points', uid: action.uid, team: action.team, value: 3 }
     case 'stat':
+    case 'foul':
       return { ...action, value: -action.value }
     default:
       throw new Error(`Ação desconhecida: ${action.kind}`)
@@ -35,6 +38,7 @@ export function describeAction(action) {
   const sign = (v) => (v > 0 ? `+${v}` : `−${Math.abs(v)}`)
   if (action.kind === 'undoThree') return '−3'
   if (action.kind === 'points') return sign(action.value)
+  if (action.kind === 'foul') return `${sign(action.value)} falta`
   return `${sign(action.value)} ${STAT_LABELS[action.field] || action.field}`
 }
 

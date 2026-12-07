@@ -74,7 +74,7 @@ service cloud.firestore {
       }
 
       match /members/{uid} {
-        allow read: if signedIn() && (request.auth.uid == uid || isStaff(orgId));
+        allow read: if signedIn() && (request.auth.uid == uid || isStaff(orgId) || isGuardianOf(orgId, uid));
         // A aceitação do responsável (consent) é gravada só pelo servidor
         allow write: if isAdmin(orgId)
           && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['consent']);
@@ -158,6 +158,14 @@ service cloud.firestore {
           && request.resource.data.origem == 'site'
           && request.resource.data.createdAt == request.time;
         allow read, update, delete: if isStaff(orgId);
+      }
+
+      // Torneios: tabela, classificação e chave são públicas (link no WhatsApp);
+      // só a comissão (admin e técnicos) cria e administra.
+      match /tournaments/{tId} {
+        allow read: if true;
+        allow create: if isStaff(orgId) && request.resource.data.createdBy == request.auth.uid;
+        allow update, delete: if isStaff(orgId);
       }
 
       match /athletes/{athleteId} {

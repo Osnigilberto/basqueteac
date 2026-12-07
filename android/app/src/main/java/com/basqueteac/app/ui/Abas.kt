@@ -217,11 +217,7 @@ internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut:
             }
         }
         if (state.member?.has("responsavel") == true) {
-            item {
-                Secao(Icons.Filled.FamilyRestroom, "Meus filhos") {
-                    TextoVazio("Em breve: presença, evolução e autorizações dos seus filhos.")
-                }
-            }
+            item { MeusFilhos(state) }
         }
         item {
             Secao(Icons.Filled.Settings, "Conta") {

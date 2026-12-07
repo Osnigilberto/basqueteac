@@ -21,7 +21,6 @@ import {
   CalendarDays,
   Play,
   Square,
-  RotateCcw,
   X,
   Target,
   Pencil,
@@ -31,12 +30,17 @@ import {
   Undo2,
   SlidersHorizontal,
   ChevronDown,
-  Pause,
   Dices,
   Flag,
   Trash2,
   ArrowLeftRight,
+  BookOpen,
+  FileText,
+  Trophy,
 } from 'lucide-react'
+import Link from 'next/link'
+import RelogioJogo from '@/components/RelogioJogo/RelogioJogo'
+import { modalidade as acharModalidade, regrasDoJogo, controlaFaltas, consequenciaFalta, resumoRegras, nomePeriodo, fasePedidos } from '@/lib/modalidade'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/hooks/useAuth'
 import { formatGameDate, displayName } from '@/lib/format'
@@ -88,13 +92,8 @@ export default function GamePage() {
   // "Definir times" — só usado em jogos "Time x Time" antes dos times existirem
   const [setupAssignments, setSetupAssignments] = useState({})
 
-  // ===== Timer de posse — local neste dispositivo, não sincronizado =====
-  const [timerDuration, setTimerDuration] = useState(24)
-  const [customInput, setCustomInput] = useState('')
-  const [timeLeft, setTimeLeft] = useState(24)
-  const [timerRunning, setTimerRunning] = useState(false)
-  const intervalRef = useRef(null)
-  const buzzedRef = useRef(false)
+  // Aviso curto depois de uma falta (bônus, exclusão)
+  const [avisoFalta, setAvisoFalta] = useState(null)
   const buzzerAudioRef = useRef(null)
   const whistleAudioRef = useRef(null)
 
@@ -167,56 +166,53 @@ export default function GamePage() {
     loadPlayers()
   }, [rosterKey])
 
-  useEffect(() => {
-    if (!timerRunning) return
-
-    intervalRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(intervalRef.current)
-          setTimerRunning(false)
-          if (!buzzedRef.current) {
-            playBuzzer()
-            buzzedRef.current = true
-          }
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return () => clearInterval(intervalRef.current)
-  }, [timerRunning])
-
-  function startTimer() {
-    if (timeLeft === 0) setTimeLeft(timerDuration)
-    buzzedRef.current = false
-    setTimerRunning(true)
-    playWhistle()
+  // Falta pessoal: conta para o jogador e para o time (faltas coletivas)
+  async function addFoul(uid, team, value, { record = true } = {}) {
+    if (record) setUndoStack((prev) => pushAction(prev, { kind: 'foul', uid, team, value }))
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'games', gameId), {
+      [`team${team}.fouls`]: increment(value),
+      updatedAt: serverTimestamp(),
+    })
+    batch.update(doc(db, 'games', gameId, 'stats', uid), { fouls: increment(value) })
+    await batch.commit()
   }
 
-  function pauseTimer() {
-    setTimerRunning(false)
-    playWhistle()
-  }
-
-  function resetTimer(duration = timerDuration) {
-    setTimerRunning(false)
-    buzzedRef.current = false
-    setTimeLeft(duration)
-  }
-
-  function changeDuration(duration) {
-    setTimerDuration(duration)
-    resetTimer(duration)
-  }
-
-  function commitCustomDuration() {
-    const value = parseInt(customInput, 10)
-    if (value > 0 && value <= 60) {
-      changeDuration(value)
+  async function marcarFalta(uid, team) {
+    const r = regrasDoJogo(game)
+    const doTime = ((team === 'A' ? game.teamA.fouls : game.teamB.fouls) || 0) + 1
+    const doJogador = (stats.find((s) => s.uid === uid)?.fouls || 0) + 1
+    await addFoul(uid, team, 1)
+    const partes = []
+    const cons = consequenciaFalta(doTime, game.modalidade, r)
+    if (cons) partes.push(`${doTime}ª falta do time: ${cons}`)
+    if (r.limiteFaltas && doJogador >= r.limiteFaltas) partes.push(`${nameOf(uid)} chegou a ${doJogador} faltas e está excluído`)
+    if (partes.length) {
+      setAvisoFalta(partes.join(' · '))
+      setTimeout(() => setAvisoFalta(null), 5000)
     }
-    setCustomInput('')
+  }
+
+  async function pedidoDeTempo(team) {
+    await updateDoc(doc(db, 'games', gameId), { [`team${team}.timeouts`]: increment(1), updatedAt: serverTimestamp() })
+  }
+
+  // Avança o período. Zera faltas coletivas quando a regra manda (5x5) e os
+  // pedidos de tempo quando muda a fase. Prorrogação por pontos guarda o placar de partida.
+  async function mudarPeriodo(novo) {
+    const r = regrasDoJogo(game)
+    const atual = game.periodo || 1
+    const campos = { periodo: novo, updatedAt: serverTimestamp() }
+    if (r.faltasPorPeriodo && novo <= r.periodos) {
+      campos['teamA.fouls'] = 0
+      campos['teamB.fouls'] = 0
+    }
+    if (fasePedidos(novo, r) !== fasePedidos(atual, r)) {
+      campos['teamA.timeouts'] = 0
+      campos['teamB.timeouts'] = 0
+    }
+    if (novo > r.periodos && r.pontosProrrogacao != null) campos.baseProrrogacao = { A: game.teamA.score, B: game.teamB.score }
+    await updateDoc(doc(db, 'games', gameId), campos)
   }
 
   // Marca pontos: atualiza o placar do time E o total do jogador juntos.
@@ -271,6 +267,7 @@ export default function GamePage() {
     try {
       if (inv.kind === 'points') await addPoints(inv.uid, inv.team, inv.value, { record: false })
       else if (inv.kind === 'undoThree') await undoThreePointer(inv.uid, inv.team, { record: false })
+      else if (inv.kind === 'foul') await addFoul(inv.uid, inv.team, inv.value, { record: false })
       else await addStat(inv.uid, inv.field, inv.value, { record: false })
     } catch (error) {
       console.error('[undoLastAction]', error)
@@ -293,7 +290,11 @@ export default function GamePage() {
   }
 
   async function updateTargetScore(value) {
-    await updateDoc(doc(db, 'games', gameId), { targetScore: value, updatedAt: serverTimestamp() })
+    await updateDoc(doc(db, 'games', gameId), {
+      targetScore: value,
+      ...(game.regras ? { 'regras.pontosVitoria': value } : {}),
+      updatedAt: serverTimestamp(),
+    })
     setEditingTarget(false)
     setCustomTargetInput('')
   }
@@ -411,6 +412,7 @@ export default function GamePage() {
         blocks: 0,
         steals: 0,
         threePointers: 0,
+        fouls: 0,
       })
     })
 
@@ -424,6 +426,7 @@ export default function GamePage() {
         blocks: 0,
         steals: 0,
         threePointers: 0,
+        fouls: 0,
       })
     })
 
@@ -467,14 +470,31 @@ export default function GamePage() {
   const selectedStat = stats.find((s) => s.uid === selectedUid)
   const selectedPlayer = selectedUid ? playersMap[selectedUid] : null
 
+  const regras = regrasDoJogo(game)
+  const mod = acharModalidade(game.modalidade)
+  const comFaltas = !!mod && controlaFaltas(regras)
+  const periodo = game.periodo || 1
+  const emProrrogacao = periodo > regras.periodos
   const targetScore = game.targetScore ?? null
-  const targetReachedTeam = targetScore
-    ? game.teamA.score >= targetScore
-      ? game.teamA.name
-      : game.teamB.score >= targetScore
-      ? game.teamB.name
+  // Morte súbita (ex.: 21 no 3x3) só vale no tempo normal
+  const targetReachedTeam =
+    targetScore && !emProrrogacao
+      ? game.teamA.score >= targetScore
+        ? game.teamA.name
+        : game.teamB.score >= targetScore
+        ? game.teamB.name
+        : null
       : null
-    : null
+  // Prorrogação por pontos (3x3: quem fizer 2 primeiro)
+  const base = game.baseProrrogacao
+  const venceuProrrogacao =
+    emProrrogacao && regras.pontosProrrogacao != null && base
+      ? game.teamA.score - base.A >= regras.pontosProrrogacao
+        ? game.teamA.name
+        : game.teamB.score - base.B >= regras.pontosProrrogacao
+        ? game.teamB.name
+        : null
+      : null
 
   const isFinished = game.status === 'finished'
   const mvp = isFinished ? gameMvp(stats.map((s) => ({ ...s, points: s.points || 0 }))) : null
@@ -561,10 +581,11 @@ export default function GamePage() {
         )}
 
         {/* Alvo atingido: oferece encerrar */}
-        {targetReachedTeam && isLive && (
+        {(targetReachedTeam || venceuProrrogacao) && isLive && (
           <div className={styles.targetReachedCard}>
             <span>
-              🏆 <b>{targetReachedTeam}</b> atingiu {targetScore} pontos!
+              🏆 <b>{targetReachedTeam || venceuProrrogacao}</b>{' '}
+              {targetReachedTeam ? `atingiu ${targetScore} pontos!` : 'venceu a prorrogação!'}
             </span>
             {user && (
               <button type="button" className={styles.targetFinishButton} onClick={() => setConfirmFinish(true)}>
@@ -587,12 +608,57 @@ export default function GamePage() {
           <span className={styles.gameInfo}>
             <MapPin size={14} /> {game.location}
           </span>
-          {!targetScore && (
+          {!targetScore && !mod && (
             <span className={styles.gameInfo}>
               <Target size={14} /> Sem limite de pontos
             </span>
           )}
+          {mod && (
+            <span className={styles.gameInfo}>
+              <Target size={14} /> {mod.titulo}
+              {regras.periodos > 1 || emProrrogacao ? ` · ${nomePeriodo(periodo, regras)}` : ''}
+            </span>
+          )}
+          {game.torneio?.id && (
+            <Link href={`/torneio/${game.torneio.id}`} className={styles.gameInfo}>
+              <Trophy size={14} /> {game.torneio.nome}
+            </Link>
+          )}
         </div>
+
+        {mod && !isFinished && (
+          <ul className={styles.rulesSummary}>
+            {resumoRegras(mod.id, regras).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
+
+        <div className={styles.docLinks}>
+          <Link href={`/app/regras?aba=${game.modalidade || 'racha'}`}>
+            <BookOpen size={14} /> Regras
+          </Link>
+          <Link href={`/app/game/${gameId}/sumula`}>
+            <FileText size={14} /> Súmula (PDF)
+          </Link>
+        </div>
+
+        {comFaltas && !needsTeamSetup && (isLive || isFinished) && (
+          <div className={styles.foulsRow}>
+            {['A', 'B'].map((t) => {
+              const time = t === 'A' ? game.teamA : game.teamB
+              const n = time.fouls || 0
+              const bonus = regras.faltaBonus != null && n >= regras.faltaBonus
+              return (
+                <span key={t} className={`${styles.foulsBox} ${bonus ? styles.foulsBonus : ''}`}>
+                  {time.name}: <b>{n}</b> falta{n === 1 ? '' : 's'}
+                  {regras.faltasPorPeriodo && !isFinished ? ' no quarto' : ''}
+                  {bonus && <em>Bônus</em>}
+                </span>
+              )
+            })}
+          </div>
+        )}
 
         {/* AJUSTES (nomes e alvo) */}
         {user && (
@@ -808,76 +874,21 @@ export default function GamePage() {
           </button>
         )}
 
-        {/* CRONÔMETRO DE POSSE (compacto) */}
+        {/* MESA: relógio de jogo, posse, períodos e pedidos de tempo */}
         {isLive && user && (
-          <div className={styles.timerCard}>
-            <div className={styles.timerMain}>
-              <span className={`${styles.timerValue} ${timeLeft <= 5 ? styles.timerValueDanger : ''}`}>{timeLeft}</span>
-              <div className={styles.timerInfo}>
-                <span className={styles.timerStatus}>
-                  {timerRunning
-                    ? 'Contando...'
-                    : timeLeft === 0
-                    ? 'Zerou'
-                    : timeLeft === timerDuration
-                    ? 'Pronto'
-                    : 'Pausado'}
-                </span>
-                <button type="button" className={styles.durationToggle} onClick={() => setShowDurations((v) => !v)}>
-                  Posse de {timerDuration}s <ChevronDown size={12} />
-                </button>
-              </div>
-              <div className={styles.timerControls}>
-                {!timerRunning ? (
-                  <button
-                    className={`${styles.timerIconButton} ${styles.timerPrimary}`}
-                    onClick={startTimer}
-                    aria-label={timeLeft === timerDuration || timeLeft === 0 ? 'Iniciar' : 'Continuar'}
-                  >
-                    <Play size={20} />
-                  </button>
-                ) : (
-                  <button className={`${styles.timerIconButton} ${styles.timerPrimary}`} onClick={pauseTimer} aria-label="Pausar">
-                    <Pause size={20} />
-                  </button>
-                )}
-                <button className={styles.timerIconButton} onClick={() => resetTimer()} aria-label="Reiniciar">
-                  <RotateCcw size={18} />
-                </button>
-              </div>
-            </div>
-
-            {showDurations && (
-              <div className={styles.timerDurations}>
-                {[14, 24, 30].map((d) => (
-                  <button
-                    key={d}
-                    className={`${styles.durationButton} ${timerDuration === d ? styles.durationButtonActive : ''}`}
-                    onClick={() => changeDuration(d)}
-                  >
-                    {d}s
-                  </button>
-                ))}
-                <input
-                  type="number"
-                  min={1}
-                  max={60}
-                  className={styles.durationInput}
-                  placeholder="Outro"
-                  value={customInput}
-                  onChange={(e) => setCustomInput(e.target.value)}
-                  onBlur={commitCustomDuration}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      commitCustomDuration()
-                    }
-                  }}
-                />
-              </div>
-            )}
-          </div>
+          <RelogioJogo
+            key={game.periodo || 1}
+            game={game}
+            regras={regras}
+            onProximoPeriodo={mudarPeriodo}
+            onPedidoTempo={pedidoDeTempo}
+            onEncerrar={() => setConfirmFinish(true)}
+            buzina={playBuzzer}
+            apito={playWhistle}
+          />
         )}
+
+        {avisoFalta && <p className={styles.mvpBanner}>✋ {avisoFalta}</p>}
 
         {/* TABELAS (escondidas enquanto os times não foram montados) */}
         {!needsTeamSetup && (
@@ -890,6 +901,8 @@ export default function GamePage() {
               editable={isLive && !!user}
               onSelect={setSelectedUid}
               mvpUids={mvp?.uids || []}
+              faltas={comFaltas}
+              limite={regras.limiteFaltas}
               styles={styles}
             />
             <TeamSection
@@ -955,7 +968,7 @@ export default function GamePage() {
 
             {/* Pontos: botões grandes */}
             <div className={styles.pointButtons}>
-              {[1, 2, 3].map((v) => (
+              {regras.valores.map((v) => (
                 <button key={v} className={styles.pointButton} onClick={() => addPoints(selectedUid, selectedStat.team, v)}>
                   +{v}
                 </button>
@@ -970,8 +983,19 @@ export default function GamePage() {
               >
                 −1
               </button>
+              {!regras.valores.includes(3) && (
+                <button
+                  className={styles.minusButton}
+                  disabled={selectedStat.points < 2}
+                  onClick={() => addPoints(selectedUid, selectedStat.team, -2)}
+                  title="Desfaz uma cesta de 2"
+                >
+                  −2
+                </button>
+              )}
               <button
                 className={styles.minusButton}
+                hidden={!regras.valores.includes(3)}
                 disabled={!selectedStat.threePointers}
                 onClick={() => undoThreePointer(selectedUid, selectedStat.team)}
                 title="Desfaz uma cesta de 3"
@@ -1007,6 +1031,29 @@ export default function GamePage() {
                 </div>
               ))}
             </div>
+
+            {comFaltas && (
+              <div className={styles.foulPanel}>
+                <span>
+                  Faltas <b>{selectedStat.fouls || 0}</b>
+                  {regras.limiteFaltas ? ` de ${regras.limiteFaltas}` : ''}
+                  {regras.limiteFaltas && (selectedStat.fouls || 0) >= regras.limiteFaltas && (
+                    <em className={styles.foulOut}> · excluído</em>
+                  )}
+                </span>
+                <button
+                  className={styles.minusButton}
+                  disabled={!selectedStat.fouls}
+                  onClick={() => addFoul(selectedUid, selectedStat.team, -1)}
+                  aria-label="Falta −1"
+                >
+                  −
+                </button>
+                <button className={styles.foulButton} onClick={() => marcarFalta(selectedUid, selectedStat.team)}>
+                  + Falta
+                </button>
+              </div>
+            )}
 
             <div className={styles.drawerFooter}>
               {lastAction && (
@@ -1105,19 +1152,22 @@ function SetupChip({ player, team, onClick, styles }) {
 }
 
 
-function TeamSection({ title, score, rows, editable, onSelect, accent, mvpUids = [], styles }) {
+function TeamSection({ title, score, rows, editable, onSelect, accent, mvpUids = [], faltas = false, limite = null, styles }) {
   const total = (key) => rows.reduce((acc, r) => acc + (r[key] || 0), 0)
+  // Com faltas aparece mais uma coluna (FAL)
+  const grade = faltas ? { gridTemplateColumns: '1fr repeat(6, 30px)' } : undefined
   return (
     <section className={styles.teamSection}>
       <h2 className={`${styles.teamTitle} ${accent ? styles.teamTitleAccent : ''}`}>{title}</h2>
 
-      <div className={styles.statsHeader}>
+      <div className={styles.statsHeader} style={grade}>
         <span className={styles.statsHeaderName}>Jogador</span>
         <span>PTS</span>
         <span>REB</span>
         <span>AST</span>
         <span>BLO</span>
         <span>ROU</span>
+        {faltas && <span>FAL</span>}
       </div>
 
       {rows.length === 0 ? (
@@ -1127,6 +1177,7 @@ function TeamSection({ title, score, rows, editable, onSelect, accent, mvpUids =
           <button
             key={row.uid}
             className={styles.playerRow}
+            style={grade}
             onClick={() => editable && onSelect(row.uid)}
             disabled={!editable}
           >
@@ -1163,18 +1214,22 @@ function TeamSection({ title, score, rows, editable, onSelect, accent, mvpUids =
             <span>{row.assists}</span>
             <span>{row.blocks}</span>
             <span>{row.steals}</span>
+            {faltas && (
+              <span className={limite && (row.fouls || 0) >= limite ? styles.foulOut : undefined}>{row.fouls || 0}</span>
+            )}
           </button>
         ))
       )}
 
       {rows.length > 1 && (
-        <div className={styles.totalRow}>
+        <div className={styles.totalRow} style={grade}>
           <span className={styles.statsHeaderName}>Total</span>
           <span className={styles.statValuePrimary} title="Placar oficial do time">{score ?? total('points')}</span>
           <span>{total('rebounds')}</span>
           <span>{total('assists')}</span>
           <span>{total('blocks')}</span>
           <span>{total('steals')}</span>
+          {faltas && <span>{total('fouls')}</span>}
         </div>
       )}
     </section>

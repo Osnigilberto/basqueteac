@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore'
-import { ArrowLeft, Loader2, Search, CalendarDays, Settings2, Shirt, Users, Check } from 'lucide-react'
+import { ArrowLeft, Loader2, Search, CalendarDays, Settings2, Shirt, Users, Check, BookOpen } from 'lucide-react'
+import Link from 'next/link'
+import { modalidade as achar, resumoRegras, OPCOES_PONTOS, OPCOES_MINUTOS, OPCOES_POSSE } from '@/lib/modalidade'
 import { useAuth } from '@/hooks/useAuth'
 import { db } from '@/lib/firebase'
 import { displayName, nextHalfHour, toDateInput } from '@/lib/format'
@@ -12,7 +14,6 @@ import { fetchGroupData, invalidateGroupData } from '@/lib/gameStats'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
 
-const TARGET_PRESETS = [10, 15, 21, 30]
 const DEFAULT_LOCATION = 'Ginásio Municipal'
 const TEAM_PRESETS = [
   ['Time Branco', 'Time Preto'],
@@ -20,7 +21,11 @@ const TEAM_PRESETS = [
   ['Time Azul', 'Time Vermelho'],
 ]
 
-const EMPTY_STATS = { points: 0, rebounds: 0, assists: 0, blocks: 0, steals: 0 }
+const EMPTY_STATS = { points: 0, rebounds: 0, assists: 0, blocks: 0, steals: 0, threePointers: 0, fouls: 0 }
+
+/** Modalidades na ordem da tela (o 3x3 sub-12 é uma chave dentro do 3x3). */
+const OPCOES = ['3x3', '5x5', 'mini', 'racha', '1x1'].map(achar)
+const rotulo = (v, sufixo) => (v == null ? 'Sem' : `${v}${sufixo}`)
 
 function Avatar({ player, size = 32 }) {
   const name = displayName(player)
@@ -58,9 +63,27 @@ export default function NewGame() {
   const [location, setLocation] = useState(DEFAULT_LOCATION)
   const [recentLocations, setRecentLocations] = useState([])
 
-  const [gameType, setGameType] = useState('teams')
-  const [targetScore, setTargetScore] = useState(null)
-  const [customTarget, setCustomTarget] = useState('')
+  const [modId, setModId] = useState('3x3')
+  const [sub12, setSub12] = useState(false)
+  // Ajustes sobre o padrão da modalidade (pontos, minutos, posse)
+  const [ajustes, setAjustes] = useState({})
+  const mod = achar(modId === '3x3' && sub12 ? '3x3-sub12' : modId)
+  const regras = { ...mod.regras, ...ajustes }
+  const gameType = mod.umContraUm ? '1v1' : 'teams'
+  const targetScore = regras.pontosVitoria
+  function escolher(id, sub = false) {
+    setModId(id)
+    setSub12(sub)
+    setAjustes({})
+  }
+  function ajustar(campo, v) {
+    setAjustes((a) => {
+      const novo = { ...a, [campo]: v }
+      // 3x3: o tempo acompanha os pontos (21 → 10 min, 15 → 15 min...)
+      if (campo === 'pontosVitoria' && mod.id.startsWith('3x3')) novo.minutos = v === 21 ? 10 : v
+      return novo
+    })
+  }
 
   const [profiles, setProfiles] = useState(null)
   const [search, setSearch] = useState('')
@@ -120,11 +143,6 @@ export default function NewGame() {
     setRoster((prev) => ({ ...prev, ...Object.fromEntries(visiblePlayers.map((p) => [p.uid, checked])) }))
   }
 
-  function commitCustomTarget() {
-    const value = parseInt(customTarget, 10)
-    if (value > 0) setTargetScore(value)
-    setCustomTarget('')
-  }
 
   // O que falta para poder criar (mostrado na barra do rodapé)
   const missing = !date || !time
@@ -155,6 +173,9 @@ export default function NewGame() {
         location: location.trim(),
         status: 'scheduled',
         targetScore,
+        modalidade: mod.id,
+        regras,
+        periodo: 1,
         createdBy: user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -265,66 +286,69 @@ export default function NewGame() {
           )}
         </section>
 
-        {/* FORMATO */}
+        {/* MODALIDADE */}
         <section className={styles.card}>
           <div className={styles.cardHeader}>
-            <Settings2 size={14} /> FORMATO
+            <Settings2 size={14} /> MODALIDADE
+            <Link href={`/app/regras?aba=${mod.id}`} className={styles.headerLink}>
+              <BookOpen size={14} /> Regras
+            </Link>
           </div>
-
-          <div className={styles.segmented}>
-            <button
-              type="button"
-              className={gameType === 'teams' ? styles.segActive : ''}
-              onClick={() => setGameType('teams')}
-            >
-              Time x Time
-            </button>
-            <button type="button" className={gameType === '1v1' ? styles.segActive : ''} onClick={() => setGameType('1v1')}>
-              1×1
-            </button>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.label}>Pontos para vencer</span>
-            <div className={styles.chips}>
-              {TARGET_PRESETS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`${styles.chip} ${targetScore === value ? styles.chipActive : ''}`}
-                  onClick={() => setTargetScore(value)}
-                >
-                  {value}
-                </button>
-              ))}
+          <div className={styles.modGrid}>
+            {OPCOES.map((m) => (
               <button
+                key={m.id}
                 type="button"
-                className={`${styles.chip} ${targetScore === null ? styles.chipActive : ''}`}
-                onClick={() => setTargetScore(null)}
+                className={`${styles.modCard} ${modId === m.id ? styles.modCardActive : ''}`}
+                onClick={() => escolher(m.id, m.id === '3x3' ? sub12 : false)}
               >
-                Livre
+                <b>{m.titulo}</b>
+                <small>{m.resumo}</small>
               </button>
-              {targetScore !== null && !TARGET_PRESETS.includes(targetScore) && (
-                <span className={`${styles.chip} ${styles.chipActive}`}>{targetScore}</span>
-              )}
-              <input
-                type="number"
-                min={1}
-                className={styles.chipInput}
-                placeholder="Outro"
-                value={customTarget}
-                onChange={(e) => setCustomTarget(e.target.value)}
-                onBlur={commitCustomTarget}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    commitCustomTarget()
-                  }
-                }}
-              />
-            </div>
-            <p className={styles.hint}>Pode mudar isso a qualquer momento, mesmo com o jogo já rolando.</p>
+            ))}
           </div>
+          {modId === '3x3' && (
+            <label className={styles.switchRow}>
+              <input type="checkbox" checked={sub12} onChange={(e) => escolher('3x3', e.target.checked)} />
+              Adaptação sub-12 (FIBA): sem relógio de posse, sem bônus de faltas, sem pedido de tempo
+            </label>
+          )}
+        </section>
+
+        {/* REGRAS DO JOGO */}
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <BookOpen size={14} /> REGRAS DO JOGO
+          </div>
+          {[
+            ['Pontos para vencer', 'pontosVitoria', OPCOES_PONTOS[mod.id], (v) => (v == null ? (regras.minutos ? 'Só tempo' : 'Livre') : `${v}`)],
+            [regras.periodos > 1 ? 'Minutos por quarto' : 'Duração', 'minutos', OPCOES_MINUTOS[mod.id], (v) => rotulo(v, ' min')],
+            ['Relógio de posse', 'posse', OPCOES_POSSE[mod.id], (v) => rotulo(v, 's')],
+          ]
+            .filter(([, , opcoes]) => opcoes && opcoes.length > 1)
+            .map(([titulo, campo, opcoes, fmt]) => (
+              <div className={styles.field} key={campo}>
+                <span className={styles.label}>{titulo}</span>
+                <div className={styles.chips}>
+                  {opcoes.map((v) => (
+                    <button
+                      key={String(v)}
+                      type="button"
+                      className={`${styles.chip} ${regras[campo] === v ? styles.chipActive : ''}`}
+                      onClick={() => ajustar(campo, v)}
+                    >
+                      {fmt(v)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          <ul className={styles.rulesList}>
+            {resumoRegras(mod.id, regras).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <p className={styles.hint}>O placar segue essas regras: relógio, faltas, pedidos de tempo e prorrogação.</p>
         </section>
 
         {gameType === 'teams' ? (
@@ -465,8 +489,8 @@ export default function NewGame() {
           <span className={`${styles.submitSummary} ${missing ? styles.submitMissing : ''}`}>
             {missing ||
               (gameType === '1v1'
-                ? `${displayName(profiles?.[duelPlayer1])} x ${displayName(profiles?.[duelPlayer2])} · ${whenLabel(date, time, days)}`
-                : `${rosterArray.length} confirmados · ${whenLabel(date, time, days)}`)}
+                ? `${mod.titulo} · ${displayName(profiles?.[duelPlayer1])} x ${displayName(profiles?.[duelPlayer2])} · ${whenLabel(date, time, days)}`
+                : `${mod.titulo} · ${rosterArray.length} confirmados · ${whenLabel(date, time, days)}`)}
           </span>
           <button className={styles.submitButton} type="submit" disabled={!!missing || saving}>
             {saving && <Loader2 size={16} className={styles.spin} />}

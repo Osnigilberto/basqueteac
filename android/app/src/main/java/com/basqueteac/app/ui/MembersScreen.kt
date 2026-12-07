@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -95,6 +96,8 @@ fun MembersScreen(onBack: () -> Unit) {
     var erro by remember { mutableStateOf<String?>(null) }
     var aba by rememberSaveable { mutableStateOf(0) }
     var editando by remember { mutableStateOf<MemberRow?>(null) }
+    var candidatos by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    LaunchedEffect(Unit) { candidatos = runCatching { com.basqueteac.app.data.ResponsavelRepository().candidatos() }.getOrDefault(emptyList()) }
 
     suspend fun carregar() {
         runCatching { repo.list() to repo.allCategories() }
@@ -152,11 +155,12 @@ fun MembersScreen(onBack: () -> Unit) {
         EditarMembroSheet(
             membro = m,
             categorias = categorias,
+            candidatos = candidatos.filter { it.first != m.uid },
             onDismiss = { editando = null },
-            onSalvar = { roles, cats, menor ->
+            onSalvar = { roles, cats, menor, filhos ->
                 scope.launch {
                     val me = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
-                    runCatching { repo.save(m.uid, roles, cats, menor, m.temConsentimento, me) }
+                    runCatching { repo.save(m.uid, roles, cats, menor, m.temConsentimento, me, filhos) }
                         .onFailure { erro = "Não foi possível salvar." }
                     editando = null
                     carregar()
@@ -261,8 +265,9 @@ private fun Selo(texto: String) {
 private fun EditarMembroSheet(
     membro: MemberRow,
     categorias: List<Category>,
+    candidatos: List<Pair<String, String>>,
     onDismiss: () -> Unit,
-    onSalvar: (roles: List<String>, categoryIds: List<String>, menor: Boolean) -> Unit,
+    onSalvar: (roles: List<String>, categoryIds: List<String>, menor: Boolean, filhos: List<String>) -> Unit,
     onEnviarAutorizacao: () -> Unit,
     onDescartar: () -> Unit,
 ) {
@@ -275,6 +280,8 @@ private fun EditarMembroSheet(
     val roles = remember { mutableStateListOf<String>().apply { addAll(membro.roles) } }
     var menor by remember { mutableStateOf(membro.menor ?: (membro.idade?.let { it < 18 })) }
     var confirmarDescarte by remember { mutableStateOf(false) }
+    val filhos = remember { mutableStateListOf<String>().apply { addAll(membro.athleteIds) } }
+    var buscaFilho by remember { mutableStateOf("") }
     val pendente = membro.status == "pendente"
     val podeSalvar = roles.isNotEmpty() && menor != null && ("atleta" !in roles || cats.isNotEmpty())
 
@@ -326,6 +333,30 @@ private fun EditarMembroSheet(
                 }
             }
 
+            if ("responsavel" in roles) {
+                Titulo("Filhos (${filhos.size})")
+                Text(
+                    "Quem este responsável acompanha em Meus filhos: presença, treinos, evolução e autorização.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(buscaFilho, { buscaFilho = it }, label = { Text("Buscar atleta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                val termo = buscaFilho.trim().lowercase()
+                val lista = candidatos.filter { it.first in filhos || (termo.isNotEmpty() && it.second.lowercase().contains(termo)) }
+                if (lista.isEmpty()) Text(if (termo.isEmpty()) "Digite o nome do filho para vincular." else "Nenhum atleta com esse nome.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    lista.take(20).forEach { (id, nome) ->
+                        FilterChip(
+                            selected = id in filhos,
+                            onClick = { if (id in filhos) filhos.remove(id) else filhos.add(id) },
+                            label = { Text(nome) },
+                        )
+                    }
+                }
+            }
+
             if (menor == true) {
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -337,7 +368,7 @@ private fun EditarMembroSheet(
 
             Spacer(Modifier.height(20.dp))
             Button(
-                onClick = { onSalvar(roles.toList(), cats.toList(), menor == true) },
+                onClick = { onSalvar(roles.toList(), cats.toList(), menor == true, filhos.toList()) },
                 enabled = podeSalvar,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),

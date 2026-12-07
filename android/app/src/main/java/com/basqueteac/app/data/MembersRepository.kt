@@ -26,6 +26,8 @@ data class MemberRow(
     val suggestedCategoryId: String?,
     /** O responsável já confirmou a autorização (só o servidor grava). */
     val temConsentimento: Boolean,
+    /** Filhos (responsável): ids de athletes/ ou uids de members/. */
+    val athleteIds: List<String> = emptyList(),
 ) {
     val idade: Int? get() = birthDate?.let {
         runCatching { Period.between(LocalDate.parse(it.take(10)), LocalDate.now()).years }.getOrNull()
@@ -60,6 +62,7 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
             categoryIds = (d.get("categoryIds") as? List<String>).orEmpty(),
             suggestedCategoryId = d.getString("suggestedCategoryId"),
             temConsentimento = d.get("consent") != null,
+            athleteIds = (d.get("athleteIds") as? List<String>).orEmpty(),
         )
     }.sortedBy { it.displayName.lowercase() }
 
@@ -87,12 +90,14 @@ class MembersRepository(private val orgId: String = OrgRepository.ORG_ID) {
         menor: Boolean,
         temConsentimento: Boolean,
         approverUid: String,
+        athleteIds: List<String> = emptyList(),
     ) {
         val status = if (menor && !temConsentimento) STATUS_AGUARDANDO_RESPONSAVEL else "ativo"
         col.document(uid).set(
             mapOf(
                 "roles" to roles,
                 "categoryIds" to categoryIds,
+                "athleteIds" to if ("responsavel" in roles) athleteIds else emptyList(),
                 "menor" to menor,
                 "status" to status,
                 "approvedBy" to approverUid,

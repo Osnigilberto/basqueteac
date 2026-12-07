@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { collection, getDocs, limit, orderBy, query, startAfter, where } from 'firebase/firestore'
-import { CalendarDays, ArrowRight, History, Plus, Loader2 } from 'lucide-react'
+import Link from 'next/link'
+import { CalendarDays, ArrowRight, History, Plus, Loader2, Trophy, BookOpen } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { db } from '@/lib/firebase'
 import { formatShortDate } from '@/lib/format'
@@ -15,6 +16,19 @@ const PAGE_SIZE = 10
 
 function toGames(snap) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+}
+
+/** Agrupa os jogos (já em ordem) por mês: [['dezembro de 2026', [...]], ...] */
+function porMes(games) {
+  const grupos = []
+  games.forEach((g) => {
+    const d = g.date?.toDate ? g.date.toDate() : null
+    const mes = d ? d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : 'Sem data'
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && ultimo[0] === mes) ultimo[1].push(g)
+    else grupos.push([mes, [g]])
+  })
+  return grupos
 }
 
 function playedIn(game, uid) {
@@ -107,6 +121,17 @@ export default function GamesPage() {
           </button>
         </div>
 
+        <div className={styles.shortcuts}>
+          <Link href="/app/torneios" className={styles.shortcut}>
+            <Trophy size={16} />
+            Torneios
+          </Link>
+          <Link href="/app/regras" className={styles.shortcut}>
+            <BookOpen size={16} />
+            Regras
+          </Link>
+        </div>
+
         {loadingGames ? (
           <p className={styles.emptyText}>Carregando...</p>
         ) : (
@@ -144,8 +169,13 @@ export default function GamesPage() {
                 <p className={styles.emptyText}>Nenhum jogo finalizado ainda.</p>
               ) : (
                 <>
-                  {finishedGames.map((g) => (
-                    <GameCard key={g.id} game={g} uid={user.uid} onOpen={open} />
+                  {porMes(finishedGames).map(([mes, jogos]) => (
+                    <div key={mes} className={styles.monthGroup}>
+                      <div className={styles.monthLabel}>{mes}</div>
+                      {jogos.map((g) => (
+                        <GameCard key={g.id} game={g} uid={user.uid} onOpen={open} />
+                      ))}
+                    </div>
                   ))}
                   {hasMore && (
                     <button type="button" className={styles.moreButton} onClick={loadMore} disabled={loadingMore}>
@@ -176,6 +206,7 @@ function GameCard({ game, uid, onOpen, live = false, scheduled = false }) {
       <div className={styles.gameMeta}>
         <span>{formatShortDate(game.date)}</span>
         {game.location && <span className={styles.gameLocation}>· {game.location}</span>}
+        {game.torneio?.nome && <span className={styles.gameLocation}>· {game.torneio.nome}</span>}
         {mine && <span className={styles.mineBadge}>{scheduled ? 'Você vai jogar' : 'Você jogou'}</span>}
       </div>
 
