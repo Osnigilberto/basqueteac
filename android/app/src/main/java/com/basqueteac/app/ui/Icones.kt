@@ -7,6 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.AvTimer
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.South
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CenterFocusStrong
@@ -52,6 +56,10 @@ internal fun iconeDrill(id: String?): ImageVector = when (id) {
 
 internal fun iconeDesafio(id: String?): ImageVector = when (id) {
     "first_targets" -> Icons.Filled.GpsFixed
+    "crossover" -> Icons.Filled.SwapHoriz
+    "low_base" -> Icons.Filled.South
+    "combo_123" -> Icons.Filled.FormatListNumbered
+    "accelerate" -> Icons.Filled.FastForward
     "reaction" -> Icons.Filled.Bolt
     "perfect_sequence" -> Icons.Filled.Link
     "weak_hand" -> Icons.Filled.BackHand

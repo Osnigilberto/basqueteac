@@ -96,8 +96,8 @@ export const DRILL_TYPES = {
     shortTitle: 'Handles',
     badge: 'Alvos AR',
     color: '#3B82F6',
-    description: 'Alvos aparecem na tela: drible com uma mão e acerte-os com a outra o mais rápido possível.',
-    targetTip: 'Base baixa, cabeça erguida e olhos na tela. Toque os alvos com a mão livre sem parar o drible.',
+    description: 'Drible sem parar e toque os alvos que aparecem na tela com a mão livre. Escolha um modo: cada um treina uma coisa.',
+    targetTip: 'Base baixa, cabeça erguida e olhos na tela, não na bola. Quem olha para a bola não vê a quadra.',
     measures: ['Alvos', 'Tempo de reação', 'Ritmo'],
     defaultReps: 30,
     presetReps: [20, 30, 50],
@@ -383,10 +383,15 @@ export function createShotTracker({ hand = 'right' } = {}) {
 
 const TARGET_RADIUS = 0.075 // em unidades de altura do vídeo
 const TARGET_TIMEOUT = 4000
+const RESPAWN_MS = 300
+const COMBO_TIMEOUT = 6000 // tempo para fechar os 3 alvos do combo
+const SPEED_START = 3000 // modo Acelera: tempo do primeiro alvo
+const SPEED_STEP = 150 // ...cai a cada acerto seguido
+const SPEED_MIN = 1200
 
 /**
- * Jogo de alvos: um alvo por vez aparece ao alcance das mãos do atleta;
- * acertar com qualquer pulso conta o tempo de reação.
+ * Pontos das mãos (pulso e indicador). `left`/`right` são as mãos do atleta,
+ * não os lados da imagem.
  */
 export const HAND_LANDMARKS = {
   left: [15, 19],
@@ -394,66 +399,225 @@ export const HAND_LANDMARKS = {
   both: [15, 16, 19, 20],
 }
 
+const HAND_OF_LANDMARK = { 15: 'left', 19: 'left', 16: 'right', 20: 'right' }
+
 /** Mão oposta à dominante — usada nos desafios de mão fraca */
 export function offHand(hand) {
   return hand === 'left' ? 'right' : 'left'
 }
 
-export function createTargetGame({ hands = HAND_LANDMARKS.both } = {}) {
-  let target = null
-  let lastEventAt = 0
-  let side = Math.random() < 0.5 ? -1 : 1
-  let counter = 0
+/** Cor e letra de cada mão nos alvos (iguais no app) */
+export const HAND_STYLE = {
+  left: { color: '#3B82F6', letter: 'E', name: 'esquerda' },
+  right: { color: '#F4541B', letter: 'D', name: 'direita' },
+  any: { color: '#FFC53D', letter: '', name: 'qualquer' },
+}
 
-  function spawn(lm, t, aspect) {
+/**
+ * Modos do Handles. Cada um treina uma coisa diferente do drible.
+ * `how` é a explicação mostrada antes de começar e no início da sessão.
+ */
+export const HANDLES_MODES = {
+  livre: {
+    id: 'livre',
+    icon: '🎯',
+    title: 'Livre',
+    focus: 'Reação',
+    how: 'Um alvo amarelo aparece de cada vez, ora de um lado, ora do outro. Continue driblando e toque nele com a mão livre o mais rápido que puder. O anel em volta mostra o tempo que falta.',
+  },
+  cruzado: {
+    id: 'cruzado',
+    icon: '🔀',
+    title: 'Troca de mão',
+    focus: 'Crossover',
+    how: 'Cada alvo diz a mão: E azul é a esquerda, D laranja é a direita. Passe a bola para a outra mão (crossover) e toque com a mão pedida. Mão errada não conta.',
+  },
+  baixo: {
+    id: 'baixo',
+    icon: '⬇️',
+    title: 'Base baixa',
+    focus: 'Postura',
+    how: 'Os alvos aparecem entre o quadril e os joelhos. Abaixe a base e mantenha o drible baixo para alcançar. Deixe o corpo aparecer até os joelhos.',
+  },
+  combo: {
+    id: 'combo',
+    icon: '🔢',
+    title: 'Combo 1-2-3',
+    focus: 'Coordenação',
+    how: 'Três alvos numerados aparecem juntos. Toque na ordem 1, 2, 3 sem parar o drible. Você tem 6 segundos para fechar o combo.',
+  },
+  acelera: {
+    id: 'acelera',
+    icon: '⚡',
+    title: 'Acelera',
+    focus: 'Velocidade',
+    how: 'Cada acerto seguido deixa o próximo alvo mais rápido: começa com 3 segundos e chega a 1,2. Se um alvo escapar, a velocidade volta ao começo.',
+  },
+}
+
+export const HANDLES_MODE_LIST = Object.values(HANDLES_MODES)
+
+export function handlesMode(id) {
+  return HANDLES_MODES[id] || HANDLES_MODES.livre
+}
+
+/**
+ * Jogo de alvos do Handles.
+ *  mode:      'livre' | 'cruzado' | 'baixo' | 'combo' | 'acelera'
+ *  onlyHand:  'left' | 'right' — todos os alvos pedem esta mão (desafio de mão fraca)
+ *  random:    função 0..1 (os testes passam uma fixa)
+ *
+ * update() devolve { targets, hit, miss, wrong, streak }:
+ *  targets  alvos na tela (o combo tem até 3, com `order`)
+ *  hit      acerto deste quadro: { ...alvo, reaction, at, hand, streak }
+ *  miss     alvo (ou combo) que expirou
+ *  wrong    tocou com a mão errada (uma vez por alvo)
+ */
+export function createTargetGame({ mode = 'livre', onlyHand = null, random = Math.random } = {}) {
+  let targets = []
+  let lastEventAt = 0
+  let lastHand = random() < 0.5 ? 'left' : 'right'
+  let sameHandRun = 0
+  let counter = 0
+  let streak = 0
+  let lastHitAt = 0
+
+  /** Próxima mão: alterna, mas às vezes repete (no máximo 2 seguidas) para não ficar previsível */
+  function nextHand() {
+    if (onlyHand) return onlyHand
+    const repeat = sameHandRun < 1 && random() < 0.3
+    const hand = repeat ? lastHand : offHand(lastHand)
+    sameHandRun = hand === lastHand ? sameHandRun + 1 : 0
+    lastHand = hand
+    return hand
+  }
+
+  function ttlNow() {
+    if (mode === 'acelera') return Math.max(SPEED_MIN, SPEED_START - streak * SPEED_STEP)
+    return TARGET_TIMEOUT
+  }
+
+  /** Posição de um alvo do lado da mão `hand`, na faixa de altura pedida */
+  function place(lm, hand, band) {
+    const ls = lm[11]
+    const rs = lm[12]
+    const shoulderW = Math.max(0.08, Math.abs(ls.x - rs.x))
+    const own = hand === 'left' ? ls : rs
+    const other = hand === 'left' ? rs : ls
+    const out = Math.sign(own.x - other.x) || (hand === 'left' ? 1 : -1)
+    const x = Math.min(0.92, Math.max(0.08, own.x + out * shoulderW * (0.35 + random() * 0.75)))
+    const y = Math.min(0.92, Math.max(0.08, band.top + random() * (band.bottom - band.top)))
+    return { x, y }
+  }
+
+  function bands(lm) {
     const ls = lm[11]
     const rs = lm[12]
     const lh = lm[23]
     const rh = lm[24]
-    if (!isVisible(ls) || !isVisible(rs)) return null
-    const cx = (ls.x + rs.x) / 2
-    const shoulderW = Math.max(0.08, Math.abs(ls.x - rs.x))
     const top = Math.min(ls.y, rs.y) - 0.05
-    const bottom = isVisible(lh, 0.3) && isVisible(rh, 0.3) ? Math.max(lh.y, rh.y) + 0.05 : top + 0.35
+    const hipsOk = isVisible(lh, 0.3) && isVisible(rh, 0.3)
+    const hip = hipsOk ? Math.max(lh.y, rh.y) : top + 0.3
+    const lk = lm[25]
+    const rk = lm[26]
+    const knee = isVisible(lk, 0.3) && isVisible(rk, 0.3) ? Math.max(lk.y, rk.y) : hip + 0.22
+    return {
+      high: { top, bottom: hip + 0.05 },
+      low: { top: hip, bottom: Math.max(hip + 0.08, knee) },
+      upper: { top, bottom: (top + hip) / 2 },
+    }
+  }
 
-    side = -side
-    const offset = shoulderW * (0.9 + Math.random() * 0.8)
-    const x = Math.min(0.92, Math.max(0.08, cx + side * offset))
-    const y = Math.min(0.9, Math.max(0.1, top + Math.random() * (bottom - top)))
-    return { id: ++counter, x, y, r: TARGET_RADIUS, bornAt: t, aspect }
+  function spawn(lm, t, aspect) {
+    if (!isVisible(lm[11]) || !isVisible(lm[12])) return []
+    const b = bands(lm)
+    const base = { r: TARGET_RADIUS, bornAt: t, aspect, ttl: ttlNow(), order: null }
+
+    if (mode === 'combo') {
+      // 3 de 4 posições (cada lado, alto e baixo), em ordem embaralhada
+      const slots = [
+        ['left', b.upper],
+        ['left', b.low],
+        ['right', b.upper],
+        ['right', b.low],
+      ]
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1))
+        ;[slots[i], slots[j]] = [slots[j], slots[i]]
+      }
+      return slots.slice(0, 3).map(([side, band], i) => ({
+        ...base,
+        ...place(lm, onlyHand || side, band),
+        id: ++counter,
+        side,
+        hand: onlyHand,
+        order: i + 1,
+        ttl: COMBO_TIMEOUT,
+      }))
+    }
+
+    const side = nextHand()
+    const band = mode === 'baixo' ? b.low : b.high
+    const hand = mode === 'cruzado' || onlyHand ? side : null
+    return [{ ...base, ...place(lm, side, band), id: ++counter, side, hand }]
+  }
+
+  function touching(lm, target, aspect, landmarks) {
+    for (const i of landmarks) {
+      const p = lm[i]
+      if (!isVisible(p)) continue
+      if (Math.hypot((p.x - target.x) * aspect, p.y - target.y) < target.r) return i
+    }
+    return null
   }
 
   function update(lm, t, aspect = 4 / 3) {
-    const result = { target, hit: null, miss: null }
+    const result = { targets, hit: null, miss: null, wrong: null, streak }
     if (!lm) return result
 
-    if (!target) {
-      if (t - lastEventAt < 300) return result
-      target = spawn(lm, t, aspect)
-      result.target = target
+    if (!targets.length) {
+      if (t - lastEventAt < RESPAWN_MS) return result
+      targets = spawn(lm, t, aspect)
+      lastHitAt = t
+      result.targets = targets
       return result
     }
 
-    for (const i of hands) {
-      const p = lm[i]
-      if (!isVisible(p)) continue
-      const d = Math.hypot((p.x - target.x) * aspect, p.y - target.y)
-      if (d < target.r) {
-        result.hit = { ...target, reaction: Math.round(t - target.bornAt), at: t }
-        target = null
-        lastEventAt = t
-        result.target = null
-        return result
+    // No combo só vale o próximo da ordem; nos outros, o único alvo da tela
+    const target = targets[0]
+    const allowed = target.hand ? HAND_LANDMARKS[target.hand] : HAND_LANDMARKS.both
+    const i = touching(lm, target, aspect, allowed)
+    if (i != null) {
+      streak += 1
+      result.hit = {
+        ...target,
+        reaction: Math.round(t - (target.order > 1 ? lastHitAt : target.bornAt)),
+        at: t,
+        hand: HAND_OF_LANDMARK[i],
+        streak,
       }
+      lastHitAt = t
+      targets = targets.slice(1)
+      if (!targets.length) lastEventAt = t
+      result.targets = targets
+      result.streak = streak
+      return result
     }
 
-    if (t - target.bornAt > TARGET_TIMEOUT) {
-      result.miss = { ...target, at: t }
-      target = null
+    if (target.hand && !target.wrongAt && touching(lm, target, aspect, HAND_LANDMARKS[offHand(target.hand)]) != null) {
+      target.wrongAt = t
+      result.wrong = { ...target, at: t }
+    }
+
+    if (t - target.bornAt > target.ttl) {
+      result.miss = { ...target, at: t, left: targets.length }
+      targets = []
+      streak = 0
       lastEventAt = t
     }
 
-    result.target = target
+    result.targets = targets
+    result.streak = streak
     return result
   }
 
@@ -485,16 +649,27 @@ export function isCleanShot(shot) {
   )
 }
 
-export function summarizeSession(drill, { shots = [], hits = [], misses = 0, durationMs = 0 }) {
+export function summarizeSession(
+  drill,
+  { shots = [], hits = [], misses = 0, wrongHand = 0, durationMs = 0, handlesMode = 'livre' }
+) {
   if (drill.mode === 'targets') {
     const reactions = hits.map((h) => h.reaction)
     const total = hits.length + misses
+    const ofHand = (hand) => hits.filter((h) => h.hand === hand)
     return {
       mode: 'targets',
+      handlesMode,
       totalReps: hits.length,
       misses,
+      wrongHand,
       avgReaction: avg(reactions),
       bestReaction: reactions.length ? Math.min(...reactions) : null,
+      bestStreak: hits.reduce((m, h) => Math.max(m, h.streak || 0), 0),
+      leftHits: ofHand('left').length,
+      rightHits: ofHand('right').length,
+      leftAvgReaction: avg(ofHand('left').map((h) => h.reaction)),
+      rightAvgReaction: avg(ofHand('right').map((h) => h.reaction)),
       durationMs,
       consistencyScore: total ? Math.round((hits.length / total) * 100) : 0,
     }

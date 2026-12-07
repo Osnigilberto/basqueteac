@@ -154,11 +154,11 @@ export async function saveTrainingSession(uid, record) {
   writeLocal(historyKey(uid), recent)
   writeLocal(statsKey(uid), stats)
 
-  try {
-    await addDoc(collection(db, 'training_sessions'), { uid, ...record, createdAt: serverTimestamp() })
-  } catch (err) {
-    console.warn('[saveTrainingSession - Firestore permissions]', err?.message)
-  }
+  // Não espera o servidor: sem internet na quadra o addDoc só termina quando a
+  // conexão volta, e o botão "Salvar" ficava rodando. O treino já está no cache local.
+  addDoc(collection(db, 'training_sessions'), { uid, ...record, createdAt: serverTimestamp() }).catch((err) =>
+    console.warn('[saveTrainingSession]', err?.message)
+  )
   return { recent, stats }
 }
 
@@ -190,16 +190,13 @@ export async function saveChallengeResult(uid, challenge, { value, stars }) {
   const best = mergeBest(cachedChallengeBest(uid), challenge, { value, stars })
   writeLocal(challengesKey(uid), best)
 
-  try {
-    await addDoc(collection(db, 'challenge_results'), {
-      uid,
-      challengeId: challenge.id,
-      value,
-      stars,
-      createdAt: serverTimestamp(),
-    })
-  } catch (err) {
-    console.warn('[saveChallengeResult - Firestore permissions]', err?.message)
-  }
+  // Mesmo motivo do saveTrainingSession: não segura a tela esperando a internet.
+  addDoc(collection(db, 'challenge_results'), {
+    uid,
+    challengeId: challenge.id,
+    value,
+    stars,
+    createdAt: serverTimestamp(),
+  }).catch((err) => console.warn('[saveChallengeResult]', err?.message))
   return best
 }

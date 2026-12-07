@@ -2,6 +2,7 @@ package com.basqueteac.app.ui.treino
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +71,9 @@ import com.basqueteac.app.data.Desafio
 import com.basqueteac.app.data.Drill
 import com.basqueteac.app.data.FUNDAMENTOS
 import com.basqueteac.app.data.HistoricoTreino
+import com.basqueteac.app.data.TreinoSalvo
+import com.basqueteac.app.data.MODOS_HANDLES
+import com.basqueteac.app.data.modoHandles
 import com.basqueteac.app.data.NOMES_NIVEL
 import com.basqueteac.app.data.Recorde
 import com.basqueteac.app.data.Resumo
@@ -139,10 +144,15 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
 
     var drillId by rememberSaveable { mutableStateOf("free_shooting") }
     val d = drill(drillId)
-    var mao by rememberSaveable { mutableStateOf("right") }
+    var mao by rememberSaveable { mutableStateOf(PrefsTreino.mao(ctx)) }
+    var gravar by rememberSaveable { mutableStateOf(PrefsTreino.gravar(ctx)) }
+    var modoH by rememberSaveable { mutableStateOf(PrefsTreino.modoHandles(ctx)) }
     var reps by rememberSaveable { mutableStateOf<Int?>(d.repsPadrao) }
     var frontal by rememberSaveable { mutableStateOf(d.camera == "user") }
     var zonaLivre by rememberSaveable { mutableStateOf("2PT") }
+    // Treino do histórico aberto no detalhe
+    var aberto by remember { mutableStateOf<TreinoSalvo?>(null) }
+    aberto?.let { DetalheTreino(it, state.uid) { aberto = null } }
 
     val hoje = LocalDate.now(ZONA)
     val sequencia = trainingStreak(dados.diasDeTreino, hoje)
@@ -214,9 +224,12 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     Text(d.descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ConfigSessao(
                         d = d, frontal = frontal, onFrontal = { frontal = it },
-                        mao = mao, onMao = { mao = it }, mostrarMao = !d.alvos,
+                        mao = mao, onMao = { mao = it; PrefsTreino.salvarMao(ctx, it) }, mostrarMao = !d.alvos,
                         reps = reps, onReps = { reps = it }, mostrarReps = true,
                         zona = zonaLivre, onZona = if (!d.alvos && d.zona == null) ({ zonaLivre = it }) else null,
+                        gravar = gravar, onGravar = { gravar = it; PrefsTreino.salvarGravar(ctx, it) },
+                        modoHandles = if (d.alvos) modoH else null,
+                        onModoHandles = { modoH = it; PrefsTreino.salvarModoHandles(ctx, it) },
                     )
                     Button(
                         onClick = {
@@ -238,14 +251,18 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
         }
         items(lista) { s ->
             val x = DRILLS.firstOrNull { it.id == s.drillId }
-            val detalhe = if (s.modo == "targets") s.avgReaction?.let { "Reação ${seg(it)}s" }
+            val detalhe = if (s.modo == "targets") listOfNotNull(
+                s.texto("handlesMode")?.let { modoHandles(it).titulo },
+                s.avgReaction?.let { "Reação ${seg(it)}s" },
+            ).joinToString(" · ")
             else listOfNotNull(
                 if (s.attempts > 0) "${s.zona ?: "Cestas"} ${s.makes}-${s.attempts}" else null,
                 s.avgReleaseTime?.let { "Soltura ${seg(it)}s" },
             ).joinToString(" · ").ifBlank { "${s.idealReps} perfeitos" }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(12.dp),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(14.dp)).clickable { aberto = s }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 com.basqueteac.app.ui.IconeEmCaixa(com.basqueteac.app.ui.iconeDrill(s.drillId), x?.let { Color(it.cor) } ?: MaterialTheme.colorScheme.primary)
@@ -258,8 +275,11 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     Text((s.quando?.diaCurto() ?: "") + " · $detalhe", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("${s.consistencia}%", fontWeight = FontWeight.ExtraBold, color = if (s.consistencia >= 80) Color(0xFF34C759) else MaterialTheme.colorScheme.secondary)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        item { Spacer(Modifier.height(8.dp)) }
+        item { MeusVideos(state.uid) }
     }
 }
 
@@ -294,9 +314,52 @@ internal fun ConfigSessao(
     mao: String, onMao: (String) -> Unit, mostrarMao: Boolean, rotuloMao: String = "Mão de arremesso",
     reps: Int?, onReps: (Int?) -> Unit, mostrarReps: Boolean,
     zona: String?, onZona: ((String) -> Unit)?,
+    gravar: Boolean = false, onGravar: ((Boolean) -> Unit)? = null,
+    modoHandles: String? = null, onModoHandles: ((String) -> Unit)? = null, avisoHandles: String? = null,
 ) {
     @Composable
     fun Rotulo(t: String) = Text(t, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+    // Handles: modos (treino livre) e a explicação de como funciona
+    if (modoHandles != null) {
+        val modo = modoHandles(modoHandles)
+        val cor = Color(d.cor)
+        if (onModoHandles != null) {
+            Rotulo("Modo")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MODOS_HANDLES.forEach { m ->
+                    val ativo = m.id == modo.id
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (ativo) cor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(if (ativo) 2.dp else 0.dp, if (ativo) cor else Color.Transparent),
+                        modifier = Modifier.width(100.dp).clickable { onModoHandles(m.id) },
+                    ) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text(m.icone, fontSize = 20.sp)
+                            Text(m.titulo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, lineHeight = 16.sp, minLines = 2, maxLines = 2)
+                            Text(m.foco, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().background(cor.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                .border(1.dp, cor.copy(alpha = 0.4f), RoundedCornerShape(12.dp)).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("Como funciona · ${modo.icone} ${modo.titulo}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(modo.como, style = MaterialTheme.typography.bodyMedium)
+            if (avisoHandles != null) Text(avisoHandles, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Color(0xFFE0A100))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                listOf(null to "qualquer mão", "left" to "E esquerda", "right" to "D direita").forEach { (m, nome) ->
+                    Box(Modifier.size(10.dp).background(corDaMao(m), RoundedCornerShape(50)))
+                    Text(" $nome   ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)).padding(10.dp),
@@ -335,6 +398,13 @@ internal fun ConfigSessao(
         Chip(frontal, "Frontal") { onFrontal(true) }
         Chip(!frontal, "Traseira") { onFrontal(false) }
     }
+    if (onGravar != null) {
+        Rotulo("Gravar vídeo do treino")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(gravar, "Sim") { onGravar(true) }
+            Chip(!gravar, "Não") { onGravar(false) }
+        }
+    }
     Surface(shape = RoundedCornerShape(12.dp), color = Color(d.cor).copy(alpha = 0.1f)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("Coach Carter", style = MaterialTheme.typography.labelLarge, color = Color(d.cor))
@@ -355,25 +425,37 @@ internal fun TreinoRunner(state: AppState.SignedIn, cfgTexto: String) {
     val d = drill(cfg.drill)
     val des = desafio(cfg.desafio)
     val store = remember(state.uid) { TreinoStore(ctx.applicationContext, state.uid) }
-    val recordesAntes = remember { store.recordesLocais() }
-
     var rodada by remember { mutableStateOf(0) }
+    // Recordes de antes desta tentativa (no "Tentar de novo" o recorde novo já conta)
+    val recordesAntes = remember(rodada) { store.recordesLocais() }
     var bruto by remember { mutableStateOf<Bruto?>(null) }
     var salvando by remember { mutableStateOf(false) }
+    val gravar = remember { PrefsTreino.gravar(ctx) }
+    val modoH = remember { PrefsTreino.modoHandles(ctx) }
+    // Vídeo do treino: espera o CameraX terminar de gravar o arquivo
+    var video by remember { mutableStateOf<java.io.File?>(null) }
+    var gerandoVideo by remember { mutableStateOf(false) }
+    LaunchedEffect(bruto) {
+        val pend = bruto?.video
+        video = null
+        gerandoVideo = pend != null
+        if (pend != null) { video = pend.await(); gerandoVideo = false }
+    }
+    fun descartarVideo() { video?.let { VideosTreino.apagar(it) }; video = null }
 
     val b = bruto
     if (b == null) {
         androidx.compose.runtime.key(rodada) {
             SessaoCamera(
                 drill = d, mao = cfg.mao, metaReps = des?.regras?.reps ?: cfg.reps, frontal = cfg.frontal,
-                zona = cfg.zona, desafio = des,
+                zona = cfg.zona, desafio = des, gravar = gravar, modoHandles = modoH,
                 onFim = { bruto = it }, onCancelar = nav.voltar,
             )
         }
         return
     }
 
-    val resumo = resumir(d, b.arremessos, b.acertos, b.perdidos, b.duracaoMs)
+    val resumo = resumir(d, b.arremessos, b.acertos, b.perdidos, b.duracaoMs, b.maoErrada, b.modoHandles)
     val pont = des?.let { pontuar(it, resumo) }
 
     fun salvar(denovo: Boolean) {
@@ -382,18 +464,21 @@ internal fun TreinoRunner(state: AppState.SignedIn, cfgTexto: String) {
             runCatching {
                 if (des != null && pont != null && !pont.incompleto) store.salvarDesafio(des, pont.valor, pont.estrelas)
                 if (resumo.totalReps > 0) store.salvarTreino(d, cfg.mao, cfg.zona, resumo, des, pont?.estrelas)
-            }.onSuccess { aviso("Treino salvo!") }.onFailure { aviso("Sem conexão: o treino não foi salvo.") }
+                // O vídeo entra em "Meus vídeos" junto com o treino salvo
+                video?.let { VideosTreino.guardar(it, state.uid, des?.titulo ?: d.titulo, resumo.totalReps) }
+            }.onSuccess { aviso(if (video != null) "Treino e vídeo salvos!" else "Treino salvo!") }.onFailure { aviso("Não foi possível salvar o treino.") }
             salvando = false
+            video = null
             if (denovo) { bruto = null; rodada++ } else nav.voltar()
         }
     }
 
     ResumoTreino(
         d = d, resumo = resumo, bruto = b, zona = cfg.zona, desafio = des, recordesAntes = recordesAntes,
-        salvando = salvando,
+        salvando = salvando, video = video, gerandoVideo = gerandoVideo,
         onMarcar = { id -> bruto = b.copy(arremessos = b.arremessos.map { if (it.id == id) it.copy(made = it.made != true) else it }) },
         onSalvar = { salvar(false) },
-        onDescartar = nav.voltar,
+        onDescartar = { descartarVideo(); nav.voltar() },
         onRepetir = { salvar(true) },
     )
 }
@@ -402,7 +487,7 @@ internal fun TreinoRunner(state: AppState.SignedIn, cfgTexto: String) {
 @Composable
 private fun ResumoTreino(
     d: Drill, resumo: Resumo, bruto: Bruto, zona: String?, desafio: Desafio?, recordesAntes: Map<String, Recorde>,
-    salvando: Boolean, onMarcar: (Int) -> Unit, onSalvar: () -> Unit, onDescartar: () -> Unit, onRepetir: () -> Unit,
+    salvando: Boolean, video: java.io.File?, gerandoVideo: Boolean, onMarcar: (Int) -> Unit, onSalvar: () -> Unit, onDescartar: () -> Unit, onRepetir: () -> Unit,
 ) {
     val cor = Color(d.cor)
     val score = resumo.consistencyScore
@@ -424,7 +509,8 @@ private fun ResumoTreino(
             }
             Text(desafio?.titulo ?: d.titulo, color = Color.White, style = MaterialTheme.typography.headlineMedium)
             val s = resumo.durationMs / 1000
-            Text("${s / 60}min ${"%02d".format(s % 60)}s de treino", color = Color.White.copy(alpha = 0.7f))
+            val modoTxt = if (d.alvos) modoHandles(resumo.handlesMode).let { " · ${it.icone} ${it.titulo}" } else ""
+            Text("${s / 60}min ${"%02d".format(s % 60)}s de treino$modoTxt", color = Color.White.copy(alpha = 0.7f))
 
             if (desafio != null) BannerDesafio(desafio, resumo, recordesAntes)
 
@@ -455,9 +541,12 @@ private fun ResumoTreino(
             val tiles: List<Triple<String, String, Pair<String?, Long?>>> = if (d.alvos) listOf(
                 Triple("Reação média", resumo.avgReaction?.let { seg(it) + "s" } ?: "--", null to null),
                 Triple("Melhor reação", resumo.bestReaction?.let { seg(it) + "s" } ?: "--", null to null),
+                Triple("Maior sequência", "${resumo.bestStreak}", null to null),
                 Triple("Perdidos", "${resumo.misses}", null to null),
+                Triple("Mão esquerda", resumo.leftAvgReaction?.let { seg(it) + "s" } ?: "--", "${resumo.leftHits} alvos" to 0xFF3B82F6),
+                Triple("Mão direita", resumo.rightAvgReaction?.let { seg(it) + "s" } ?: "--", "${resumo.rightHits} alvos" to 0xFFF4541B),
                 Triple("Ritmo", if (resumo.durationMs > 1000) "${(resumo.totalReps * 60000.0 / resumo.durationMs).toInt()}/min" else "--", null to null),
-            ) else listOf(
+            ) + (if (resumo.wrongHand > 0) listOf(Triple("Mão errada", "${resumo.wrongHand}", null to null)) else emptyList()) else listOf(
                 Triple("Tempo de soltura", resumo.avgReleaseTime?.let { seg(it) + "s" } ?: "--", avaliaSoltura(resumo.avgReleaseTime).let { it.rotulo to it.cor }),
                 Triple("Ângulo das pernas", resumo.avgLegAngle?.let { "$it°" } ?: "--", avaliaPernas(resumo.avgLegAngle).let { it.rotulo to it.cor }),
                 Triple("Ângulo de soltura", resumo.avgReleaseAngle?.let { "$it°" } ?: "--", avaliaArco(resumo.avgReleaseAngle).let { it.rotulo to it.cor }),
@@ -472,7 +561,7 @@ private fun ResumoTreino(
                         ) {
                             Text(rot, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             Text(valor, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                            if (av.first != null && (valor != "--" || av.second == null)) {
+                            if (av.first != null && (valor != "--" || av.second == null || d.alvos)) {
                                 Text(av.first!!, color = av.second?.let { Color(it) } ?: Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -481,7 +570,8 @@ private fun ResumoTreino(
                 }
             }
 
-            val barras = if (d.alvos) bruto.acertos.map { it.reacao to Color(0xFF3B82F6) }
+            // Handles: barras na cor da mão que tocou (azul esquerda, laranja direita)
+            val barras = if (d.alvos) bruto.acertos.map { it.reacao to corDaMao(it.mao ?: "left") }
             else bruto.arremessos.map { (it.releaseTime ?: 0) to Color(avaliaCotovelo(it.elbowAngle).cor) }
             if (barras.isNotEmpty()) {
                 Text(
@@ -495,6 +585,17 @@ private fun ResumoTreino(
                     }
                 }
                 if (!d.alvos) Text("● Cotovelo ideal   ● Fechado   ● Aberto", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).background(corDaMao("left"), RoundedCornerShape(50)))
+                    Text(" Mão esquerda   ", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
+                    Box(Modifier.size(10.dp).background(corDaMao("right"), RoundedCornerShape(50)))
+                    Text(" Mão direita", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            if (video != null || gerandoVideo) {
+                Text("Vídeo do treino", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                CartaoVideo(video, gerando = gerandoVideo, legenda = d.titulo, escuro = true)
             }
 
             Column(Modifier.fillMaxWidth().background(cor.copy(alpha = 0.15f), RoundedCornerShape(14.dp)).padding(14.dp)) {
@@ -512,7 +613,7 @@ private fun ResumoTreino(
             Button(
                 onClick = onSalvar, enabled = !salvando && resumo.totalReps > 0, modifier = Modifier.weight(1f).height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = cor),
-            ) { Text(if (salvando) "Salvando…" else "Salvar treino", fontWeight = FontWeight.Bold) }
+            ) { Text(if (salvando) "Salvando…" else if (video != null) "Salvar treino e vídeo" else "Salvar treino", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -632,7 +733,9 @@ private fun CartaoDesafio(des: Desafio, recordes: Map<String, Recorde>, aberto: 
     val d = drill(des.fundamento)
     val livre = liberado(des, recordes)
     val r = recordes[des.id]
-    var mao by rememberSaveable(des.id) { mutableStateOf("right") }
+    val ctx = LocalContext.current
+    var mao by rememberSaveable(des.id) { mutableStateOf(PrefsTreino.mao(ctx)) }
+    var gravar by rememberSaveable { mutableStateOf(PrefsTreino.gravar(ctx)) }
     var frontal by rememberSaveable(des.id) { mutableStateOf(d.camera == "user") }
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
@@ -672,9 +775,16 @@ private fun CartaoDesafio(des: Desafio, recordes: Map<String, Recorde>, aberto: 
                 }
                 ConfigSessao(
                     d = d, frontal = frontal, onFrontal = { frontal = it },
-                    mao = mao, onMao = { mao = it }, mostrarMao = !d.alvos || des.regras.maoFraca,
+                    mao = mao, onMao = { mao = it; PrefsTreino.salvarMao(ctx, it) }, mostrarMao = !d.alvos || des.regras.maoFraca,
                     rotuloMao = if (d.alvos) "Sua mão dominante" else "Mão de arremesso",
                     reps = null, onReps = {}, mostrarReps = false, zona = null, onZona = null,
+                    gravar = gravar, onGravar = { gravar = it; PrefsTreino.salvarGravar(ctx, it) },
+                    modoHandles = if (d.alvos) des.regras.modoHandles ?: "livre" else null,
+                    avisoHandles = when {
+                        des.regras.maoFraca -> "Neste desafio só vale a sua mão mais fraca: os alvos mostram a letra dela."
+                        des.regras.acabaAoPerder -> "Se um alvo escapar, o desafio acaba."
+                        else -> null
+                    },
                 )
                 Button(
                     onClick = { onComecar(mao, frontal) },

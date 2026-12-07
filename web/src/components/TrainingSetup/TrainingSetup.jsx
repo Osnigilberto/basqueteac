@@ -1,7 +1,9 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import { Play, Smartphone, Loader2 } from 'lucide-react'
-import { SHOT_ZONES } from '@/lib/biomechanics'
+import { SHOT_ZONES, HANDLES_MODE_LIST, handlesMode as findHandlesMode } from '@/lib/biomechanics'
+import { podeGravar } from '@/lib/videosTreino'
 import styles from './TrainingSetup.module.css'
 
 const SETUP_TIPS = {
@@ -32,6 +34,8 @@ function Segmented({ options, value, onChange }) {
  * `showReps` e `showHand` controlam os seletores opcionais; o seletor de zona
  * aparece quando `onZoneChange` é passado (drill sem zona fixa).
  */
+const semAssinatura = () => () => {}
+
 export default function TrainingSetup({
   drill,
   cameraFacing,
@@ -46,11 +50,56 @@ export default function TrainingSetup({
   zone,
   onZoneChange,
   aiReady,
+  aiError = false,
+  gravar,
+  onGravarChange,
+  handlesMode = null,
+  onHandlesModeChange,
+  onlyHandNote = null,
   startLabel = 'Começar',
   onStart,
 }) {
+  // No servidor não dá para saber se o navegador grava vídeo: decide só no aparelho
+  const gravaVideo = useSyncExternalStore(semAssinatura, podeGravar, () => false)
+  const modo = handlesMode ? findHandlesMode(handlesMode) : null
   return (
     <>
+      {modo && onHandlesModeChange && (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Modo</span>
+          <div className={styles.modeGrid}>
+            {HANDLES_MODE_LIST.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={`${styles.modeCard} ${m.id === modo.id ? styles.modeCardActive : ''}`}
+                onClick={() => onHandlesModeChange(m.id)}
+                aria-pressed={m.id === modo.id}
+              >
+                <span className={styles.modeIcon}>{m.icon}</span>
+                <strong>{m.title}</strong>
+                <small>{m.focus}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {modo && (
+        <div className={styles.howBox}>
+          <strong>
+            Como funciona · {modo.icon} {modo.title}
+          </strong>
+          <span>{modo.how}</span>
+          {onlyHandNote && <em>{onlyHandNote}</em>}
+          <span className={styles.howLegend}>
+            <i style={{ background: '#FFC53D' }} /> qualquer mão
+            <i style={{ background: '#3B82F6' }} /> E esquerda
+            <i style={{ background: '#F4541B' }} /> D direita
+          </span>
+        </div>
+      )}
+
       <div className={styles.setupTip}>
         <Smartphone size={18} />
         <span>{SETUP_TIPS[cameraFacing]}</span>
@@ -104,11 +153,30 @@ export default function TrainingSetup({
         />
       </div>
 
+      {onGravarChange && gravaVideo && (
+        <div className={styles.field}>
+          <span className={styles.fieldLabel}>Gravar vídeo do treino</span>
+          <Segmented
+            value={gravar}
+            onChange={onGravarChange}
+            options={[
+              { value: true, label: 'Sim' },
+              { value: false, label: 'Não' },
+            ]}
+          />
+        </div>
+      )}
+
       <div className={styles.coachTip}>
         <strong>Coach Carter</strong>
         {drill.targetTip}
       </div>
 
+      {aiError && !aiReady && (
+        <p className={styles.fieldLabel}>
+          Não foi possível carregar a IA do treino. Confira a internet e recarregue a página.
+        </p>
+      )}
       <button type="button" className={styles.startBtn} onClick={onStart} disabled={!aiReady}>
         {aiReady ? (
           <>
@@ -116,7 +184,7 @@ export default function TrainingSetup({
           </>
         ) : (
           <>
-            <Loader2 size={20} className={styles.spin} /> Carregando IA…
+            {aiError ? 'IA indisponível' : <><Loader2 size={20} className={styles.spin} /> Carregando IA…</>}
           </>
         )}
       </button>

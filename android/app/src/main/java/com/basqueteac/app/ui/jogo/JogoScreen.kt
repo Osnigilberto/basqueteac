@@ -106,6 +106,7 @@ import com.basqueteac.app.data.perfisDe
 import com.basqueteac.app.data.playerLog
 import com.basqueteac.app.data.sortearTimes
 import com.basqueteac.app.ui.Chip
+import com.basqueteac.app.ui.ComoChegar
 import com.basqueteac.app.ui.Confirmar
 import com.basqueteac.app.ui.Foto
 import com.basqueteac.app.ui.LocalNav
@@ -307,6 +308,7 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                     resumoRegras(j.modalidade, j.regras).take(if (j.modalidade == null) 1 else 2).forEach { (ic, t) -> Info(ic, t) }
                 }
             }
+            if (j.isScheduled && j.location.isNotBlank()) item { ComoChegar(j.location, "Como chegar ao jogo") }
 
             // MONTAR OS TIMES
             if (j.isScheduled && j.needsTeamSetup) {

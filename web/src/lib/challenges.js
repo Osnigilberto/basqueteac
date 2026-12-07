@@ -37,7 +37,8 @@ const METRICS = {
  *  reps          meta de repetições (encerra ao atingir)
  *  timeLimitMs   contagem regressiva; encerra ao zerar
  *  endOnMiss     alvos: deixou um alvo expirar, acabou
- *  hand: 'off'   alvos: só a mão não dominante conta
+ *  hand: 'off'   alvos: só a mão não dominante conta (os alvos mostram a letra dela)
+ *  handlesMode   alvos: modo do jogo (livre, cruzado, baixo, combo, acelera)
  *  endOnBadShot  arremesso: mecânica fora do ideal, acabou
  * minReps: repetições mínimas para o resultado valer estrelas
  *
@@ -56,6 +57,16 @@ export const CHALLENGES = [
     tiers: [15, 25, 35],
   },
   {
+    id: 'crossover',
+    category: 'handles',
+    icon: '🔀',
+    title: 'Troca de Mão',
+    description: 'Cada alvo pede uma mão (E ou D). Passe a bola de mão e toque com a certa. 45 segundos.',
+    rules: { timeLimitMs: 45000, handlesMode: 'cruzado' },
+    metric: 'hits',
+    tiers: [12, 20, 28],
+  },
+  {
     id: 'reaction',
     category: 'handles',
     icon: '⚡',
@@ -65,6 +76,16 @@ export const CHALLENGES = [
     minReps: 20,
     metric: 'avgReaction',
     tiers: [1200, 1000, 800],
+  },
+  {
+    id: 'low_base',
+    category: 'handles',
+    icon: '⬇️',
+    title: 'Base Baixa',
+    description: 'Alvos na altura dos joelhos: abaixe a base e mantenha o drible baixo. 45 segundos.',
+    rules: { timeLimitMs: 45000, handlesMode: 'baixo' },
+    metric: 'hits',
+    tiers: [10, 17, 24],
   },
   {
     id: 'perfect_sequence',
@@ -77,6 +98,16 @@ export const CHALLENGES = [
     tiers: [10, 20, 30],
   },
   {
+    id: 'combo_123',
+    category: 'handles',
+    icon: '🔢',
+    title: 'Combo 1-2-3',
+    description: 'Três alvos de uma vez: toque na ordem 1, 2, 3 sem parar o drible. Quantos em 60 segundos?',
+    rules: { timeLimitMs: 60000, handlesMode: 'combo' },
+    metric: 'hits',
+    tiers: [12, 21, 30],
+  },
+  {
     id: 'weak_hand',
     category: 'handles',
     icon: '🤚',
@@ -85,6 +116,16 @@ export const CHALLENGES = [
     rules: { timeLimitMs: 45000, hand: 'off' },
     metric: 'hits',
     tiers: [10, 18, 25],
+  },
+  {
+    id: 'accelerate',
+    category: 'handles',
+    icon: '⚡',
+    title: 'Acelera',
+    description: 'Cada acerto deixa o próximo alvo mais rápido. Deixou um escapar, acabou.',
+    rules: { handlesMode: 'acelera', endOnMiss: true },
+    metric: 'hits',
+    tiers: [10, 18, 26],
   },
   {
     id: 'blitz_30',
@@ -332,11 +373,14 @@ export function scoreChallenge(challenge, summary) {
   }
 }
 
-/** Trilha: o primeiro de cada fundamento é livre; os demais pedem bronze no anterior */
+/**
+ * Trilha: o primeiro de cada fundamento é livre; os demais pedem bronze no anterior.
+ * Desafio que já tem estrela continua aberto mesmo se um novo entrar antes dele na trilha.
+ */
 export function isUnlocked(challenge, bestById = {}) {
   const list = challengesOf(challenge.category)
   const i = list.findIndex((c) => c.id === challenge.id)
-  return i <= 0 || (bestById[list[i - 1].id]?.stars || 0) >= 1
+  return i <= 0 || (bestById[list[i - 1].id]?.stars || 0) >= 1 || (bestById[challenge.id]?.stars || 0) >= 1
 }
 
 /** Próximo desafio a fazer num fundamento: o primeiro liberado sem as 3 estrelas */

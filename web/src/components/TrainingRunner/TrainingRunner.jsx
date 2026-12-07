@@ -6,6 +6,7 @@ import TrainingSummary from '@/components/TrainingSummary/TrainingSummary'
 import { summarizeSession } from '@/lib/biomechanics'
 import { scoreChallenge, isBetter, newlyUnlocked } from '@/lib/challenges'
 import { saveTrainingSession, saveChallengeResult } from '@/lib/trainingStore'
+import { guardarVideo } from '@/lib/videosTreino'
 
 /**
  * Fluxo completo de um treino (ou desafio): sessão ao vivo -> resultados -> salvar.
@@ -20,6 +21,8 @@ export default function TrainingRunner({
   targetReps,
   cameraFacing,
   zone = null,
+  gravar = false,
+  handlesMode = 'livre',
   onSaved,
   onClose,
 }) {
@@ -27,6 +30,8 @@ export default function TrainingRunner({
   const [runKey, setRunKey] = useState(0)
   const [result, setResult] = useState(null)
   const [saving, setSaving] = useState(false)
+  // Vídeo do treino: null = sem vídeo, 'gerando' enquanto o navegador monta o arquivo
+  const [video, setVideo] = useState(null)
 
   // Resumo + pontuação do desafio; recalculado quando o atleta marca as cestas
   function buildResult(raw) {
@@ -48,9 +53,15 @@ export default function TrainingRunner({
     return { raw, summary, challengeResult }
   }
 
-  function handleFinish(raw) {
+  function handleFinish({ video: videoPromise, ...raw }) {
     setResult(buildResult(raw))
     setStage('summary')
+    if (videoPromise) {
+      setVideo('gerando')
+      videoPromise.then((blob) => setVideo(blob ? { blob, criadoEm: Date.now() } : null))
+    } else {
+      setVideo(null)
+    }
   }
 
   // Toque na tela de resultado: não marcado -> cesta -> errou -> cesta...
@@ -89,11 +100,26 @@ export default function TrainingRunner({
       })
     }
 
+    // O vídeo fica guardado no aparelho junto com o treino (lista "Meus vídeos")
+    if (video?.blob) {
+      try {
+        updates.video = await guardarVideo(video.blob, {
+          uid: user.uid,
+          titulo: cr ? cr.challenge.title : drill.title,
+          reps: result.summary.totalReps,
+          duracaoMs: result.summary.durationMs,
+        })
+      } catch (err) {
+        console.warn('[guardarVideo]', err)
+      }
+    }
+
     onSaved?.(updates)
     setSaving(false)
 
     if (retry) {
       setResult(null)
+      setVideo(null)
       setRunKey((k) => k + 1)
       setStage('session')
     } else {
@@ -111,6 +137,8 @@ export default function TrainingRunner({
         cameraFacing={cameraFacing}
         challenge={challenge}
         zone={zone}
+        gravar={gravar}
+        handlesMode={handlesMode}
         onFinish={handleFinish}
         onCancel={onClose}
       />
@@ -126,6 +154,7 @@ export default function TrainingRunner({
       saving={saving}
       challengeResult={result.challengeResult}
       zone={zone}
+      video={video}
       onToggleShot={toggleShot}
       onSave={() => save()}
       onRetry={() => save({ retry: true })}

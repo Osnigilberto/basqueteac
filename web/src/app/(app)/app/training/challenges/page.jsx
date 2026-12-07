@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import TrainingRunner from '@/components/TrainingRunner/TrainingRunner'
 import TrainingSetup from '@/components/TrainingSetup/TrainingSetup'
+import { usePrefsTreino } from '@/hooks/usePrefsTreino'
 import { DRILL_TYPES, unlockAudio } from '@/lib/biomechanics'
 import {
   CHALLENGE_CATEGORIES,
@@ -57,7 +58,10 @@ export default function ChallengesPage() {
   const [category, setCategory] = useState(initialCategory)
   const [best, setBest] = useState({})
   const [selected, setSelected] = useState(linkedChallenge)
-  const [dominantHand, setDominantHand] = useState('right')
+  const [prefs, mudarPrefs] = usePrefsTreino()
+  const dominantHand = prefs.hand
+  const setDominantHand = (hand) => mudarPrefs({ hand })
+  const [aiError, setAiError] = useState(false)
   const [cameraFacing, setCameraFacing] = useState(() => DRILL_TYPES[initialCategory()].camera)
   const [aiReady, setAiReady] = useState(false)
   const [running, setRunning] = useState(false)
@@ -101,6 +105,7 @@ export default function ChallengesPage() {
         src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"
         strategy="afterInteractive"
         onReady={() => setAiReady(true)}
+        onError={() => setAiError(true)}
       />
 
       <header className={styles.header}>
@@ -253,7 +258,18 @@ export default function ChallengesPage() {
               showHand={drill.mode === 'shooting' || selected.rules.hand === 'off'}
               handLabel={drill.mode === 'shooting' ? 'Mão de arremesso' : 'Mão dominante (a outra acerta os alvos)'}
               showReps={false}
+              handlesMode={drill.mode === 'targets' ? selected.rules.handlesMode || 'livre' : null}
+              onlyHandNote={
+                selected.rules.hand === 'off'
+                  ? 'Neste desafio só vale a sua mão mais fraca: os alvos mostram a letra dela.'
+                  : selected.rules.endOnMiss
+                  ? 'Se um alvo escapar, o desafio acaba.'
+                  : null
+              }
               aiReady={aiReady}
+              aiError={aiError}
+              gravar={prefs.gravar}
+              onGravarChange={(gravar) => mudarPrefs({ gravar })}
               startLabel="Aceitar desafio"
               onStart={start}
             />
@@ -271,6 +287,7 @@ export default function ChallengesPage() {
           targetReps={selected.rules.reps ?? 'free'}
           cameraFacing={cameraFacing}
           zone={drill.zone || null}
+          gravar={prefs.gravar}
           onSaved={(u) => u.best && setBest(u.best)}
           onClose={() => {
             setRunning(false)

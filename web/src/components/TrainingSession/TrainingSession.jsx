@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X, Check, Timer } from 'lucide-react'
 import {
   LANDMARK_INDEXES,
-  HAND_LANDMARKS,
   offHand,
+  handlesMode as findHandlesMode,
   isCleanShot,
   summarizeSession,
   createShotTracker,
@@ -21,8 +21,9 @@ import {
   formatShotLine,
   shotPct,
 } from '@/lib/biomechanics'
-import { drawSkeleton, drawAngle, drawTarget, drawBurst } from '@/lib/poseOverlay'
+import { drawSkeleton, drawAngle, drawTarget, drawBurst, drawWarning } from '@/lib/poseOverlay'
 import { metricOf, starsFor, formatTier, formatValue, TIER_NAMES, TIER_COLORS } from '@/lib/challenges'
+import { iniciarGravacao } from '@/lib/videosTreino'
 import styles from './TrainingSession.module.css'
 
 const READY_HOLD_MS = 800
@@ -35,6 +36,7 @@ function formatClock(ms) {
 
 function requiredLandmarks(drill, hand) {
   if (drill.mode === 'targets') return [11, 12, 23, 24]
+  // (no Base baixa os joelhos ajudam, mas não são obrigatórios: sem eles o alvo usa a altura do quadril)
   const i = LANDMARK_INDEXES[hand]
   return [i.shoulder, i.elbow, i.wrist, i.hip, i.knee, i.ankle]
 }
@@ -53,12 +55,17 @@ export default function TrainingSession({
   cameraFacing,
   challenge = null,
   zone = null,
+  gravar = false,
+  handlesMode = 'livre',
   onFinish,
   onCancel,
 }) {
   const mirrored = cameraFacing === 'user'
   const isTargets = drill.mode === 'targets'
   const rules = challenge?.rules || {}
+  // Modo do Handles: o desafio manda; no treino livre, o escolhido na configuração
+  const mode = findHandlesMode(rules.handlesMode || handlesMode)
+  const onlyHand = rules.hand === 'off' ? offHand(dominantHand) : null
 
   const [stage, setStage] = useState('loading')
   const [error, setError] = useState(null)
@@ -70,6 +77,8 @@ export default function TrainingSession({
   const [shots, setShots] = useState([])
   const [hits, setHits] = useState([])
   const [misses, setMisses] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [wrongHand, setWrongHand] = useState(0)
 
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -77,6 +86,9 @@ export default function TrainingSession({
   const shotsRef = useRef([])
   const hitsRef = useRef([])
   const missesRef = useRef(0)
+  const wrongRef = useRef(0)
+  const streakRef = useRef(0)
+  const warningsRef = useRef([])
   const burstsRef = useRef([])
   const startAtRef = useRef(0)
   const readySinceRef = useRef(null)
@@ -88,6 +100,9 @@ export default function TrainingSession({
   const gameRef = useRef(null)
   const onFinishRef = useRef(onFinish)
   const lastBeepSecRef = useRef(null)
+  const streamRef = useRef(null)
+  const gravacaoRef = useRef(null)
+  const [gravando, setGravando] = useState(false)
 
   function goTo(next) {
     stageRef.current = next
@@ -109,10 +124,12 @@ export default function TrainingSession({
     })
     later(() => {
       trackerRef.current = createShotTracker({ hand: dominantHand })
-      gameRef.current = createTargetGame({
-        hands: rules.hand === 'off' ? HAND_LANDMARKS[offHand(dominantHand)] : HAND_LANDMARKS.both,
-      })
+      gameRef.current = createTargetGame({ mode: mode.id, onlyHand })
       startAtRef.current = performance.now()
+      if (gravar) {
+        gravacaoRef.current = iniciarGravacao(streamRef.current)
+        setGravando(!!gravacaoRef.current)
+      }
       goTo('active')
     }, 3 * 800 + 500)
   }
@@ -121,11 +138,17 @@ export default function TrainingSession({
     if (finishedRef.current) return
     finishedRef.current = true
     const durationMs = startAtRef.current ? Math.round(performance.now() - startAtRef.current) : 0
+    // O vídeo termina de ser montado depois (o resumo mostra quando ficar pronto)
+    const video = gravacaoRef.current ? gravacaoRef.current.parar() : null
+    gravacaoRef.current = null
     onFinishRef.current({
       shots: shotsRef.current,
       hits: hitsRef.current,
       misses: missesRef.current,
+      wrongHand: wrongRef.current,
+      handlesMode: mode.id,
       durationMs,
+      video,
     })
   }
 
@@ -190,7 +213,10 @@ export default function TrainingSession({
     if (isTargets) {
       drawSkeleton(ctx, lm, w, h, { highlight: [[11, 13], [13, 15], [12, 14], [14, 16]], color: '#3B82F6' })
       const r = gameRef.current.update(lm, t, aspect)
-      if (r.target) drawTarget(ctx, r.target, t, w, h)
+      // Do último para o primeiro: o próximo a tocar fica por cima
+      for (let k = r.targets.length - 1; k >= 0; k--) {
+        drawTarget(ctx, r.targets[k], t, w, h, { mirrored, next: k === 0 })
+      }
       if (r.hit) {
         hitsRef.current = [...hitsRef.current, r.hit]
         burstsRef.current.push(r.hit)
@@ -198,13 +224,23 @@ export default function TrainingSession({
         playSuccessBeep()
         if (reachedReps(hitsRef.current.length)) later(finish, 500)
       }
+      if (r.wrong) {
+        wrongRef.current += 1
+        setWrongHand(wrongRef.current)
+        warningsRef.current.push({ ...r.wrong, text: 'Mão errada' })
+      }
       if (r.miss) {
         missesRef.current += 1
         setMisses(missesRef.current)
         playWarningBeep()
         if (rules.endOnMiss) later(finish, 400)
       }
+      if (r.streak !== streakRef.current) {
+        streakRef.current = r.streak
+        setStreak(r.streak)
+      }
       burstsRef.current = burstsRef.current.filter((b) => drawBurst(ctx, b, t, w, h, mirrored))
+      warningsRef.current = warningsRef.current.filter((x) => drawWarning(ctx, x, t, w, h, mirrored))
       return
     }
 
@@ -262,6 +298,10 @@ export default function TrainingSession({
     let raf = 0
 
     async function start() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError('Este navegador não libera a câmera. Abra o site no Chrome (Android) ou no Safari (iPhone).')
+        return
+      }
       if (!window.Pose) {
         setError('O modelo de IA ainda está carregando. Tente novamente em instantes.')
         return
@@ -274,7 +314,7 @@ export default function TrainingSession({
       } catch (err) {
         if (cancelled) return
         console.error('[TrainingSession] câmera', err)
-        setError('Permissão de câmera negada ou dispositivo não suportado.')
+        setError(mensagemDaCamera(err))
         return
       }
       if (cancelled) {
@@ -282,6 +322,7 @@ export default function TrainingSession({
         return
       }
 
+      streamRef.current = stream
       const video = videoRef.current
       video.srcObject = stream
       await video.play().catch(() => {})
@@ -322,6 +363,7 @@ export default function TrainingSession({
     return () => {
       cancelled = true
       cancelAnimationFrame(raf)
+      gravacaoRef.current?.parar()
       timeoutsRef.current.forEach(clearTimeout)
       timeoutsRef.current = []
       if (stream) stream.getTracks().forEach((t) => t.stop())
@@ -329,6 +371,24 @@ export default function TrainingSession({
     }
     // A sessão é montada com configurações fixas; só roda uma vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Tela sempre acesa durante o treino (o celular fica apoiado, longe da mão)
+  useEffect(() => {
+    let lock = null
+    let solto = false
+    const pedir = async () => {
+      try {
+        if (!solto && document.visibilityState === 'visible' && navigator.wakeLock) lock = await navigator.wakeLock.request('screen')
+      } catch {}
+    }
+    pedir()
+    document.addEventListener('visibilitychange', pedir)
+    return () => {
+      solto = true
+      document.removeEventListener('visibilitychange', pedir)
+      lock?.release().catch(() => {})
+    }
   }, [])
 
   // Cronômetro (regressivo quando o desafio tem tempo limite)
@@ -363,7 +423,9 @@ export default function TrainingSession({
   // Progresso ao vivo do desafio: estrelas já garantidas e próxima meta
   let goal = null
   if (challenge && stage === 'active') {
-    const liveValue = metricOf(challenge).get(summarizeSession(drill, { shots, hits, misses, durationMs: elapsed }))
+    const liveValue = metricOf(challenge).get(
+      summarizeSession(drill, { shots, hits, misses, wrongHand, durationMs: elapsed, handlesMode: mode.id })
+    )
     const hasValue = liveValue != null && (isTargets ? hits.length : shots.length) > 0
     const stars = hasValue ? starsFor(challenge, liveValue) : 0
     goal = {
@@ -404,6 +466,7 @@ export default function TrainingSession({
         <div className={styles.topTitle}>
           <span className={styles.liveDot} />
           {drill.shortTitle}
+          {gravando && stage === 'active' && <span className={styles.recTag}>REC</span>}
         </div>
         <div className={`${styles.clock} ${timeLeft != null && timeLeft <= 5000 && stage === 'active' ? styles.clockUrgent : ''}`}>
           <Timer size={14} />
@@ -426,6 +489,16 @@ export default function TrainingSession({
             </div>
           )}
           {isTargets && misses > 0 && <div className={styles.scoreSub}>{misses} perdidos</div>}
+          {isTargets && streak >= 3 && <div className={styles.streak}>🔥 {streak} seguidos</div>}
+        </div>
+      )}
+
+      {stage === 'active' && isTargets && (
+        <div className={styles.modePill}>
+          {mode.icon} {mode.title}
+          {onlyHand && <small>só a mão {onlyHand === 'left' ? 'esquerda (E)' : 'direita (D)'}</small>}
+          {!onlyHand && mode.id === 'cruzado' && <small>E azul · D laranja</small>}
+          {mode.id === 'combo' && <small>toque 1, 2, 3</small>}
         </div>
       )}
 
@@ -464,9 +537,20 @@ export default function TrainingSession({
             {stage === 'loading'
               ? 'Carregando câmera e modelo de pose.'
               : isTargets
-              ? 'Fique de frente para a câmera, com tronco e quadril visíveis.'
+              ? mode.id === 'baixo'
+                ? 'Fique de frente para a câmera, com o corpo aparecendo até os joelhos.'
+                : 'Fique de frente para a câmera, com tronco e quadril visíveis.'
               : 'Afaste-se até o corpo inteiro aparecer, da cabeça aos pés.'}
           </p>
+          {isTargets && stage === 'positioning' && (
+            <div className={styles.howBox}>
+              <strong>
+                {mode.icon} {mode.title}
+              </strong>
+              {mode.how}
+              {onlyHand && <em>Neste desafio só vale a mão {onlyHand === 'left' ? 'esquerda (E)' : 'direita (D)'}.</em>}
+            </div>
+          )}
           {stage === 'positioning' && canSkip && !bodyOk && (
             <button type="button" className={styles.ghostBtn} onClick={startCountdown}>
               Começar mesmo assim
@@ -480,6 +564,7 @@ export default function TrainingSession({
           <div key={count} className={styles.countdown}>
             {count > 0 ? count : 'VAI!'}
           </div>
+          {isTargets && <p className={styles.overlayText}>{mode.how}</p>}
         </div>
       )}
 
@@ -514,6 +599,7 @@ export default function TrainingSession({
             <div className={styles.metrics}>
               <Metric label="Última" value={lastHit ? (lastHit.reaction / 1000).toFixed(2) : '--'} unit="s" color="#3B82F6" />
               <Metric label="Reação média" value={avgReaction ? (avgReaction / 1000).toFixed(2) : '--'} unit="s" color="#3B82F6" />
+              <Metric label="Sequência" value={streak} unit="" color="#FFC53D" />
               <Metric
                 label="Ritmo"
                 value={elapsed > 1000 ? Math.round((hits.length / elapsed) * 60000) : '--'}
@@ -583,4 +669,21 @@ function Metric({ label, value, unit, color }) {
       </span>
     </div>
   )
+}
+
+/** Mensagem clara para cada motivo de a câmera não abrir. */
+function mensagemDaCamera(err) {
+  switch (err?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'A câmera foi bloqueada. Toque no cadeado ao lado do endereço do site, permita a câmera e tente de novo.'
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'Não encontramos uma câmera neste aparelho. Tente trocar entre câmera frontal e traseira.'
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'A câmera está sendo usada por outro app. Feche os outros apps (ou a outra aba) e tente de novo.'
+    default:
+      return 'Não foi possível abrir a câmera. Tente de novo ou use outro navegador.'
+  }
 }

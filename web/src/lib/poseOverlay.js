@@ -104,45 +104,81 @@ export function drawTag(ctx, text, x, y, color, mirrored) {
   ctx.restore()
 }
 
-/** Alvo AR pulsante com anel de tempo restante */
-export function drawTarget(ctx, target, t, w, h, timeoutMs = 4000) {
+const TARGET_COLORS = { left: '#3B82F6', right: '#F4541B', any: '#FFC53D' }
+
+/**
+ * Alvo AR: cor e letra da mão pedida (E azul, D laranja; amarelo = qualquer),
+ * número no combo e anel do tempo que falta. `next` = é o próximo a tocar
+ * (no combo os outros ficam apagados).
+ */
+export function drawTarget(ctx, target, t, w, h, { mirrored = false, next = true } = {}) {
   const x = target.x * w
   const y = target.y * h
   const r = target.r * h
   const age = t - target.bornAt
-  const pulse = 1 + Math.sin(age / 120) * 0.06
+  const pulse = next ? 1 + Math.sin(age / 120) * 0.06 : 0.92
   const pop = Math.min(1, age / 160)
   const R = r * pulse * pop
+  const color = TARGET_COLORS[target.hand || 'any']
+  const ttl = target.ttl || 4000
+  const left = Math.max(0, 1 - age / ttl)
 
   ctx.save()
-  ctx.shadowColor = '#F4541B'
-  ctx.shadowBlur = 24
+  ctx.globalAlpha = next ? 1 : 0.55
+  ctx.shadowColor = color
+  ctx.shadowBlur = next ? 24 : 0
 
-  ctx.fillStyle = 'rgba(244,84,27,0.28)'
+  ctx.fillStyle = color + '55'
   ctx.beginPath()
   ctx.arc(x, y, R, 0, Math.PI * 2)
   ctx.fill()
 
-  ctx.strokeStyle = '#F4541B'
+  ctx.strokeStyle = color
   ctx.lineWidth = 5
   ctx.beginPath()
   ctx.arc(x, y, R, 0, Math.PI * 2)
   ctx.stroke()
-
   ctx.shadowBlur = 0
-  ctx.fillStyle = '#fff'
-  ctx.beginPath()
-  ctx.arc(x, y, R * 0.28, 0, Math.PI * 2)
-  ctx.fill()
 
-  // Anel de tempo restante
-  const left = Math.max(0, 1 - age / timeoutMs)
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'
-  ctx.lineWidth = 3
-  ctx.beginPath()
-  ctx.arc(x, y, R + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left)
-  ctx.stroke()
+  // Letra da mão ou número do combo; sem nada, o miolo branco de sempre
+  const label = target.order ? String(target.order) : target.hand ? (target.hand === 'left' ? 'E' : 'D') : ''
+  if (label) {
+    ctx.save()
+    ctx.translate(x, y)
+    if (mirrored) ctx.scale(-1, 1)
+    ctx.fillStyle = '#fff'
+    ctx.font = `900 ${Math.round(R * 1.05)}px "Barlow Condensed", system-ui, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, 0, R * 0.06)
+    ctx.restore()
+  } else {
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    ctx.arc(x, y, R * 0.28, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Anel do tempo restante: fica vermelho no último terço
+  if (next) {
+    ctx.strokeStyle = left < 0.33 ? '#FF3B30' : 'rgba(255,255,255,0.9)'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.arc(x, y, R + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left)
+    ctx.stroke()
+  }
   ctx.restore()
+}
+
+/** Aviso curto sobre um alvo (ex.: "Mão errada") */
+export function drawWarning(ctx, warning, t, w, h, mirrored) {
+  const age = t - warning.at
+  if (age > 700) return false
+  ctx.save()
+  ctx.globalAlpha = 1 - age / 700
+  drawTag(ctx, warning.text, warning.x * w, warning.y * h - warning.r * h - 26, '#FF3B30', mirrored)
+  ctx.restore()
+  return true
 }
 
 /** Explosão curta quando um alvo é acertado */

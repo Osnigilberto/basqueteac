@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versao": "1.0.0",
-  "tamanhoMb": 52,
+  "versionCode": 3,
+  "versao": "1.1.0",
+  "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Exercícios animados na quadra no Planejar treino e aviso de versão nova."
+  "novidades": "Handles novo com 5 modos e 4 desafios, histórico de treinos com detalhe, vídeo do treino gravado e \"Como chegar\" nos jogos e torneios."
 }

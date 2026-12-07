@@ -5,11 +5,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 import { Flame, History, Trophy, ChevronRight } from 'lucide-react'
+import TreinoDetalhe from '@/components/TreinoDetalhe/TreinoDetalhe'
 import { useAuth } from '@/hooks/useAuth'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import TrainingRunner from '@/components/TrainingRunner/TrainingRunner'
 import TrainingSetup from '@/components/TrainingSetup/TrainingSetup'
-import { DRILL_TYPES, SHOT_ZONES, unlockAudio, formatShotLine, shotPct } from '@/lib/biomechanics'
+import MeusVideos from '@/components/VideoTreino/MeusVideos'
+import { usePrefsTreino } from '@/hooks/usePrefsTreino'
+import { DRILL_TYPES, SHOT_ZONES, unlockAudio, formatShotLine, shotPct, handlesMode } from '@/lib/biomechanics'
 import { CHALLENGE_CATEGORIES, TOTAL_STARS, computeProgress } from '@/lib/challenges'
 import {
   cachedTrainingSessions,
@@ -41,7 +44,11 @@ export default function TrainingPage() {
 
   // Configurações do treino
   const [selectedDrill, setSelectedDrill] = useState('free_shooting')
-  const [dominantHand, setDominantHand] = useState('right')
+  const [prefs, mudarPrefs] = usePrefsTreino()
+  const dominantHand = prefs.hand
+  const setDominantHand = (hand) => mudarPrefs({ hand })
+  const [aiError, setAiError] = useState(false)
+  const [versaoVideos, setVersaoVideos] = useState(0)
   const [targetReps, setTargetReps] = useState(DRILL_TYPES.free_shooting.defaultReps)
   const [cameraFacing, setCameraFacing] = useState('environment')
   const [aiReady, setAiReady] = useState(false)
@@ -54,6 +61,8 @@ export default function TrainingPage() {
   const [stats, setStats] = useState(null)
   const [loadingHistory, setLoadingHistory] = useState(true)
   const [challengeBest, setChallengeBest] = useState({})
+  // Treino do histórico aberto no detalhe
+  const [detalhe, setDetalhe] = useState(null)
 
   const activeDrill = DRILL_TYPES[selectedDrill] || DRILL_TYPES.free_shooting
   const activeZone = activeDrill.mode === 'shooting' ? activeDrill.zone || freeZone : null
@@ -108,6 +117,7 @@ export default function TrainingPage() {
         src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"
         strategy="afterInteractive"
         onReady={() => setAiReady(true)}
+        onError={() => setAiError(true)}
       />
 
       {/* HERO */}
@@ -227,6 +237,11 @@ export default function TrainingPage() {
             zone={freeZone}
             onZoneChange={activeDrill.mode === 'shooting' && !activeDrill.zone ? setFreeZone : undefined}
             aiReady={aiReady}
+            aiError={aiError}
+            gravar={prefs.gravar}
+            onGravarChange={(gravar) => mudarPrefs({ gravar })}
+            handlesMode={activeDrill.mode === 'targets' ? prefs.modoHandles : null}
+            onHandlesModeChange={(modoHandles) => mudarPrefs({ modoHandles })}
             onStart={startSession}
           />
         </section>
@@ -246,9 +261,12 @@ export default function TrainingPage() {
               const drill = DRILL_TYPES[s.drillId]
               const detail =
                 s.mode === 'targets'
-                  ? s.avgReaction != null
-                    ? `Reação ${(s.avgReaction / 1000).toFixed(2)}s`
-                    : null
+                  ? [
+                      s.handlesMode && handlesMode(s.handlesMode).title,
+                      s.avgReaction != null && `Reação ${(s.avgReaction / 1000).toFixed(2)}s`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || null
                   : [
                       s.attempts > 0 &&
                         `${sessionZone(s) || 'Cestas'} ${formatShotLine(s.makes, s.attempts)}`,
@@ -257,9 +275,15 @@ export default function TrainingPage() {
                       .filter(Boolean)
                       .join(' · ') || `${s.idealReps || 0} perfeitos`
               return (
-                <div key={s.id} className={styles.historyItem} style={{ '--drill-color': drill?.color || '#F4541B' }}>
+                <button
+                  key={s.id}
+                  type="button"
+                  className={styles.historyItem}
+                  style={{ '--drill-color': drill?.color || '#F4541B' }}
+                  onClick={() => setDetalhe(s)}
+                >
                   <span className={styles.historyEmoji}>{DRILL_EMOJIS[s.drillId] || '🏀'}</span>
-                  <div className={styles.historyInfo}>
+                  <span className={styles.historyInfo}>
                     <span className={styles.historyTitle}>
                       {s.challengeTitle ? `🏆 ${s.challengeTitle} · ` : ''}
                       {s.totalReps} {s.mode === 'targets' ? 'alvos' : 'arremessos'} · {drill?.shortTitle || s.drillTitle || 'Treino'}
@@ -268,17 +292,23 @@ export default function TrainingPage() {
                       {formatDate(s.createdAt?.seconds)}
                       {detail ? ` · ${detail}` : ''}
                     </span>
-                  </div>
+                  </span>
                   <span
                     className={styles.historyScore}
                     style={{ color: s.consistencyScore >= 80 ? '#34C759' : '#F4541B' }}
                   >
                     {s.consistencyScore}%
                   </span>
-                </div>
+                  <ChevronRight size={18} className={styles.historyChevron} />
+                </button>
               )
             })}
           </div>
+        )}
+
+        {/* VÍDEOS GRAVADOS NESTE APARELHO */}
+        {user && (
+          <MeusVideos uid={user.uid} versao={versaoVideos} classeTitulo={styles.sectionHead} classeVazio={styles.empty} />
         )}
       </div>
 
@@ -290,7 +320,10 @@ export default function TrainingPage() {
           targetReps={targetReps}
           cameraFacing={cameraFacing}
           zone={activeZone}
-          onSaved={({ history }) => {
+          gravar={prefs.gravar}
+          handlesMode={prefs.modoHandles}
+          onSaved={({ history, video }) => {
+            if (video) setVersaoVideos((v) => v + 1)
             if (!history) return
             setPastSessions(history.recent)
             setStats(history.stats)
@@ -298,6 +331,8 @@ export default function TrainingPage() {
           onClose={() => setRunning(false)}
         />
       )}
+
+      {detalhe && user && <TreinoDetalhe sessao={detalhe} uid={user.uid} onClose={() => setDetalhe(null)} />}
 
       <BottomNav />
     </main>

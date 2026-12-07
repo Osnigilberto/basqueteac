@@ -13,6 +13,14 @@ import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.FallbackStrategy
+import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.Quality
+import androidx.camera.video.QualitySelector
+import androidx.camera.video.Recorder
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoCapture
+import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
@@ -75,6 +83,8 @@ import com.basqueteac.app.data.Desafio
 import com.basqueteac.app.data.Drill
 import com.basqueteac.app.data.Idx
 import com.basqueteac.app.data.JogoDeAlvos
+import com.basqueteac.app.data.modoHandles
+import com.basqueteac.app.data.outraMao
 import com.basqueteac.app.data.NOMES_NIVEL
 import com.basqueteac.app.data.Ponto
 import com.basqueteac.app.data.RastreadorArremesso
@@ -88,13 +98,24 @@ import com.basqueteac.app.data.resumir
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** O que a sessão devolve ao terminar. */
-data class Bruto(val arremessos: List<Arremesso>, val acertos: List<Acerto>, val perdidos: Int, val duracaoMs: Long)
+/** O que a sessão devolve ao terminar. `video` termina de ser gravado logo depois (null = sem vídeo). */
+data class Bruto(
+    val arremessos: List<Arremesso>,
+    val acertos: List<Acerto>,
+    val perdidos: Int,
+    val duracaoMs: Long,
+    val video: Deferred<File?>? = null,
+    val maoErrada: Int = 0,
+    val modoHandles: String = "livre",
+)
 
 private val OSSOS = listOf(
     11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 to 23, 12 to 24, 23 to 24,
@@ -103,6 +124,12 @@ private val OSSOS = listOf(
 private val LARANJA = Color(0xFFF4541B)
 private val AZUL = Color(0xFF3B82F6)
 private val VERDE_OK = Color(0xFF34C759)
+private val AMARELO = Color(0xFFFFC53D)
+private val VERMELHO_AVISO = Color(0xFFFF3B30)
+
+/** Cor de cada mão nos alvos (igual ao web): E azul, D laranja, qualquer amarelo. */
+internal fun corDaMao(mao: String?) = when (mao) { "left" -> AZUL; "right" -> LARANJA; else -> AMARELO }
+internal fun nomeDaMao(mao: String) = if (mao == "left") "esquerda (E)" else "direita (D)"
 
 /** Sons curtos de feedback (sem arquivos). */
 private class Bipes {
@@ -129,6 +156,8 @@ internal fun SessaoCamera(
     frontal: Boolean,
     zona: String?,
     desafio: Desafio?,
+    gravar: Boolean,
+    modoHandles: String = "livre",
     onFim: (Bruto) -> Unit,
     onCancelar: () -> Unit,
 ) {
@@ -137,6 +166,9 @@ internal fun SessaoCamera(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val regras = desafio?.regras
+    // Modo do Handles: o desafio manda; no treino livre, o escolhido na configuração
+    val modo = modoHandles(regras?.modoHandles ?: modoHandles)
+    val soMao = if (regras?.maoFraca == true) outraMao(mao) else null
 
     var permitido by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var negado by remember { mutableStateOf(false) }
@@ -164,22 +196,69 @@ internal fun SessaoCamera(
     var arremessos by remember { mutableStateOf(listOf<Arremesso>()) }
     var acertos by remember { mutableStateOf(listOf<Acerto>()) }
     var perdidos by remember { mutableIntStateOf(0) }
-    var alvo by remember { mutableStateOf<Alvo?>(null) }
+    var alvos by remember { mutableStateOf(listOf<Alvo>()) }
     var estouros by remember { mutableStateOf(listOf<Pair<Alvo, Long>>()) }
+    var avisos by remember { mutableStateOf(listOf<Pair<Alvo, Long>>()) }
+    var sequencia by remember { mutableIntStateOf(0) }
+    var maoErrada by remember { mutableIntStateOf(0) }
     var terminou by remember { mutableStateOf(false) }
+    var erroCamera by remember { mutableStateOf<String?>(null) }
 
-    val rastreador = remember { RastreadorArremesso(mao) }
-    val jogo = remember {
-        JogoDeAlvos(
-            if (regras?.maoFraca == true) (if (mao == "left") Idx.MAOS_DIR else Idx.MAOS_ESQ) else Idx.MAOS,
+    // Gravação do vídeo do treino (CameraX). Se o aparelho não aguentar câmera + IA + vídeo
+    // ao mesmo tempo, o treino segue sem vídeo.
+    val captura = remember {
+        if (!gravar) null else VideoCapture.withOutput(
+            Recorder.Builder()
+                .setQualitySelector(QualitySelector.from(Quality.HD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
+                .build(),
         )
     }
+    var videoLigado by remember { mutableStateOf(false) }
+    var gravacao by remember { mutableStateOf<Recording?>(null) }
+    val videoPronto = remember { CompletableDeferred<File?>() }
+
+    fun comecarGravacao() {
+        val cap = captura ?: return
+        if (!videoLigado || gravacao != null) return
+        val arq = VideosTreino.novoArquivo(ctx)
+        gravacao = runCatching {
+            cap.output.prepareRecording(ctx, FileOutputOptions.Builder(arq).build())
+                .start(ContextCompat.getMainExecutor(ctx)) { evt ->
+                    if (evt is VideoRecordEvent.Finalize) {
+                        val ok = arq.exists() && arq.length() > 0 &&
+                            (!evt.hasError() || evt.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE)
+                        if (!ok) arq.delete()
+                        videoPronto.complete(if (ok) arq else null)
+                    }
+                }
+        }.getOrNull()
+    }
+
+    // Saiu da tela sem terminar o treino: descarta o vídeo
+    DisposableEffect(Unit) {
+        onDispose {
+            if (!terminou) {
+                gravacao?.stop()
+                videoPronto.invokeOnCompletion { videoPronto.getCompleted()?.delete() }
+            }
+        }
+    }
+
+    val rastreador = remember { RastreadorArremesso(mao) }
+    val jogo = remember { JogoDeAlvos(modo.id, soMao) }
     var prontoDesde by remember { mutableStateOf<Long?>(null) }
 
     fun finalizar() {
         if (terminou) return
         terminou = true
-        onFim(Bruto(arremessos, acertos, perdidos, if (inicio > 0) SystemClock.elapsedRealtime() - inicio else 0))
+        val g = gravacao
+        g?.stop()
+        onFim(
+            Bruto(
+                arremessos, acertos, perdidos, if (inicio > 0) SystemClock.elapsedRealtime() - inicio else 0,
+                if (g != null) videoPronto else null, maoErrada, modo.id,
+            ),
+        )
     }
 
     fun depois(ms: Long, f: () -> Unit) { scope.launch { delay(ms); f() } }
@@ -195,6 +274,7 @@ internal fun SessaoCamera(
             }
             delay(300)
             inicio = SystemClock.elapsedRealtime()
+            comecarGravacao()
             etapa = "ativo"
         }
     }
@@ -225,7 +305,9 @@ internal fun SessaoCamera(
                 if (pts == null) return
                 if (drill.alvos) {
                     val r = jogo.update(pts, t, aspect)
-                    alvo = r.alvo
+                    alvos = r.alvos
+                    sequencia = r.sequencia
+                    r.maoErrada?.let { a -> maoErrada += 1; avisos = avisos.filter { t - it.second < 700 } + (a to t) }
                     r.acerto?.let { a ->
                         acertos = acertos + a
                         estouros = estouros + (a.alvo to t)
@@ -278,7 +360,11 @@ internal fun SessaoCamera(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (permitido) {
-            CameraComPose(frontal, ::aoQuadro)
+            CameraComPose(
+                frontal, captura, ::aoQuadro,
+                onLigou = { comVideo -> videoLigado = comVideo },
+                onErro = { erroCamera = it },
+            )
             Canvas(Modifier.fillMaxSize()) {
                 val q = quadro
                 val s = maxOf(size.width / q.largura, size.height / q.altura)
@@ -287,15 +373,16 @@ internal fun SessaoCamera(
                 fun mapa(x: Double, y: Double) = Offset(dx + (if (frontal) 1 - x else x).toFloat() * q.largura * s, dy + y.toFloat() * q.altura * s)
                 val pts = q.pontos
                 if (pts != null) desenharEsqueleto(pts, ::mapa, etapa, corpoOk, drill, mao, cotoveloAoVivo, joelhoAoVivo)
-                alvo?.let { a ->
+                val agora = SystemClock.elapsedRealtime()
+                // Do último para o primeiro: o próximo a tocar fica por cima
+                alvos.asReversed().forEachIndexed { k, a ->
+                    desenharAlvo(a, mapa(a.x, a.y), (a.r * q.altura * s).toFloat(), agora, proximo = k == alvos.size - 1)
+                }
+                avisos.filter { agora - it.second < 700 }.forEach { (a, t0) ->
                     val c = mapa(a.x, a.y)
                     val r = (a.r * q.altura * s).toFloat()
-                    val pulso = 1f + 0.08f * kotlin.math.sin((SystemClock.elapsedRealtime() - a.nasceu) / 120.0).toFloat()
-                    drawCircle(AZUL.copy(alpha = 0.25f), r * pulso, c)
-                    drawCircle(AZUL, r * pulso, c, style = Stroke(6f))
-                    drawCircle(Color.White, r * 0.25f, c)
+                    etiqueta("Mão errada", Offset(c.x, c.y - r - 40f), VERMELHO_AVISO, 1f - (agora - t0) / 700f)
                 }
-                val agora = SystemClock.elapsedRealtime()
                 estouros.filter { agora - it.second < 400 }.forEach { (a, t0) ->
                     val p = (agora - t0) / 400f
                     drawCircle(VERDE_OK.copy(alpha = 1 - p), (a.r * q.altura * s).toFloat() * (1 + p), mapa(a.x, a.y), style = Stroke(8f))
@@ -313,7 +400,14 @@ internal fun SessaoCamera(
             }
             Spacer(Modifier.width(10.dp))
             Box(Modifier.size(8.dp).background(Color.Red, RoundedCornerShape(50)))
-            Text(" ${desafio?.titulo ?: drill.curto}", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(" ${desafio?.titulo ?: drill.curto}", color = Color.White, fontWeight = FontWeight.Bold)
+            if (gravacao != null && etapa == "ativo") {
+                Text(
+                    "REC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                    modifier = Modifier.padding(start = 8.dp).background(Color(0xFFFF3B30), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+                )
+            }
+            Spacer(Modifier.weight(1f))
             val limite = regras?.tempoMs
             val mostrar = if (limite != null) maxOf(0, limite - (if (etapa == "ativo") decorrido else 0)) + 999 else if (etapa == "ativo") decorrido else 0
             Row(
@@ -338,6 +432,21 @@ internal fun SessaoCamera(
                     Text("${zona ?: ""} $c-${arremessos.size}", color = Color.White)
                 }
                 if (drill.alvos && perdidos > 0) Text("$perdidos perdidos", color = Color.White.copy(alpha = 0.85f))
+                if (drill.alvos && sequencia >= 3) Text("🔥 $sequencia seguidos", color = AMARELO, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                if (drill.alvos) {
+                    val legenda = when {
+                        soMao != null -> "só a mão ${nomeDaMao(soMao)}"
+                        modo.id == "cruzado" -> "E azul · D laranja"
+                        modo.id == "combo" -> "toque 1, 2, 3"
+                        else -> null
+                    }
+                    Text(
+                        "${modo.icone} ${modo.titulo}" + (legenda?.let { " · $it" } ?: ""),
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 6.dp).background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
                 if (!drill.alvos) {
                     Text(
                         when (fase) { "SET_POINT" -> "SET POINT"; "RELEASE" -> "SOLTURA!"; else -> "PRONTO" },
@@ -359,17 +468,34 @@ internal fun SessaoCamera(
                 OutlinedButton(onClick = { pedir.launch(Manifest.permission.CAMERA) }) { Text("Permitir câmera", color = Color.White) }
                 OutlinedButton(onClick = onCancelar) { Text("Voltar", color = Color.White) }
             }
+            erroCamera != null -> Sobreposicao("Câmera indisponível", erroCamera!!) {
+                OutlinedButton(onClick = onCancelar) { Text("Voltar", color = Color.White) }
+            }
             etapa == "carregando" -> Sobreposicao("Ligando a IA…", "Carregando câmera e modelo de pose.")
             etapa == "enquadrar" -> Sobreposicao(
                 if (corpoOk) "Perfeito, segure!" else "Entre no quadro",
-                if (drill.alvos) "Fique de frente para a câmera, com tronco e quadril visíveis."
+                if (drill.alvos && modo.id == "baixo") "Fique de frente para a câmera, com o corpo aparecendo até os joelhos."
+                else if (drill.alvos) "Fique de frente para a câmera, com tronco e quadril visíveis."
                 else "Afaste-se até o corpo inteiro aparecer, da cabeça aos pés.",
                 cor = if (corpoOk) VERDE_OK else Color.White,
             ) {
+                if (drill.alvos) {
+                    Column(
+                        Modifier.background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(14.dp)).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text("${modo.icone} ${modo.titulo}", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(modo.como, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                        if (soMao != null) Text("Neste desafio só vale a mão ${nomeDaMao(soMao)}.", color = AMARELO, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
                 if (podePular && !corpoOk) OutlinedButton(onClick = ::comecarContagem) { Text("Começar mesmo assim", color = Color.White) }
             }
             etapa == "contagem" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (contagem > 0) "$contagem" else "VAI!", color = Color.White, fontSize = 120.sp, fontWeight = FontWeight.ExtraBold)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                    Text(if (contagem > 0) "$contagem" else "VAI!", color = Color.White, fontSize = 120.sp, fontWeight = FontWeight.ExtraBold)
+                    if (drill.alvos) Text(modo.como, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
+                }
             }
         }
 
@@ -388,6 +514,7 @@ internal fun SessaoCamera(
                     Row {
                         Medida("Última", ultima?.let { seg(it) }, "s", AZUL, Modifier.weight(1f))
                         Medida("Reação média", media?.let { seg(it) }, "s", AZUL, Modifier.weight(1f))
+                        Medida("Sequência", "$sequencia", "", AMARELO, Modifier.weight(1f))
                         Medida("Ritmo", if (decorrido > 1000) "${(acertos.size * 60000.0 / decorrido).toInt()}" else null, "/min", AZUL, Modifier.weight(1f))
                     }
                 } else {
@@ -427,6 +554,57 @@ internal fun SessaoCamera(
 }
 
 private fun seg(ms: Int) = String.format(Locale.US, "%.2f", ms / 1000.0)
+
+/**
+ * Alvo AR: cor e letra da mão pedida, número no combo e anel do tempo que falta
+ * (vermelho no último terço). Os que não são o próximo do combo ficam apagados.
+ */
+private fun DrawScope.desenharAlvo(a: Alvo, c: Offset, raio: Float, agora: Long, proximo: Boolean) {
+    val idade = agora - a.nasceu
+    val pulso = if (proximo) 1f + 0.06f * kotlin.math.sin(idade / 120.0).toFloat() else 0.92f
+    val r = raio * pulso * minOf(1f, idade / 160f)
+    val cor = corDaMao(a.mao)
+    val alfa = if (proximo) 1f else 0.55f
+    drawCircle(cor.copy(alpha = 0.33f * alfa), r, c)
+    drawCircle(cor.copy(alpha = alfa), r, c, style = Stroke(6f))
+    val rotulo = a.ordem?.toString() ?: a.mao?.let { if (it == "left") "E" else "D" }
+    if (rotulo != null) {
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.WHITE; alpha = (255 * alfa).toInt(); textSize = r * 1.05f
+            isFakeBoldText = true; isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+        }
+        drawContext.canvas.nativeCanvas.drawText(rotulo, c.x, c.y - (paint.ascent() + paint.descent()) / 2, paint)
+    } else {
+        drawCircle(Color.White.copy(alpha = alfa), r * 0.28f, c)
+    }
+    if (proximo) {
+        val resta = (1f - idade.toFloat() / a.ttl).coerceIn(0f, 1f)
+        val anel = r + 12f
+        drawArc(
+            if (resta < 0.33f) VERMELHO_AVISO else Color.White.copy(alpha = 0.9f),
+            startAngle = -90f, sweepAngle = 360f * resta, useCenter = false,
+            topLeft = Offset(c.x - anel, c.y - anel), size = androidx.compose.ui.geometry.Size(anel * 2, anel * 2),
+            style = Stroke(5f),
+        )
+    }
+}
+
+/** Etiqueta curta sobre a câmera (ex.: "Mão errada"). */
+private fun DrawScope.etiqueta(texto: String, c: Offset, cor: Color, alfa: Float) {
+    val a = alfa.coerceIn(0f, 1f)
+    val paint = android.graphics.Paint().apply {
+        color = android.graphics.Color.WHITE; alpha = (255 * a).toInt(); textSize = 40f
+        isFakeBoldText = true; isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+    }
+    val largura = paint.measureText(texto) + 32f
+    val fundo = android.graphics.Paint().apply { color = cor.copy(alpha = 0.9f * a).toArgbInt(); isAntiAlias = true }
+    drawContext.canvas.nativeCanvas.apply {
+        drawRoundRect(c.x - largura / 2, c.y - 34f, c.x + largura / 2, c.y + 18f, 26f, 26f, fundo)
+        drawText(texto, c.x, c.y, paint)
+    }
+}
+
+private fun Color.toArgbInt() = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
 private fun relogio(ms: Long): String {
     val s = ms / 1000
@@ -517,7 +695,13 @@ private fun MetaAoVivo(d: Desafio, drill: Drill, arremessos: List<Arremesso>, ac
 /** Prévia da câmera + análise de pose a cada quadro. */
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
-private fun CameraComPose(frontal: Boolean, aoQuadro: (List<Ponto>?, Int, Int) -> Unit) {
+private fun CameraComPose(
+    frontal: Boolean,
+    captura: VideoCapture<Recorder>?,
+    aoQuadro: (List<Ponto>?, Int, Int) -> Unit,
+    onLigou: (comVideo: Boolean) -> Unit,
+    onErro: (String) -> Unit,
+) {
     val ctx = LocalContext.current
     val dono = LocalLifecycleOwner.current
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -560,10 +744,21 @@ private fun CameraComPose(frontal: Boolean, aoQuadro: (List<Ponto>?, Int, Int) -
                     .addOnCompleteListener { proxy.close() }
             }
             val seletor = if (frontal) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-            runCatching {
+            if (!runCatching { p.hasCamera(seletor) }.getOrDefault(false)) {
+                onErro(if (frontal) "Este celular não tem câmera frontal. Volte e escolha a traseira." else "Este celular não tem câmera traseira. Volte e escolha a frontal.")
+                return@addListener
+            }
+            // Tenta câmera + IA + vídeo; se o aparelho não aguentar, liga sem o vídeo
+            val comVideo = captura != null && runCatching {
+                p.unbindAll()
+                p.bindToLifecycle(dono, seletor, preview, analise, captura)
+            }.isSuccess
+            val ligou = comVideo || runCatching {
                 p.unbindAll()
                 p.bindToLifecycle(dono, seletor, preview, analise)
-            }
+            }.isSuccess
+            if (ligou) onLigou(comVideo)
+            else onErro("Não foi possível abrir a câmera. Feche outros apps que estejam usando a câmera e tente de novo.")
         }, ContextCompat.getMainExecutor(ctx))
         onDispose { provider?.unbindAll() }
     }

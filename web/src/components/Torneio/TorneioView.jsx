@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { Trophy, Medal, Radio } from 'lucide-react'
 import { calcularTorneio, blocosDeJogos, nomeRodadaMata, formato } from '@/lib/torneio'
 import { modalidade } from '@/lib/modalidade'
+import ComoChegar from '@/components/ComoChegar/ComoChegar'
 import styles from './TorneioView.module.css'
 
 const ABAS = [
@@ -46,6 +47,8 @@ export default function TorneioView({ t, placares, nomes = {}, onPartida, linkJo
       {aba === 'jogos' && <Jogos t={t} calc={calc} onPartida={onPartida} linkJogo={linkJogo} />}
       {aba === 'chave' && <Chave t={t} calc={calc} onPartida={onPartida} />}
       {aba === 'equipes' && <Equipes t={t} nomes={nomes} />}
+
+      {t.local && !t.encerrado && <ComoChegar local={t.local} titulo="Como chegar ao torneio" />}
     </div>
   )
 }

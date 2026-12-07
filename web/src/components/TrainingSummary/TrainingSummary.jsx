@@ -8,8 +8,11 @@ import {
   evaluateReleaseAngle,
   formatShotLine,
   shotPct,
+  handlesMode as findHandlesMode,
+  HAND_STYLE,
 } from '@/lib/biomechanics'
 import { formatValue, formatTier, TIER_NAMES, TIER_COLORS } from '@/lib/challenges'
+import VideoTreino from '@/components/VideoTreino/VideoTreino'
 import styles from './TrainingSummary.module.css'
 
 function formatDuration(ms) {
@@ -29,6 +32,7 @@ export default function TrainingSummary({
   saving,
   challengeResult = null,
   zone = null,
+  video = null,
   onToggleShot,
   onSave,
   onDiscard,
@@ -38,8 +42,15 @@ export default function TrainingSummary({
   const score = summary.consistencyScore
   const quote = score >= 80 ? drill.quotes.high : score >= 55 ? drill.quotes.mid : drill.quotes.low
 
+  const seg = (ms) => (ms != null ? (ms / 1000).toFixed(2) : '--')
+  // Barras coloridas pela mão que tocou (azul esquerda, laranja direita)
   const bars = isTargets
-    ? hits.map((h, i) => ({ key: i, value: h.reaction, color: '#3B82F6', label: (h.reaction / 1000).toFixed(1) }))
+    ? hits.map((h, i) => ({
+        key: i,
+        value: h.reaction,
+        color: HAND_STYLE[h.hand]?.color || '#3B82F6',
+        label: (h.reaction / 1000).toFixed(1),
+      }))
     : shots.map((s) => ({
         key: s.id,
         value: s.releaseTime || 0,
@@ -52,12 +63,28 @@ export default function TrainingSummary({
     ? [
         { label: 'Reação média', value: summary.avgReaction != null ? (summary.avgReaction / 1000).toFixed(2) : '--', unit: 's' },
         { label: 'Melhor reação', value: summary.bestReaction != null ? (summary.bestReaction / 1000).toFixed(2) : '--', unit: 's' },
+        { label: 'Maior sequência', value: summary.bestStreak ?? '--', unit: '' },
         { label: 'Perdidos', value: summary.misses, unit: '' },
+        {
+          label: 'Mão esquerda',
+          value: seg(summary.leftAvgReaction),
+          unit: 's',
+          hint: `${summary.leftHits || 0} alvos`,
+          ev: { color: HAND_STYLE.left.color },
+        },
+        {
+          label: 'Mão direita',
+          value: seg(summary.rightAvgReaction),
+          unit: 's',
+          hint: `${summary.rightHits || 0} alvos`,
+          ev: { color: HAND_STYLE.right.color },
+        },
         {
           label: 'Ritmo',
           value: summary.durationMs > 1000 ? Math.round((summary.totalReps / summary.durationMs) * 60000) : '--',
           unit: '/min',
         },
+        ...(summary.wrongHand ? [{ label: 'Mão errada', value: summary.wrongHand, unit: '' }] : []),
       ]
     : [
         {
@@ -89,7 +116,10 @@ export default function TrainingSummary({
           <Award size={16} /> {challengeResult ? 'Desafio concluído' : 'Treino concluído'}
         </div>
         <h2 className={styles.title}>{challengeResult ? challengeResult.challenge.title : drill.title}</h2>
-        <div className={styles.meta}>{formatDuration(summary.durationMs)} de treino</div>
+        <div className={styles.meta}>
+          {formatDuration(summary.durationMs)} de treino
+          {isTargets && ` · ${findHandlesMode(summary.handlesMode).icon} ${findHandlesMode(summary.handlesMode).title}`}
+        </div>
 
         {challengeResult && <ChallengeBanner result={challengeResult} />}
 
@@ -151,7 +181,7 @@ export default function TrainingSummary({
               </span>
               {(t.ev || t.hint) && (
                 <span className={styles.tileEval} style={{ color: t.ev?.color }}>
-                  {t.ev && t.value !== '--' ? t.ev.label : t.hint}
+                  {t.ev?.label && t.value !== '--' ? t.ev.label : t.hint}
                 </span>
               )}
             </div>
@@ -174,6 +204,12 @@ export default function TrainingSummary({
                 </div>
               ))}
             </div>
+            {isTargets && (
+              <div className={styles.legend}>
+                <span><i style={{ background: HAND_STYLE.left.color }} /> Mão esquerda</span>
+                <span><i style={{ background: HAND_STYLE.right.color }} /> Mão direita</span>
+              </div>
+            )}
             {!isTargets && (
               <div className={styles.legend}>
                 <span><i style={{ background: '#34C759' }} /> Cotovelo ideal</span>
@@ -182,6 +218,13 @@ export default function TrainingSummary({
               </div>
             )}
           </>
+        )}
+
+        {video && (
+          <section>
+            <h3 className={styles.sectionTitle}>Vídeo do treino</h3>
+            <VideoTreino video={video === 'gerando' ? null : video} gerando={video === 'gerando'} legenda={drill.title} escuro />
+          </section>
         )}
 
         <blockquote className={styles.quote}>
@@ -200,7 +243,7 @@ export default function TrainingSummary({
             </button>
           )}
           <button type="button" className={styles.saveBtn} onClick={onSave} disabled={saving || summary.totalReps === 0}>
-            {saving ? 'Salvando…' : 'Salvar treino'}
+            {saving ? 'Salvando…' : video?.blob ? 'Salvar treino e vídeo' : 'Salvar treino'}
           </button>
         </div>
       </div>

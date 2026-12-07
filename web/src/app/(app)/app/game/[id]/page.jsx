@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import RelogioJogo from '@/components/RelogioJogo/RelogioJogo'
+import ComoChegar from '@/components/ComoChegar/ComoChegar'
 import { modalidade as acharModalidade, regrasDoJogo, controlaFaltas, consequenciaFalta, resumoRegras, nomePeriodo, fasePedidos } from '@/lib/modalidade'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/hooks/useAuth'
@@ -642,6 +643,8 @@ export default function GamePage() {
             <FileText size={14} /> Súmula (PDF)
           </Link>
         </div>
+
+        {isScheduled && game.location && <ComoChegar local={game.location} titulo="Como chegar ao jogo" />}
 
         {comFaltas && !needsTeamSetup && (isLive || isFinished) && (
           <div className={styles.foulsRow}>

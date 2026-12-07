@@ -85,8 +85,8 @@ val DRILLS = listOf(
     ),
     Drill(
         "handles", "targets", null, "user", "Handles & Drible", "Handles", "Alvos AR", 0xFF3B82F6, "🔥",
-        "Alvos aparecem na tela: drible com uma mão e acerte-os com a outra o mais rápido possível.",
-        "Base baixa, cabeça erguida e olhos na tela. Toque os alvos com a mão livre sem parar o drible.",
+        "Drible sem parar e toque os alvos que aparecem na tela com a mão livre. Escolha um modo: cada um treina uma coisa.",
+        "Base baixa, cabeça erguida e olhos na tela, não na bola. Quem olha para a bola não vê a quadra.",
         listOf("Alvos", "Tempo de reação", "Ritmo"), 30, listOf(20, 30, 50),
         Triple(
             "“Controle de bola de elite! Postura baixa, cabeça erguida e visão periférica total. Você manda no jogo!”",
@@ -283,54 +283,201 @@ class RastreadorArremesso(mao: String) {
     }
 }
 
-/** Alvo do drible, em coordenadas normalizadas. */
-data class Alvo(val id: Int, val x: Double, val y: Double, val r: Double, val nasceu: Long)
-data class Acerto(val alvo: Alvo, val reacao: Int, val em: Long)
+/** Modo do Handles. `como` é a explicação mostrada antes de começar (igual ao web). */
+data class ModoHandles(val id: String, val icone: String, val titulo: String, val foco: String, val como: String)
 
-class JogoDeAlvos(private val maos: List<Int>, private val random: Random = Random.Default) {
-    private var alvo: Alvo? = null
+val MODOS_HANDLES = listOf(
+    ModoHandles(
+        "livre", "🎯", "Livre", "Reação",
+        "Um alvo amarelo aparece de cada vez, ora de um lado, ora do outro. Continue driblando e toque nele com a mão livre o mais rápido que puder. O anel em volta mostra o tempo que falta.",
+    ),
+    ModoHandles(
+        "cruzado", "🔀", "Troca de mão", "Crossover",
+        "Cada alvo diz a mão: E azul é a esquerda, D laranja é a direita. Passe a bola para a outra mão (crossover) e toque com a mão pedida. Mão errada não conta.",
+    ),
+    ModoHandles(
+        "baixo", "⬇️", "Base baixa", "Postura",
+        "Os alvos aparecem entre o quadril e os joelhos. Abaixe a base e mantenha o drible baixo para alcançar. Deixe o corpo aparecer até os joelhos.",
+    ),
+    ModoHandles(
+        "combo", "🔢", "Combo 1-2-3", "Coordenação",
+        "Três alvos numerados aparecem juntos. Toque na ordem 1, 2, 3 sem parar o drible. Você tem 6 segundos para fechar o combo.",
+    ),
+    ModoHandles(
+        "acelera", "⚡", "Acelera", "Velocidade",
+        "Cada acerto seguido deixa o próximo alvo mais rápido: começa com 3 segundos e chega a 1,2. Se um alvo escapar, a velocidade volta ao começo.",
+    ),
+)
+
+fun modoHandles(id: String?) = MODOS_HANDLES.firstOrNull { it.id == id } ?: MODOS_HANDLES.first()
+
+fun outraMao(mao: String) = if (mao == "left") "right" else "left"
+
+/**
+ * Alvo do drible, em coordenadas normalizadas.
+ * `mao` = mão pedida ("left"/"right"; null = qualquer); `ordem` = número no combo.
+ */
+data class Alvo(
+    val id: Int,
+    val x: Double,
+    val y: Double,
+    val r: Double,
+    val nasceu: Long,
+    val ttl: Long = 4000,
+    val mao: String? = null,
+    val lado: String = "left",
+    val ordem: Int? = null,
+)
+
+/** Acerto: `mao` é a mão que tocou; `sequencia` é quantos seguidos sem perder. */
+data class Acerto(val alvo: Alvo, val reacao: Int, val em: Long, val mao: String? = null, val sequencia: Int = 0)
+
+/**
+ * Jogo de alvos do Handles — port do createTargetGame do web, mesmas regras.
+ *  modo:   livre | cruzado | baixo | combo | acelera
+ *  soMao:  todos os alvos pedem esta mão (desafio de mão fraca)
+ */
+class JogoDeAlvos(
+    private val modo: String = "livre",
+    private val soMao: String? = null,
+    private val random: Random = Random.Default,
+) {
+    companion object {
+        const val RAIO = 0.075
+        const val TEMPO = 4000L
+        const val RESPAWN = 300L
+        const val TEMPO_COMBO = 6000L
+        const val ACELERA_INICIO = 3000L
+        const val ACELERA_PASSO = 150L
+        const val ACELERA_MIN = 1200L
+        private val MAO_DO_PONTO = mapOf(15 to "left", 19 to "left", 16 to "right", 20 to "right")
+        fun pontosDa(mao: String?) = when (mao) { "left" -> Idx.MAOS_ESQ; "right" -> Idx.MAOS_DIR; else -> Idx.MAOS }
+    }
+
+    private var alvos = listOf<Alvo>()
     private var ultimoEvento = 0L
-    private var lado = if (random.nextBoolean()) -1 else 1
+    private var ultimaMao = if (random.nextDouble() < 0.5) "left" else "right"
+    private var repetidas = 0
     private var contador = 0
+    private var sequencia = 0
+    private var ultimoAcerto = 0L
+    private val errouMao = mutableSetOf<Int>()
 
-    data class Resultado(val alvo: Alvo?, val acerto: Acerto?, val perdeu: Boolean)
+    /**
+     * Resultado de um quadro. `alvos` na tela (o primeiro é o próximo a tocar),
+     * `maoErrada` = tocou com a mão errada (uma vez por alvo).
+     */
+    data class Resultado(
+        val alvos: List<Alvo>,
+        val acerto: Acerto?,
+        val perdeu: Boolean,
+        val maoErrada: Alvo? = null,
+        val sequencia: Int = 0,
+    ) {
+        val alvo get() = alvos.firstOrNull()
+    }
 
-    private fun nascer(lm: List<Ponto>, t: Long): Alvo? {
-        val ls = lm.getOrNull(11); val rs = lm.getOrNull(12); val lh = lm.getOrNull(23); val rh = lm.getOrNull(24)
-        if (!visivel(ls) || !visivel(rs)) return null
-        val cx = (ls!!.x + rs!!.x) / 2.0
+    /** Alterna a mão, mas às vezes repete (no máximo 2 seguidas) para não ficar previsível. */
+    private fun proximaMao(): String {
+        soMao?.let { return it }
+        val repete = repetidas < 1 && random.nextDouble() < 0.3
+        val mao = if (repete) ultimaMao else outraMao(ultimaMao)
+        repetidas = if (mao == ultimaMao) repetidas + 1 else 0
+        ultimaMao = mao
+        return mao
+    }
+
+    private fun ttlAgora() = if (modo == "acelera") maxOf(ACELERA_MIN, ACELERA_INICIO - sequencia * ACELERA_PASSO) else TEMPO
+
+    private data class Faixa(val topo: Double, val base: Double)
+
+    private fun posicao(lm: List<Ponto>, mao: String, f: Faixa): Pair<Double, Double> {
+        val ls = lm[11]; val rs = lm[12]
         val largura = maxOf(0.08, abs(ls.x - rs.x).toDouble())
-        val topo = minOf(ls.y, rs.y) - 0.05
-        val base = if (visivel(lh, 0.3f) && visivel(rh, 0.3f)) maxOf(lh!!.y, rh!!.y) + 0.05 else topo + 0.35
-        lado = -lado
-        val desvio = largura * (0.9 + random.nextDouble() * 0.8)
-        val x = (cx + lado * desvio).coerceIn(0.08, 0.92)
-        val y = (topo + random.nextDouble() * (base - topo)).coerceIn(0.1, 0.9)
-        return Alvo(++contador, x, y, 0.075, t)
+        val proprio = if (mao == "left") ls else rs
+        val outro = if (mao == "left") rs else ls
+        val sinal = Math.signum((proprio.x - outro.x).toDouble())
+        val fora = if (sinal != 0.0) sinal else if (mao == "left") 1.0 else -1.0
+        val x = (proprio.x + fora * largura * (0.35 + random.nextDouble() * 0.75)).coerceIn(0.08, 0.92)
+        val y = (f.topo + random.nextDouble() * (f.base - f.topo)).coerceIn(0.08, 0.92)
+        return x to y
+    }
+
+    private fun nascer(lm: List<Ponto>, t: Long): List<Alvo> {
+        val ls = lm.getOrNull(11); val rs = lm.getOrNull(12)
+        if (!visivel(ls) || !visivel(rs)) return emptyList()
+        val lh = lm.getOrNull(23); val rh = lm.getOrNull(24)
+        val topo = minOf(ls!!.y, rs!!.y) - 0.05
+        val quadril = if (visivel(lh, 0.3f) && visivel(rh, 0.3f)) maxOf(lh!!.y, rh!!.y).toDouble() else topo + 0.3
+        val lk = lm.getOrNull(25); val rk = lm.getOrNull(26)
+        val joelho = if (visivel(lk, 0.3f) && visivel(rk, 0.3f)) maxOf(lk!!.y, rk!!.y).toDouble() else quadril + 0.22
+        val alto = Faixa(topo, quadril + 0.05)
+        val baixo = Faixa(quadril, maxOf(quadril + 0.08, joelho))
+        val cima = Faixa(topo, (topo + quadril) / 2)
+
+        if (modo == "combo") {
+            // 3 de 4 posições (cada lado, alto e baixo), em ordem embaralhada
+            val vagas = mutableListOf("left" to cima, "left" to baixo, "right" to cima, "right" to baixo)
+            for (i in vagas.size - 1 downTo 1) {
+                val j = (random.nextDouble() * (i + 1)).toInt()
+                val tmp = vagas[i]; vagas[i] = vagas[j]; vagas[j] = tmp
+            }
+            return vagas.take(3).mapIndexed { i, (lado, faixa) ->
+                val (x, y) = posicao(lm, soMao ?: lado, faixa)
+                Alvo(++contador, x, y, RAIO, t, TEMPO_COMBO, soMao, lado, i + 1)
+            }
+        }
+
+        val lado = proximaMao()
+        val (x, y) = posicao(lm, lado, if (modo == "baixo") baixo else alto)
+        val mao = if (modo == "cruzado" || soMao != null) lado else null
+        return listOf(Alvo(++contador, x, y, RAIO, t, ttlAgora(), mao, lado))
+    }
+
+    private fun tocando(lm: List<Ponto>, a: Alvo, aspect: Double, pontos: List<Int>): Int? {
+        for (i in pontos) {
+            val p = lm.getOrNull(i) ?: continue
+            if (!visivel(p)) continue
+            if (hypot((p.x - a.x) * aspect, p.y - a.y) < a.r) return i
+        }
+        return null
     }
 
     fun update(lm: List<Ponto>?, t: Long, aspect: Double): Resultado {
-        if (lm == null) return Resultado(alvo, null, false)
-        val atual = alvo
-        if (atual == null) {
-            if (t - ultimoEvento < 300) return Resultado(null, null, false)
-            alvo = nascer(lm, t)
-            return Resultado(alvo, null, false)
+        if (lm == null) return Resultado(alvos, null, false, sequencia = sequencia)
+        if (alvos.isEmpty()) {
+            if (t - ultimoEvento < RESPAWN) return Resultado(alvos, null, false, sequencia = sequencia)
+            alvos = nascer(lm, t)
+            ultimoAcerto = t
+            return Resultado(alvos, null, false, sequencia = sequencia)
         }
-        for (i in maos) {
-            val p = lm.getOrNull(i) ?: continue
-            if (!visivel(p)) continue
-            val d = hypot((p.x - atual.x) * aspect, p.y - atual.y)
-            if (d < atual.r) {
-                alvo = null; ultimoEvento = t
-                return Resultado(null, Acerto(atual, (t - atual.nasceu).toInt(), t), false)
-            }
+
+        // No combo só vale o próximo da ordem; nos outros, o único alvo da tela
+        val alvo = alvos.first()
+        val ponto = tocando(lm, alvo, aspect, pontosDa(alvo.mao))
+        if (ponto != null) {
+            sequencia += 1
+            val inicio = if ((alvo.ordem ?: 1) > 1) ultimoAcerto else alvo.nasceu
+            val acerto = Acerto(alvo, (t - inicio).toInt(), t, MAO_DO_PONTO[ponto], sequencia)
+            ultimoAcerto = t
+            alvos = alvos.drop(1)
+            if (alvos.isEmpty()) ultimoEvento = t
+            return Resultado(alvos, acerto, false, sequencia = sequencia)
         }
-        if (t - atual.nasceu > 4000) {
-            alvo = null; ultimoEvento = t
-            return Resultado(null, null, true)
+
+        var errada: Alvo? = null
+        if (alvo.mao != null && alvo.id !in errouMao && tocando(lm, alvo, aspect, pontosDa(outraMao(alvo.mao))) != null) {
+            errouMao += alvo.id
+            errada = alvo
         }
-        return Resultado(atual, null, false)
+
+        if (t - alvo.nasceu > alvo.ttl) {
+            alvos = emptyList()
+            sequencia = 0
+            ultimoEvento = t
+            return Resultado(alvos, null, true, errada, sequencia)
+        }
+        return Resultado(alvos, null, false, errada, sequencia)
     }
 }
 
@@ -356,11 +503,21 @@ data class Resumo(
     val legIdealPct: Int = 0,
     val cleanStreak: Int = 0,
     val durationMs: Long = 0,
+    // Handles
+    val handlesMode: String = "livre",
+    val wrongHand: Int = 0,
+    val bestStreak: Int = 0,
+    val leftHits: Int = 0,
+    val rightHits: Int = 0,
+    val leftAvgReaction: Int? = null,
+    val rightAvgReaction: Int? = null,
 ) {
     /** Campos gravados no Firestore (mesmos nomes do web). */
     fun campos(): Map<String, Any?> = if (modo == "targets") mapOf(
         "mode" to modo, "totalReps" to totalReps, "misses" to misses, "avgReaction" to avgReaction,
         "bestReaction" to bestReaction, "durationMs" to durationMs, "consistencyScore" to consistencyScore,
+        "handlesMode" to handlesMode, "wrongHand" to wrongHand, "bestStreak" to bestStreak,
+        "leftHits" to leftHits, "rightHits" to rightHits, "leftAvgReaction" to leftAvgReaction, "rightAvgReaction" to rightAvgReaction,
     ) else mapOf(
         "mode" to modo, "totalReps" to totalReps, "idealReps" to idealReps, "consistencyScore" to consistencyScore,
         "makes" to makes, "attempts" to attempts, "avgReleaseTime" to avgReleaseTime, "avgLegAngle" to avgLegAngle,
@@ -373,14 +530,23 @@ private fun media(v: List<Int?>): Int? = v.filterNotNull().takeIf { it.isNotEmpt
 
 fun arremessoLimpo(a: Arremesso) = avaliaCotovelo(a.elbowAngle).status == "ideal" && avaliaArco(a.releaseAngle).status == "ideal"
 
-fun resumir(d: Drill, arremessos: List<Arremesso>, acertos: List<Acerto>, perdidos: Int, duracao: Long): Resumo {
+fun resumir(
+    d: Drill, arremessos: List<Arremesso>, acertos: List<Acerto>, perdidos: Int, duracao: Long,
+    maoErrada: Int = 0, modoHandles: String = "livre",
+): Resumo {
     if (d.alvos) {
         val reacoes = acertos.map { it.reacao }
         val total = acertos.size + perdidos
+        val esq = acertos.filter { it.mao == "left" }
+        val dir = acertos.filter { it.mao == "right" }
         return Resumo(
             modo = "targets", totalReps = acertos.size, misses = perdidos,
             avgReaction = media(reacoes), bestReaction = reacoes.minOrNull(), durationMs = duracao,
             consistencyScore = if (total > 0) (acertos.size * 100.0 / total).roundToInt() else 0,
+            handlesMode = modoHandles, wrongHand = maoErrada,
+            bestStreak = acertos.maxOfOrNull { it.sequencia } ?: 0,
+            leftHits = esq.size, rightHits = dir.size,
+            leftAvgReaction = media(esq.map { it.reacao }), rightAvgReaction = media(dir.map { it.reacao }),
         )
     }
     val n = arremessos.size
@@ -441,6 +607,7 @@ data class Regras(
     val acabaAoPerder: Boolean = false,
     val maoFraca: Boolean = false,
     val acabaAoErrarMecanica: Boolean = false,
+    val modoHandles: String? = null,
 )
 
 data class Desafio(
@@ -483,9 +650,13 @@ data class Desafio(
 
 val DESAFIOS = listOf(
     Desafio("first_targets", "handles", "🎯", "Primeiros Alvos", "Acerte o máximo de alvos que conseguir em 60 segundos, driblando sem parar.", Regras(tempoMs = 60000), "hits", listOf(15, 25, 35)),
+    Desafio("crossover", "handles", "🔀", "Troca de Mão", "Cada alvo pede uma mão (E ou D). Passe a bola de mão e toque com a certa. 45 segundos.", Regras(tempoMs = 45000, modoHandles = "cruzado"), "hits", listOf(12, 20, 28)),
     Desafio("reaction", "handles", "⚡", "Reação", "20 alvos. Quanto mais rápido você chegar em cada um, melhor a sua média.", Regras(reps = 20), "avgReaction", listOf(1200, 1000, 800), 20),
+    Desafio("low_base", "handles", "⬇️", "Base Baixa", "Alvos na altura dos joelhos: abaixe a base e mantenha o drible baixo. 45 segundos.", Regras(tempoMs = 45000, modoHandles = "baixo"), "hits", listOf(10, 17, 24)),
     Desafio("perfect_sequence", "handles", "🔗", "Sequência Perfeita", "Alvos seguidos sem deixar nenhum escapar. Perdeu um, acabou.", Regras(acabaAoPerder = true), "hits", listOf(10, 20, 30)),
+    Desafio("combo_123", "handles", "🔢", "Combo 1-2-3", "Três alvos de uma vez: toque na ordem 1, 2, 3 sem parar o drible. Quantos em 60 segundos?", Regras(tempoMs = 60000, modoHandles = "combo"), "hits", listOf(12, 21, 30)),
     Desafio("weak_hand", "handles", "🤚", "Mão Fraca", "45 segundos em que só a sua mão não dominante acerta os alvos.", Regras(tempoMs = 45000, maoFraca = true), "hits", listOf(10, 18, 25)),
+    Desafio("accelerate", "handles", "⚡", "Acelera", "Cada acerto deixa o próximo alvo mais rápido. Deixou um escapar, acabou.", Regras(acabaAoPerder = true, modoHandles = "acelera"), "hits", listOf(10, 18, 26)),
     Desafio("blitz_30", "handles", "💥", "Blitz 30s", "Só 30 segundos. Todos os alvos que der, sem respirar.", Regras(tempoMs = 30000), "hits", listOf(15, 22, 28)),
     Desafio("lightning", "handles", "🌩️", "Relâmpago", "20 alvos com reação de elite. A média precisa ficar abaixo de 1 segundo.", Regras(reps = 20), "avgReaction", listOf(900, 750, 600), 20),
     Desafio("use_legs", "three_pointer", "🦵", "Pernas de 3", "10 bolas de 3. Conta quantas tiveram a flexão de joelhos ideal no dip.", Regras(reps = 10), "legIdealPct", listOf(50, 70, 90), 10),
@@ -512,10 +683,11 @@ fun desafiosDe(fundamento: String) = DESAFIOS.filter { it.fundamento == fundamen
 /** Melhor resultado de cada desafio. */
 data class Recorde(val valor: Int?, val estrelas: Int)
 
+/** Trilha: pede bronze no anterior. Desafio que já tem estrela continua aberto se um novo entrar antes dele. */
 fun liberado(d: Desafio, recordes: Map<String, Recorde>): Boolean {
     val lista = desafiosDe(d.fundamento)
     val i = lista.indexOf(d)
-    return i <= 0 || (recordes[lista[i - 1].id]?.estrelas ?: 0) >= 1
+    return i <= 0 || (recordes[lista[i - 1].id]?.estrelas ?: 0) >= 1 || (recordes[d.id]?.estrelas ?: 0) >= 1
 }
 
 fun proximoDe(fundamento: String, recordes: Map<String, Recorde>) =
@@ -567,7 +739,12 @@ data class TreinoSalvo(
     val idealReps: Int,
     val desafioTitulo: String?,
     val quando: Instant?,
-)
+    /** Todos os campos gravados (para o detalhe do histórico). */
+    val campos: Map<String, Any?> = emptyMap(),
+) {
+    fun int(k: String): Int? = (campos[k] as? Number)?.toInt()
+    fun texto(k: String): String? = campos[k] as? String
+}
 
 data class HistoricoTreino(val recentes: List<TreinoSalvo>, val total: Int, val reps: Int, val mediaConsistencia: Int?, val zonas: Map<String, Pair<Int, Int>>)
 
@@ -619,6 +796,7 @@ class TreinoStore(private val context: Context, private val uid: String) {
                 idealReps = i("idealReps") ?: 0,
                 desafioTitulo = d.getString("challengeTitle"),
                 quando = d.getTimestamp("createdAt")?.toDate()?.toInstant(),
+                campos = d.data.orEmpty(),
             )
         }.sortedByDescending { it.quando ?: Instant.EPOCH }
         val zonas = mutableMapOf<String, Pair<Int, Int>>()
@@ -647,16 +825,19 @@ class TreinoStore(private val context: Context, private val uid: String) {
             dados["challengeId"] = des.id; dados["challengeTitle"] = des.titulo; dados["challengeStars"] = estrelas
         }
         dados.putAll(r.campos())
-        db.collection("training_sessions").add(dados).await()
+        // Não espera o servidor: sem internet na quadra o Firestore guarda no aparelho e envia
+        // quando a conexão voltar (antes o "Salvando…" ficava rodando para sempre).
+        db.collection("training_sessions").add(dados)
     }
 
     suspend fun salvarDesafio(d: Desafio, valor: Int?, estrelas: Int): Map<String, Recorde> {
         val best = mesclar(recordesLocais(), d, valor, estrelas)
         gravarLocais(best)
+        // Mesmo motivo do salvarTreino: o Firestore envia quando tiver internet
         runCatching {
             db.collection("challenge_results").add(
                 mapOf("uid" to uid, "challengeId" to d.id, "value" to valor, "stars" to estrelas, "createdAt" to FieldValue.serverTimestamp()),
-            ).await()
+            )
         }
         return best
     }

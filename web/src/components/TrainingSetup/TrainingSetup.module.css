@@ -122,3 +122,83 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ===== HANDLES: modos e explicação ===== */
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--t-surface-2);
+  color: var(--t-text-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.modeCard strong {
+  font-family: var(--font-display), 'Arial Narrow', sans-serif;
+  font-size: 16px;
+  color: var(--t-text);
+}
+
+.modeCard small {
+  font-size: 11px;
+}
+
+.modeCardActive {
+  border-color: var(--drill-color);
+  background: color-mix(in srgb, var(--drill-color) 18%, var(--t-surface-2));
+}
+
+.modeIcon {
+  font-size: 20px;
+}
+
+.howBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--drill-color) 40%, transparent);
+  background: color-mix(in srgb, var(--drill-color) 10%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--t-text-2);
+}
+
+.howBox strong {
+  color: var(--t-text);
+  font-size: 14px;
+}
+
+.howBox em {
+  font-style: normal;
+  font-weight: 700;
+  color: #ffc53d;
+}
+
+.howLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.howLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-left: 4px;
+}

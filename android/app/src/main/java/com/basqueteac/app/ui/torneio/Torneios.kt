@@ -90,6 +90,7 @@ import com.basqueteac.app.data.playerLog
 import com.basqueteac.app.data.proximaPotenciaDe2
 import com.basqueteac.app.data.sortearEquipes
 import com.basqueteac.app.ui.BotaoPrincipal
+import com.basqueteac.app.ui.ComoChegar
 import com.basqueteac.app.ui.Campo
 import com.basqueteac.app.ui.Chip
 import com.basqueteac.app.ui.Confirmar
@@ -619,6 +620,7 @@ internal fun TorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: St
                 }
             }
             item { Progresso(torneio, tabela) }
+            if (torneio.local.isNotBlank() && !torneio.encerrado) item { ComoChegar(torneio.local, "Como chegar ao torneio") }
             when (aba) {
                 AbaTorneio.Classificacao -> {
                     torneio.nomesGrupos.ifEmpty { listOf("A") }.forEach { g ->

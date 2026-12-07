@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Arquivos que o app compartilha (súmulas em PDF) -->
+<!-- Arquivos que o app compartilha: súmulas em PDF e vídeos dos treinos -->
 <paths>
     <cache-path name="sumulas" path="sumulas/" />
+    <files-path name="videos" path="videos/" />
 </paths>
