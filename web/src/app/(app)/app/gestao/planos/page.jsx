@@ -148,7 +148,8 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
   const [fund, setFund] = useState(null)
   const [usados, setUsados] = useState([])
   const [vendo, setVendo] = useState(null)
-  const lista = exerciciosPara(nivel, tipo, fund)
+  // os que têm animação na quadra vêm primeiro
+  const lista = exerciciosPara(nivel, tipo, fund).sort((x, y) => (animacaoDe(y.id) ? 1 : 0) - (animacaoDe(x.id) ? 1 : 0))
   const fundsDoTipo = FUNDAMENTOS.filter((f) => exerciciosPara(nivel, tipo, f.id).length > 0)
   return (
     <div className={styles.overlay} style={{ zIndex: 610 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>

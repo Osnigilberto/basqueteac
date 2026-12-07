@@ -25,7 +25,8 @@ function MeiaQuadra({ espelho = false }) {
   )
 }
 
-export default function QuadraAnimada({ animacao }) {
+/** instante: mostra a quadra parada nesse segundo (miniatura), sem controles. */
+export default function QuadraAnimada({ animacao, instante = null }) {
   const linha = useMemo(() => prepararAnimacao(animacao), [animacao])
   const inteira = animacao.quadra === 'inteira'
   const alto = inteira ? 280 : 140
@@ -35,10 +36,11 @@ export default function QuadraAnimada({ animacao }) {
   const ref = useRef({ t: 0, ultimo: null })
 
   useEffect(() => {
-    if (!tocando) return
+    if (!tocando || instante != null) return
     let id
+    const relogio = ref.current
     const passo = (agora) => {
-      const r = ref.current
+      const r = relogio
       if (r.ultimo != null) {
         r.t += ((agora - r.ultimo) / 1000) * velocidade
         if (r.t > linha.fim + PAUSA_NO_FIM) r.t = 0
@@ -48,13 +50,12 @@ export default function QuadraAnimada({ animacao }) {
       id = requestAnimationFrame(passo)
     }
     id = requestAnimationFrame(passo)
-    return () => { cancelAnimationFrame(id); ref.current.ultimo = null }
-  }, [tocando, velocidade, linha])
+    return () => { cancelAnimationFrame(id); relogio.ultimo = null }
+  }, [tocando, velocidade, linha, instante])
 
   const reiniciar = () => { ref.current.t = 0; setT(0); setTocando(true) }
-  const tt = Math.min(t, linha.fim)
-  const bola = linha.bola(tt)
-  const quique = bola?.drible ? Math.abs(Math.sin(t * Math.PI * 2.6)) : 1
+  const tt = instante != null ? Math.min(instante, linha.fim) : Math.min(t, linha.fim)
+  const bolas = linha.bolas(tt)
 
   return (
     <div className={styles.caixa}>
@@ -91,14 +92,19 @@ export default function QuadraAnimada({ animacao }) {
           )
         })}
 
-        {bola && (
-          <g transform={`translate(${bola.p[0]} ${bola.p[1] + (bola.drible ? 2.5 - quique * 2.5 : 0)})`}>
-            {bola.voo > 0 && <ellipse cx="0" cy={8 * bola.voo + 2} rx="2.4" ry="1" fill="#000" fillOpacity={0.25 * (1 - bola.voo / 2)} />}
-            <circle r={2.6 + bola.voo * 1.6} fill="#f2701d" stroke="#3a1a05" strokeWidth="0.6" />
-            <path d={`M -${2.6 + bola.voo * 1.6} 0 H ${2.6 + bola.voo * 1.6} M 0 -${2.6 + bola.voo * 1.6} V ${2.6 + bola.voo * 1.6}`} stroke="#3a1a05" strokeWidth="0.4" />
-          </g>
-        )}
+        {bolas.map((b) => {
+          const r = Math.round((2.6 + b.voo * 1.6) * 100) / 100
+          const quique = b.drible ? Math.abs(Math.sin(t * Math.PI * 2.6 + b.i * 1.3)) : 1
+          return (
+            <g key={b.i} transform={`translate(${b.p[0]} ${b.p[1] + (b.drible ? 2.5 - quique * 2.5 : 0)})`}>
+              {b.voo > 0 && <ellipse cx="0" cy={Math.round((8 * b.voo + 2) * 100) / 100} rx="2.4" ry="1" fill="#000" fillOpacity={Math.round(25 * (1 - b.voo / 2)) / 100} />}
+              <circle r={r} fill="#f2701d" stroke="#3a1a05" strokeWidth="0.6" />
+              <path d={`M -${r} 0 H ${r} M 0 -${r} V ${r}`} stroke="#3a1a05" strokeWidth="0.4" />
+            </g>
+          )
+        })}
       </svg>
+      {instante == null && (<>
       <p className={styles.legenda}>{linha.legenda(tt) || ' '}</p>
       <div className={styles.controles}>
         <button type="button" className={styles.botao} onClick={() => setTocando((v) => !v)} aria-label={tocando ? 'Pausar' : 'Tocar'}>
@@ -116,6 +122,7 @@ export default function QuadraAnimada({ animacao }) {
         {animacao.atores.some((a) => a.tipo === 'defesa') && <span><i style={{ background: COR.defesa }} /> defesa</span>}
         <span><i className={styles.tracejado} /> caminho</span>
       </div>
+      </>)}
     </div>
   )
 }

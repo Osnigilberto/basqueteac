@@ -1,304 +1,936 @@
 {
-  "_formato": "Animações dos exercícios na quadra, por id do exercício. Medidas em decímetros: x de 0 a 150 (lateral a lateral); y de 0 (linha de fundo, cesta em y=16) até 140 (meio da quadra) na meia quadra, ou até 280 na quadra inteira (outra cesta em y=264). Cada quadro tem o tempo t em segundos, as posições que mudam (quem não aparece fica onde estava), com quem está a bola (id do jogador, \"cesta\", \"cesta2\" ou [x, y]), se está driblando e uma legenda opcional. Tipos: ataque, apoio, defesa, cone, tecnico.",
+  "_formato": "Animações dos exercícios na quadra, por id do exercício. Medidas em decímetros: x de 0 a 150 (lateral a lateral); y de 0 (linha de fundo, cesta em y=16) até 140 (meio da quadra) na meia quadra, ou até 280 na quadra inteira (outra cesta em y=264). Cada quadro tem o tempo t em segundos e as posições que mudam (quem não aparece fica onde estava). Bola: \"bola\" (uma) ou \"bolas\" (lista, uma por bola); cada bola é o id do jogador (mão direita), \"id<\" (mão esquerda), \"cesta\", \"cesta2\", [x, y] ou null (sem bola). \"bola\"/\"bolas\" e \"drible\" valem até um quadro mudar. \"txt\" é a legenda. Tipos de ator: ataque, apoio, defesa, cone, tecnico.",
   "animacoes": {
-    "pa-triangulo": {
+    "aq-pega-drible": {
       "quadra": "meia",
       "atores": [
-        {
-          "id": "A",
-          "tipo": "ataque",
-          "rotulo": "1"
-        },
-        {
-          "id": "B",
-          "tipo": "ataque",
-          "rotulo": "2"
-        },
-        {
-          "id": "C",
-          "tipo": "ataque",
-          "rotulo": "3"
-        },
-        {
-          "id": "D",
-          "tipo": "ataque",
-          "rotulo": "4"
-        }
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"P1","tipo":"defesa","rotulo":"P"},
+        {"id":"P2","tipo":"defesa","rotulo":"P"}
       ],
       "quadros": [
-        {
-          "t": 0,
-          "pos": {
-            "A": [40, 100],
-            "D": [26, 114],
-            "B": [110, 100],
-            "C": [75, 48]
-          },
-          "bola": "A",
-          "txt": "Passe de peito para o colega."
-        },
-        {
-          "t": 0.8,
-          "pos": {
-            "A": [42, 100]
-          },
-          "bola": "B",
-          "txt": "Quem passa corre para o lugar para onde passou."
-        },
-        {
-          "t": 2,
-          "pos": {
-            "A": [124, 112],
-            "D": [40, 100],
-            "B": [110, 100]
-          },
-          "bola": "B"
-        },
-        {
-          "t": 2.8,
-          "pos": {
-            "A": [124, 112],
-            "B": [108, 98]
-          },
-          "bola": "C",
-          "txt": "Passe picado e corre atrás."
-        },
-        {
-          "t": 4.4,
-          "pos": {
-            "B": [92, 36],
-            "A": [110, 100],
-            "C": [75, 48]
-          },
-          "bola": "C"
-        },
-        {
-          "t": 5.2,
-          "pos": {
-            "C": [74, 50],
-            "D": [40, 100]
-          },
-          "bola": "D",
-          "txt": "Passe com uma mão. A roda não para."
-        },
-        {
-          "t": 6.8,
-          "pos": {
-            "C": [26, 114],
-            "B": [75, 48]
-          },
-          "bola": "D"
-        }
+        {"t":0,"pos":{"A1":[30,110],"A2":[110,115],"A3":[60,70],"A4":[120,60],"P1":[75,130],"P2":[30,40]},"bolas":["A1","A2","A3","A4","P1","P2"],"drible":true,"txt":"Todos driblam na meia quadra. Os pegadores (P) também driblam."},
+        {"t":1.6,"pos":{"A1":[45,85],"A2":[95,98],"A3":[85,50],"A4":[132,88],"P1":[86,108],"P2":[50,55]}},
+        {"t":3.2,"pos":{"A1":[24,68],"A2":[104,84],"A3":[112,34],"A4":[112,116],"P1":[97,88],"P2":[72,46]},"txt":"O pegador encostou no 2: agora o 2 vira pegador."},
+        {"t":4.8,"pos":{"A1":[40,122],"A2":[82,62],"A3":[132,44],"A4":[70,122],"P1":[60,100],"P2":[40,30]},"txt":"Perdeu a bola? Também vira pegador."},
+        {"t":6.4,"pos":{"A1":[30,110],"A2":[110,115],"A3":[60,70],"A4":[120,60],"P1":[75,130],"P2":[30,40]}}
+      ]
+    },
+    "aq-mobilidade-quadra": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[6,30],"A2":[6,60],"A3":[6,90],"A4":[6,120]},"bola":null,"txt":"Ida: trote. Na volta: joelho alto."},
+        {"t":2.8,"pos":{"A1":[144,30],"A2":[144,60],"A3":[144,90],"A4":[144,120]},"txt":"Volta: calcanhar no glúteo."},
+        {"t":5.6,"pos":{"A1":[6,30],"A2":[6,60],"A3":[6,90],"A4":[6,120]},"txt":"Ida: deslocamento lateral, sem cruzar os pés."},
+        {"t":8.4,"pos":{"A1":[144,30],"A2":[144,60],"A3":[144,90],"A4":[144,120]},"txt":"Volta: passada cruzada."},
+        {"t":11.2,"pos":{"A1":[6,30],"A2":[6,60],"A3":[6,90],"A4":[6,120]},"txt":"Depois: corrida de costas e afundo com giro de tronco."}
+      ]
+    },
+    "aq-drible-deslocamento": {
+      "quadra": "inteira",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[35,272],"A2":[75,272],"A3":[115,272]},"bolas":["A1","A2","A3"],"drible":true,"txt":"Ida driblando com a mão direita."},
+        {"t":4.5,"pos":{"A1":[35,10],"A2":[75,10],"A3":[115,10]},"bolas":["A1<","A2<","A3<"],"txt":"Volta com a mão esquerda."},
+        {"t":9,"pos":{"A1":[35,272],"A2":[75,272],"A3":[115,272]},"txt":"Depois: troca pela frente, entre as pernas e por trás a cada 3 passadas."}
+      ]
+    },
+    "aq-passe-corrida": {
+      "quadra": "inteira",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[58,270],"B":[92,270]},"bola":"A","txt":"Lado a lado, a uns 3 metros: passe de peito sem andar com a bola."},
+        {"t":0.8,"pos":{"A":[58,241.1],"B":[92,241.1]},"bola":"B"},
+        {"t":1.5,"pos":{"A":[58,212.2],"B":[92,212.2]},"bola":"A"},
+        {"t":2.3,"pos":{"A":[58,183.3],"B":[92,183.3]},"bola":"B"},
+        {"t":3,"pos":{"A":[58,154.4],"B":[92,154.4]},"bola":"A"},
+        {"t":3.8,"pos":{"A":[58,125.6],"B":[92,125.6]},"bola":"B","txt":"Na volta, passe picado."},
+        {"t":4.5,"pos":{"A":[58,96.7],"B":[92,96.7]},"bola":"A"},
+        {"t":5.3,"pos":{"A":[58,67.8],"B":[92,67.8]},"bola":"B"},
+        {"t":6,"pos":{"A":[58,38.9],"B":[92,38.9]},"bola":"A"},
+        {"t":6.8,"pos":{"A":[58,10],"B":[92,10]},"bola":"B"}
+      ]
+    },
+    "aq-semaforo": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"A5","tipo":"ataque","rotulo":"5"},
+        {"id":"T","tipo":"tecnico","rotulo":"T"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[30,100],"A2":[70,110],"A3":[115,100],"A4":[50,60],"A5":[100,55],"T":[75,136]},"bolas":["A1","A2","A3","A4","A5"],"drible":true,"txt":"Verde: driblar correndo."},
+        {"t":2.2,"pos":{"A1":[110,40],"A2":[30,50],"A3":[40,115],"A4":[120,110],"A5":[60,30]}},
+        {"t":2.6,"txt":"Amarelo: driblar andando."},
+        {"t":5.2,"pos":{"A1":[100,52],"A2":[40,62],"A3":[50,104],"A4":[108,100],"A5":[70,42]},"txt":"Vermelho: parar e driblar baixo no lugar."},
+        {"t":7.4,"pos":{"A1":[100,52],"A2":[40,62],"A3":[50,104],"A4":[108,100],"A5":[70,42]},"txt":"Errou a cor? 5 dribles com a mão fraca."},
+        {"t":8.4}
+      ]
+    },
+    "aq-escada-coordenacao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"c2","tipo":"cone"},
+        {"id":"c3","tipo":"cone"},
+        {"id":"c4","tipo":"cone"},
+        {"id":"c5","tipo":"cone"},
+        {"id":"c6","tipo":"cone"},
+        {"id":"c7","tipo":"cone"},
+        {"id":"c8","tipo":"cone"},
+        {"id":"c9","tipo":"cone"},
+        {"id":"c10","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[18,122],"c2":[32,122],"c3":[18,104],"c4":[32,104],"c5":[18,86],"c6":[32,86],"c7":[62,100],"c8":[92,86],"c9":[62,72],"c10":[92,58],"A":[25,136],"B":[25,148]},"bola":null,"txt":"Escada: um pé em cada quadrado, depois os dois."},
+        {"t":2.4,"pos":{"A":[25,78],"B":[25,136]}},
+        {"t":3.4,"pos":{"A":[70,106]},"txt":"Zigue-zague entre os cones."},
+        {"t":4.2,"pos":{"A":[84,92]}},
+        {"t":5,"pos":{"A":[70,78]}},
+        {"t":5.8,"pos":{"A":[84,64]}},
+        {"t":6.6,"pos":{"A":[100,44]},"txt":"Saltos laterais sobre uma linha."},
+        {"t":7,"pos":{"A":[112,44]}},
+        {"t":7.4,"pos":{"A":[100,40]}},
+        {"t":7.8,"pos":{"A":[112,40]}},
+        {"t":8.2,"pos":{"A":[112,36]},"txt":"Arrancada de 5 metros!"},
+        {"t":9,"pos":{"A":[140,16],"B":[25,136]}}
+      ]
+    },
+    "dr-estacionario": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"T","tipo":"tecnico","rotulo":"T"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[30,70],"A2":[60,70],"A3":[90,70],"A4":[120,70],"T":[75,120]},"bolas":["A1","A2","A3","A4"],"drible":true,"txt":"Drible alto, 30 segundos."},
+        {"t":2.2,"txt":"Drible baixo, abaixo do joelho."},
+        {"t":4.4,"txt":"Troca pela frente."},
+        {"t":4.9,"bolas":["A1<","A2<","A3<","A4<"]},
+        {"t":5.4,"bolas":["A1","A2","A3","A4"]},
+        {"t":5.9,"bolas":["A1<","A2<","A3<","A4<"]},
+        {"t":6.4,"bolas":["A1","A2","A3","A4"]},
+        {"t":6.9,"bolas":["A1<","A2<","A3<","A4<"]},
+        {"t":7.4,"bolas":["A1","A2","A3","A4"]},
+        {"t":7.6,"txt":"Depois: entre as pernas, por trás e em V. Repetir com cada mão."},
+        {"t":9.4}
+      ]
+    },
+    "dr-dois-bolas": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[50,128],"B":[100,128]},"bolas":["A","A<","B","B<"],"drible":true,"txt":"Duas bolas ao mesmo tempo (juntas)."},
+        {"t":2.4,"txt":"Agora alternadas; depois uma alta e uma baixa."},
+        {"t":4.8,"pos":{"A":[50,128],"B":[100,128]},"txt":"Por fim, atravessar driblando as duas."},
+        {"t":8.4,"pos":{"A":[50,20],"B":[100,20]}}
       ]
     },
     "dr-zigue-cones": {
       "quadra": "meia",
       "atores": [
-        {
-          "id": "c1",
-          "tipo": "cone"
-        },
-        {
-          "id": "c2",
-          "tipo": "cone"
-        },
-        {
-          "id": "c3",
-          "tipo": "cone"
-        },
-        {
-          "id": "c4",
-          "tipo": "cone"
-        },
-        {
-          "id": "c5",
-          "tipo": "cone"
-        },
-        {
-          "id": "c6",
-          "tipo": "cone"
-        },
-        {
-          "id": "A",
-          "tipo": "ataque",
-          "rotulo": "1"
-        },
-        {
-          "id": "B",
-          "tipo": "ataque",
-          "rotulo": "2"
-        }
+        {"id":"c1","tipo":"cone"},
+        {"id":"c2","tipo":"cone"},
+        {"id":"c3","tipo":"cone"},
+        {"id":"c4","tipo":"cone"},
+        {"id":"c5","tipo":"cone"},
+        {"id":"c6","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
       ],
       "quadros": [
-        {
-          "t": 0,
-          "pos": {
-            "c1": [50, 122],
-            "c2": [100, 102],
-            "c3": [50, 82],
-            "c4": [100, 62],
-            "c5": [50, 42],
-            "c6": [100, 22],
-            "A": [75, 132],
-            "B": [90, 136]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Driblando, ataca o primeiro cone."
-        },
-        {
-          "t": 1.1,
-          "pos": {
-            "A": [58, 120]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Troca pela frente."
-        },
-        {
-          "t": 2.2,
-          "pos": {
-            "A": [92, 101]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Entre as pernas."
-        },
-        {
-          "t": 3.3,
-          "pos": {
-            "A": [58, 81]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Por trás das costas."
-        },
-        {
-          "t": 4.4,
-          "pos": {
-            "A": [92, 61]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Giro."
-        },
-        {
-          "t": 5.5,
-          "pos": {
-            "A": [58, 41]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Troca pela frente de novo."
-        },
-        {
-          "t": 6.6,
-          "pos": {
-            "A": [92, 22]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Cabeça erguida: olhar para frente, não para a bola."
-        },
-        {
-          "t": 7.4,
-          "pos": {
-            "A": [118, 22]
-          },
-          "bola": "A",
-          "drible": true
-        }
+        {"t":0,"pos":{"c1":[50,122],"c2":[100,102],"c3":[50,82],"c4":[100,62],"c5":[50,42],"c6":[100,22],"A":[75,132],"B":[90,136]},"bola":"A","drible":true,"txt":"Driblando, ataca o primeiro cone."},
+        {"t":1.1,"pos":{"A":[58,120]},"bola":"A","drible":true,"txt":"Troca pela frente."},
+        {"t":2.2,"pos":{"A":[92,101]},"bola":"A","drible":true,"txt":"Entre as pernas."},
+        {"t":3.3,"pos":{"A":[58,81]},"bola":"A","drible":true,"txt":"Por trás das costas."},
+        {"t":4.4,"pos":{"A":[92,61]},"bola":"A","drible":true,"txt":"Giro."},
+        {"t":5.5,"pos":{"A":[58,41]},"bola":"A","drible":true,"txt":"Troca pela frente de novo."},
+        {"t":6.6,"pos":{"A":[92,22]},"bola":"A","drible":true,"txt":"Cabeça erguida: olhar para frente, não para a bola."},
+        {"t":7.4,"pos":{"A":[118,22]},"bola":"A","drible":true}
+      ]
+    },
+    "dr-protecao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[75,60],"D":[67,52]},"bola":"A","drible":true,"txt":"Dentro do círculo: um dribla, o outro tenta tocar na bola."},
+        {"t":1.2,"pos":{"A":[80,64],"D":[72,56]}},
+        {"t":2.2,"pos":{"A":[72,66],"D":[80,60]},"bola":"A<","txt":"O defensor trocou de lado: a bola troca de mão, longe dele."},
+        {"t":3.4,"pos":{"A":[68,58],"D":[77,52]},"txt":"Usa o corpo e o braço livre para proteger. 20 segundos e troca."},
+        {"t":4.6,"pos":{"A":[75,60],"D":[67,52]},"bola":"A"}
+      ]
+    },
+    "dr-ataque-cesta": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[75,92],"A":[75,96],"B":[75,112]},"bola":"A","drible":false,"txt":"Da linha de 3: finta para um lado..."},
+        {"t":0.6,"pos":{"A":[69,94]}},
+        {"t":1,"pos":{"A":[78,92]},"drible":true,"txt":"...e ataca a cesta com no máximo dois dribles."},
+        {"t":2,"pos":{"A":[88,40]},"drible":false},
+        {"t":2.4,"pos":{"A":[82,24]},"txt":"Finaliza. Variações: crossover, hesitação, parada em dois tempos."},
+        {"t":2.8,"bola":"cesta"},
+        {"t":3.4,"pos":{"A":[120,104],"B":[75,96]},"bola":"B"},
+        {"t":4.2,"pos":{"A":[75,112]}}
+      ]
+    },
+    "pa-paredao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[35,30],"A2":[75,30],"A3":[115,30]},"bolas":["A1","A2","A3"],"txt":"De frente para a parede (no desenho, a linha de fundo): passe de peito."},
+        {"t":0.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":1,"bolas":["A1","A2","A3"]},
+        {"t":1.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":2,"bolas":["A1","A2","A3"],"txt":"Passe picado."},
+        {"t":2.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":3,"bolas":["A1","A2","A3"]},
+        {"t":3.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":4,"bolas":["A1","A2","A3"],"txt":"Passe por cima da cabeça."},
+        {"t":4.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":5,"bolas":["A1","A2","A3"]},
+        {"t":5.5,"bolas":[[35,1],[75,1],[115,1]]},
+        {"t":6,"bolas":["A1","A2","A3"],"txt":"Pega a bola de volta com as duas mãos. 20 de cada."}
+      ]
+    },
+    "pa-triangulo": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"},
+        {"id":"C","tipo":"ataque","rotulo":"3"},
+        {"id":"D","tipo":"ataque","rotulo":"4"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[40,100],"D":[26,114],"B":[110,100],"C":[75,48]},"bola":"A","txt":"Passe de peito para o colega."},
+        {"t":0.8,"pos":{"A":[42,100]},"bola":"B","txt":"Quem passa corre para o lugar para onde passou."},
+        {"t":2,"pos":{"A":[124,112],"D":[40,100],"B":[110,100]},"bola":"B"},
+        {"t":2.8,"pos":{"A":[124,112],"B":[108,98]},"bola":"C","txt":"Passe picado e corre atrás."},
+        {"t":4.4,"pos":{"B":[92,36],"A":[110,100],"C":[75,48]},"bola":"C"},
+        {"t":5.2,"pos":{"C":[74,50],"D":[40,100]},"bola":"D","txt":"Passe com uma mão. A roda não para."},
+        {"t":6.8,"pos":{"C":[26,114],"B":[75,48]},"bola":"D"}
+      ]
+    },
+    "pa-dois-bolas-dupla": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[50,70],"B":[100,70]},"bolas":["A","B"],"txt":"Ao mesmo tempo: um passa de peito (por cima), o outro picado (por baixo)."},
+        {"t":0.5,"bolas":[[75,64],[75,80]]},
+        {"t":1,"bolas":["B","A"]},
+        {"t":1.5,"bolas":[[75,64],[75,80]]},
+        {"t":2,"bolas":["A","B"],"txt":"Sem deixar as bolas baterem. Depois trocam os tipos de passe."},
+        {"t":2.5,"bolas":[[75,64],[75,80]]},
+        {"t":3,"bolas":["B","A"]},
+        {"t":3.5,"bolas":[[75,64],[75,80]]},
+        {"t":4,"bolas":["A","B"]}
+      ]
+    },
+    "pa-tres-homens": {
+      "quadra": "inteira",
+      "atores": [
+        {"id":"L","tipo":"ataque","rotulo":"1"},
+        {"id":"M","tipo":"ataque","rotulo":"2"},
+        {"id":"R","tipo":"ataque","rotulo":"3"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"L":[25,270],"M":[75,270],"R":[125,270]},"bola":"M","drible":false,"txt":"Trança: passa e corre por trás de quem recebeu."},
+        {"t":1,"pos":{"L":[25,225],"M":[125,232],"R":[75,225]},"bola":"R","drible":false},
+        {"t":2,"pos":{"L":[75,180],"M":[125,180],"R":[25,187]},"bola":"L","drible":false},
+        {"t":3,"pos":{"L":[125,142],"M":[75,135],"R":[25,135]},"bola":"M","drible":false,"txt":"Ninguém dribla: a bola só anda por passe."},
+        {"t":4,"pos":{"L":[125,90],"M":[25,97],"R":[75,90]},"bola":"R","drible":false},
+        {"t":5,"pos":{"L":[75,48],"M":[25,48],"R":[125,55]},"bola":"L","drible":false},
+        {"t":5.6,"pos":{"L":[82,24]},"bola":"L","txt":"Finaliza com bandeja e volta com o mesmo trio."},
+        {"t":6,"bola":"cesta"},
+        {"t":6.8}
+      ]
+    },
+    "pa-bobinho": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"D","tipo":"defesa","rotulo":"B"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[45,45],"A2":[105,45],"A3":[105,105],"A4":[45,105],"D":[70,70]},"bola":"A1","txt":"Quatro trocam passes; o do meio (B) tenta cortar. Sem driblar."},
+        {"t":0.8,"pos":{"D":[86,60]},"bola":"A2"},
+        {"t":1.6,"pos":{"D":[94,82]},"bola":"A3"},
+        {"t":2.4,"pos":{"D":[72,92]},"bola":"A4","txt":"Passe rápido para o lado livre."},
+        {"t":3.2,"pos":{"D":[56,66]},"bola":"A1"},
+        {"t":3.7,"pos":{"D":[70,52]},"bola":"A1"},
+        {"t":4.3,"pos":{"D":[75,47]},"bola":"D","txt":"Cortou o passe! Quem errou vai para o meio."},
+        {"t":5.4,"pos":{"D":[75,47]}}
+      ]
+    },
+    "pa-saida-contra": {
+      "quadra": "inteira",
+      "atores": [
+        {"id":"T","tipo":"tecnico","rotulo":"T"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"T":[60,62],"A":[84,34],"B":[128,58]},"bola":"T","drible":false,"txt":"O técnico arremessa."},
+        {"t":0.6,"bola":"cesta"},
+        {"t":1.2,"pos":{"A":[78,28],"B":[132,80]},"bola":"A","txt":"Pega o rebote e já procura o colega que sai pela lateral."},
+        {"t":1.8,"pos":{"A":[84,34],"B":[135,140]}},
+        {"t":2.6,"pos":{"B":[134,196]},"bola":"B","txt":"Passe longo de uma mão."},
+        {"t":3.6,"pos":{"B":[108,238]},"drible":true},
+        {"t":4.2,"pos":{"B":[84,254]},"drible":false,"txt":"Finaliza na outra cesta."},
+        {"t":4.6,"bola":"cesta2"},
+        {"t":5.4}
+      ]
+    },
+    "ar-forma-perto": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"P","tipo":"apoio","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"P":[75,44],"A":[61,20]},"bola":"A","drible":false,"txt":"A 1 metro da cesta: só com a mão de arremesso."},
+        {"t":0.5,"bola":"cesta"},
+        {"t":0.9,"bola":"P"},
+        {"t":1.5,"pos":{"A":[64,29]},"bola":"A","drible":false},
+        {"t":2,"bola":"cesta"},
+        {"t":2.4,"bola":"P"},
+        {"t":3,"pos":{"A":[75,32]},"bola":"A","drible":false,"txt":"Cinco pontos em volta do aro, 5 acertos em cada."},
+        {"t":3.5,"bola":"cesta"},
+        {"t":3.9,"bola":"P"},
+        {"t":4.5,"pos":{"A":[86,29]},"bola":"A","drible":false},
+        {"t":5,"bola":"cesta"},
+        {"t":5.4,"bola":"P"},
+        {"t":6,"pos":{"A":[89,20]},"bola":"A","drible":false,"txt":"Depois, com as duas mãos."},
+        {"t":6.5,"bola":"cesta"},
+        {"t":6.9,"bola":"P"},
+        {"t":7.5,"pos":{"A":[61,20]},"bola":"A"}
+      ]
+    },
+    "ar-volta-mundo": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"c2","tipo":"cone"},
+        {"id":"c3","tipo":"cone"},
+        {"id":"c4","tipo":"cone"},
+        {"id":"c5","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"P","tipo":"apoio","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[30,16],"c2":[42,46],"c3":[75,60],"c4":[108,46],"c5":[120,16],"P":[75,30],"A":[30,16]},"bola":"A","drible":false,"txt":"Cinco marcas em arco. Começa na primeira."},
+        {"t":0.5,"bola":"cesta"},
+        {"t":0.9,"bola":"P"},
+        {"t":1.6,"pos":{"A":[42,46]},"bola":"A","drible":false,"txt":"Só avança para a próxima marca quando acerta."},
+        {"t":2.1,"bola":"cesta"},
+        {"t":2.5,"bola":"P"},
+        {"t":3.2,"pos":{"A":[75,60]},"bola":"A","drible":false},
+        {"t":3.7,"bola":"cesta"},
+        {"t":4.1,"bola":"P"},
+        {"t":4.8,"pos":{"A":[108,46]},"bola":"A","drible":false},
+        {"t":5.3,"bola":"cesta"},
+        {"t":5.7,"bola":"P"},
+        {"t":6.4,"pos":{"A":[120,16]},"bola":"A","drible":false,"txt":"Ganha quem completar a volta primeiro."},
+        {"t":6.9,"bola":"cesta"},
+        {"t":7.3,"bola":"P"},
+        {"t":8,"pos":{"A":[30,16]},"bola":"A"}
+      ]
+    },
+    "ar-recepcao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"P","tipo":"apoio","rotulo":"P"},
+        {"id":"S1","tipo":"ataque","rotulo":"1"},
+        {"id":"S2","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"P":[75,100],"S1":[26,36],"S2":[124,36]},"bola":"P","drible":false,"txt":"O arremessador sai de um corte..."},
+        {"t":1,"pos":{"S1":[38,70]},"bola":"S1","txt":"...recebe já preparado e arremessa da média distância."},
+        {"t":1.5,"bola":"cesta"},
+        {"t":2.3,"pos":{"S1":[60,34],"S2":[124,36]},"bola":"S1"},
+        {"t":3,"pos":{"S1":[40,50]},"bola":"P","txt":"Devolve ao passador; agora é a vez do outro lado."},
+        {"t":4,"pos":{"S1":[26,36],"S2":[112,70]},"bola":"S2"},
+        {"t":4.5,"bola":"cesta"},
+        {"t":5.3,"pos":{"S2":[90,34]},"bola":"S2","txt":"Contar os acertos em 2 minutos."},
+        {"t":6,"pos":{"S2":[110,50]},"bola":"P"},
+        {"t":6.8,"pos":{"S2":[124,36]}}
+      ]
+    },
+    "ar-apos-drible": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[75,92],"A":[75,96]},"bola":"A","drible":true,"txt":"Do cone: um ou dois dribles para a direita..."},
+        {"t":1,"pos":{"A":[98,72]},"drible":false,"txt":"...parada em dois tempos e arremesso."},
+        {"t":1.4,"bola":"cesta"},
+        {"t":2,"bola":[80,34]},
+        {"t":2.6,"pos":{"A":[82,38]},"bola":"A","drible":true},
+        {"t":3.8,"pos":{"A":[75,96]},"txt":"Agora para a esquerda, trocando o tipo de drible."},
+        {"t":4.8,"pos":{"A":[52,72]},"bola":"A<","drible":false},
+        {"t":5.2,"bola":"cesta"},
+        {"t":5.8,"bola":[70,34]},
+        {"t":6.4,"pos":{"A":[68,38]},"bola":"A","drible":true},
+        {"t":7.6,"pos":{"A":[75,96]}}
+      ]
+    },
+    "ar-lance-livre-pressao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"},
+        {"id":"C","tipo":"ataque","rotulo":"3"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[45,6],"B":[75,6],"C":[105,6]},"bola":null,"txt":"Tiro de corrida: vai até o meio da quadra e volta."},
+        {"t":1.8,"pos":{"A":[45,134],"B":[75,134],"C":[105,134]}},
+        {"t":3.6,"pos":{"A":[45,8],"B":[75,8],"C":[105,8]}},
+        {"t":4.6,"pos":{"A":[75,62],"B":[46,40],"C":[104,40]},"bola":"A","txt":"Cansado mesmo: cada um cobra 2 lances livres."},
+        {"t":5.2,"bola":"cesta"},
+        {"t":5.8,"bola":"B"},
+        {"t":6.4,"bola":"A"},
+        {"t":7,"bola":"cesta","txt":"A turma errou mais que o combinado? Todos repetem o tiro."},
+        {"t":7.6,"bola":"C"},
+        {"t":8.6}
+      ]
+    },
+    "ar-tres-pontos": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"c2","tipo":"cone"},
+        {"id":"c3","tipo":"cone"},
+        {"id":"c4","tipo":"cone"},
+        {"id":"c5","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"P","tipo":"apoio","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[10,14],"c2":[30,64],"c3":[75,86],"c4":[120,64],"c5":[140,14],"P":[75,30],"A":[10,14]},"bola":"A","drible":false,"txt":"Cinco posições na linha de 3, 5 arremessos em cada."},
+        {"t":0.5,"bola":"cesta"},
+        {"t":0.9,"bola":"P"},
+        {"t":1.6,"pos":{"A":[30,64]},"bola":"A","drible":false},
+        {"t":2.1,"bola":"cesta"},
+        {"t":2.5,"bola":"P"},
+        {"t":3.2,"pos":{"A":[75,86]},"bola":"A","drible":false,"txt":"O colega pega o rebote e passa."},
+        {"t":3.7,"bola":"cesta"},
+        {"t":4.1,"bola":"P"},
+        {"t":4.8,"pos":{"A":[120,64]},"bola":"A","drible":false},
+        {"t":5.3,"bola":"cesta"},
+        {"t":5.7,"bola":"P"},
+        {"t":6.4,"pos":{"A":[140,14]},"bola":"A","drible":false,"txt":"Anote os acertos para comparar nas próximas semanas."},
+        {"t":6.9,"bola":"cesta"},
+        {"t":7.3,"bola":"P"},
+        {"t":8,"pos":{"A":[10,14]},"bola":"A"}
+      ]
+    },
+    "bj-mikan": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[87,24]},"bola":"A","txt":"Do lado direito, mão direita..."},
+        {"t":0.4,"bola":"cesta"},
+        {"t":0.9,"pos":{"A":[63,24]},"bola":"A<","txt":"...do lado esquerdo, mão esquerda. Sem deixar a bola cair."},
+        {"t":1.3,"bola":"cesta"},
+        {"t":1.8,"pos":{"A":[87,24]},"bola":"A"},
+        {"t":2.2,"bola":"cesta"},
+        {"t":2.7,"pos":{"A":[63,24]},"bola":"A<","txt":"Séries de 30 segundos."},
+        {"t":3.1,"bola":"cesta"},
+        {"t":3.6,"pos":{"A":[87,24]},"bola":"A"},
+        {"t":4,"bola":"cesta"},
+        {"t":4.5,"pos":{"A":[63,24]},"bola":"A<"},
+        {"t":4.9,"bola":"cesta"},
+        {"t":5.4,"pos":{"A":[87,24]},"bola":"A"}
       ]
     },
     "bj-duas-filas": {
       "quadra": "meia",
       "atores": [
-        {
-          "id": "A",
-          "tipo": "ataque",
-          "rotulo": "1"
-        },
-        {
-          "id": "B",
-          "tipo": "ataque",
-          "rotulo": "2"
-        },
-        {
-          "id": "R",
-          "tipo": "apoio",
-          "rotulo": "R"
-        },
-        {
-          "id": "S",
-          "tipo": "apoio",
-          "rotulo": "R"
-        }
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"},
+        {"id":"R","tipo":"apoio","rotulo":"R"},
+        {"id":"S","tipo":"apoio","rotulo":"R"}
       ],
       "quadros": [
-        {
-          "t": 0,
-          "pos": {
-            "A": [115, 88],
-            "B": [124, 100],
-            "R": [35, 88],
-            "S": [26, 100]
-          },
-          "bola": "A",
-          "drible": true,
-          "txt": "Bandeja pela direita: um, dois, sobe."
-        },
-        {
-          "t": 1.3,
-          "pos": {
-            "A": [90, 36]
-          },
-          "bola": "A",
-          "drible": true
-        },
-        {
-          "t": 1.7,
-          "pos": {
-            "A": [83, 24]
-          },
-          "bola": "A",
-          "txt": "Sobe e finaliza usando a tabela."
-        },
-        {
-          "t": 2.1,
-          "pos": {
-            "A": [80, 20],
-            "R": [66, 28],
-            "B": [115, 88]
-          },
-          "bola": "cesta"
-        },
-        {
-          "t": 2.6,
-          "pos": {
-            "R": [68, 28]
-          },
-          "bola": "R",
-          "txt": "Quem está no rebote pega a bola e passa para a fila da bandeja."
-        },
-        {
-          "t": 3.4,
-          "pos": {
-            "R": [68, 30],
-            "A": [70, 40],
-            "S": [26, 100]
-          },
-          "bola": "B"
-        },
-        {
-          "t": 5,
-          "pos": {
-            "R": [130, 100],
-            "A": [26, 100],
-            "S": [35, 88]
-          },
-          "bola": "B",
-          "txt": "Cada um vai para o fim da outra fila."
-        }
+        {"t":0,"pos":{"A":[115,88],"B":[124,100],"R":[35,88],"S":[26,100]},"bola":"A","drible":true,"txt":"Bandeja pela direita: um, dois, sobe."},
+        {"t":1.3,"pos":{"A":[90,36]},"bola":"A","drible":true},
+        {"t":1.7,"pos":{"A":[83,24]},"bola":"A","txt":"Sobe e finaliza usando a tabela.","drible":false},
+        {"t":2.1,"pos":{"A":[80,20],"R":[66,28],"B":[115,88]},"bola":"cesta"},
+        {"t":2.6,"pos":{"R":[68,28]},"bola":"R","txt":"Quem está no rebote pega a bola e passa para a fila da bandeja."},
+        {"t":3.4,"pos":{"R":[68,30],"A":[70,40],"S":[26,100]},"bola":"B"},
+        {"t":5,"pos":{"R":[130,100],"A":[26,100],"S":[35,88]},"bola":"B","txt":"Cada um vai para o fim da outra fila."}
+      ]
+    },
+    "bj-passadas": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"c1","tipo":"cone"},
+        {"id":"c2","tipo":"cone"},
+        {"id":"c3","tipo":"cone"},
+        {"id":"A","tipo":"ataque","rotulo":"1"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"c1":[110,60],"c2":[100,47],"c3":[90,34],"A":[120,74]},"bola":null,"txt":"Sem bola, andando: as marcas mostram onde pisar."},
+        {"t":1,"pos":{"A":[110,60]},"txt":"Um..."},
+        {"t":2,"pos":{"A":[100,47]},"txt":"Dois..."},
+        {"t":3,"pos":{"A":[90,34]},"txt":"Sobe!"},
+        {"t":3.6,"pos":{"A":[86,28]}},
+        {"t":4.8,"pos":{"A":[120,74]},"bola":"A","txt":"Depois segurando a bola; por fim, com um drible antes."},
+        {"t":5.6,"pos":{"A":[110,60]}},
+        {"t":6.3,"pos":{"A":[100,47]}},
+        {"t":7,"pos":{"A":[88,32]}},
+        {"t":7.4,"bola":"cesta"},
+        {"t":8.2}
+      ]
+    },
+    "bj-contato": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"T","tipo":"tecnico","rotulo":"T"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"B","tipo":"ataque","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"T":[96,30],"A":[122,76],"B":[130,90]},"bola":"A","drible":true,"txt":"O atacante sobe para a bandeja."},
+        {"t":1.4,"pos":{"A":[96,40]},"drible":false},
+        {"t":1.9,"pos":{"A":[88,28],"T":[94,26]},"txt":"Na subida, o escudo encosta no ombro."},
+        {"t":2.4,"pos":{"A":[84,24]},"txt":"Manter o equilíbrio e finalizar."},
+        {"t":2.8,"bola":"cesta","pos":{"T":[96,30]}},
+        {"t":3.6,"pos":{"A":[128,104],"B":[122,76]},"bola":"B"},
+        {"t":4.4}
+      ]
+    },
+    "bj-finalizacoes": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[75,64]},"bola":"A","drible":true,"txt":"Passo lateral (eurostep): um passo para cada lado."},
+        {"t":0.9,"pos":{"A":[80,44]},"drible":false},
+        {"t":1.3,"pos":{"A":[88,34]}},
+        {"t":1.7,"pos":{"A":[72,26]}},
+        {"t":2.1,"bola":"cesta"},
+        {"t":2.8,"pos":{"A":[75,64]},"bola":"A","drible":true,"txt":"Bandeja reversa: passa por baixo e finaliza do outro lado."},
+        {"t":3.8,"pos":{"A":[96,28]},"drible":false},
+        {"t":4.4,"pos":{"A":[62,18]}},
+        {"t":4.8,"bola":"cesta"},
+        {"t":5.5,"pos":{"A":[75,64]},"bola":"A<","drible":true,"txt":"Também: gancho curto e finalização com a mão fraca."},
+        {"t":6.5,"pos":{"A":[64,36]},"drible":false},
+        {"t":6.9,"bola":"cesta"},
+        {"t":7.6}
+      ]
+    },
+    "df-posicao": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"D1","tipo":"defesa","rotulo":"1"},
+        {"id":"D2","tipo":"defesa","rotulo":"2"},
+        {"id":"D3","tipo":"defesa","rotulo":"3"},
+        {"id":"D4","tipo":"defesa","rotulo":"4"},
+        {"id":"D5","tipo":"defesa","rotulo":"5"},
+        {"id":"D6","tipo":"defesa","rotulo":"6"},
+        {"id":"T","tipo":"tecnico","rotulo":"T"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"D1":[35,60],"D2":[75,60],"D3":[115,60],"D4":[35,100],"D5":[75,100],"D6":[115,100],"T":[75,134]},"bola":null,"txt":"Posição de defesa. O técnico aponta a direção."},
+        {"t":0.6,"pos":{"D1":[35,60],"D2":[75,60],"D3":[115,60],"D4":[35,100],"D5":[75,100],"D6":[115,100]},"txt":"Direita: deslizar sem cruzar os pés."},
+        {"t":1.8,"pos":{"D1":[49,60],"D2":[89,60],"D3":[129,60],"D4":[49,100],"D5":[89,100],"D6":[129,100]}},
+        {"t":2.2,"txt":"Esquerda."},
+        {"t":3.6,"pos":{"D1":[21,60],"D2":[61,60],"D3":[101,60],"D4":[21,100],"D5":[61,100],"D6":[101,100]}},
+        {"t":4,"txt":"Frente."},
+        {"t":5,"pos":{"D1":[21,48],"D2":[61,48],"D3":[101,48],"D4":[21,88],"D5":[61,88],"D6":[101,88]}},
+        {"t":5.4,"txt":"Trás. Séries curtas."},
+        {"t":6.4,"pos":{"D1":[35,60],"D2":[75,60],"D3":[115,60],"D4":[35,100],"D5":[75,100],"D6":[115,100]}},
+        {"t":7.2}
+      ]
+    },
+    "df-zigue-zague": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[40,136],"D":[44,125]},"bola":"A","drible":true,"txt":"O atacante dribla em zigue-zague, sem tentar passar."},
+        {"t":1.4,"pos":{"A":[108,112],"D":[104,101]},"txt":"O defensor acompanha deslizando, sempre na frente."},
+        {"t":2.8,"pos":{"A":[42,86],"D":[46,75]},"txt":"Na mudança de direção: passada de virada (vira o quadril)."},
+        {"t":4.2,"pos":{"A":[108,60],"D":[104,49]}},
+        {"t":5.6,"pos":{"A":[42,34],"D":[46,23]}},
+        {"t":6.4}
+      ]
+    },
+    "df-closeout": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"P","tipo":"apoio","rotulo":"P"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"P":[75,96],"A":[126,62],"D":[76,40]},"bola":"P","drible":false,"txt":"O defensor espera no garrafão."},
+        {"t":0.8,"bola":"A","txt":"Bola passada: sai correndo..."},
+        {"t":1.5,"pos":{"D":[108,52]},"txt":"...e chega com passos curtos, mão alta."},
+        {"t":2,"pos":{"D":[117,56]}},
+        {"t":2.4,"pos":{"A":[126,62]},"txt":"O atacante arremessa ou ataca com um drible."},
+        {"t":2.8,"bola":"cesta"},
+        {"t":3.6,"pos":{"D":[100,50]},"bola":"P"},
+        {"t":4.4,"pos":{"D":[76,40]}}
+      ]
+    },
+    "df-um-contra-um": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"T","tipo":"tecnico","rotulo":"T"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"T":[75,104],"A":[128,66],"D":[118,58]},"bola":"T","drible":false,"txt":"O atacante recebe na ala."},
+        {"t":0.7,"bola":"A","txt":"Até 3 dribles para pontuar."},
+        {"t":1.1,"drible":true},
+        {"t":2,"pos":{"A":[134,36],"D":[126,32]}},
+        {"t":2.8,"pos":{"A":[100,22],"D":[106,18]},"drible":false},
+        {"t":3.2,"bola":"cesta","txt":"Defendeu bem? Fica na defesa. Fez a cesta? Vai para a fila."},
+        {"t":4.4}
+      ]
+    },
+    "df-ajuda": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"D1","tipo":"defesa","rotulo":"3"},
+        {"id":"D2","tipo":"defesa","rotulo":"4"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[24,62],"A2":[126,62],"D1":[32,55],"D2":[92,46]},"bola":"A1","drible":false,"txt":"Bola do outro lado: o defensor 4 vai para a ajuda, entre a bola e o seu jogador."},
+        {"t":1.6,"pos":{"D2":[92,46]}},
+        {"t":2.4,"bola":"A2","txt":"A bola voltou: o 4 recupera e o 3 vai para a ajuda."},
+        {"t":3,"pos":{"D2":[118,55],"D1":[58,46]}},
+        {"t":4.4,"pos":{"D1":[58,46]}},
+        {"t":5.2,"bola":"A1"},
+        {"t":5.8,"pos":{"D1":[32,55],"D2":[92,46]}},
+        {"t":6.8}
+      ]
+    },
+    "rb-bloqueio": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"T","tipo":"tecnico","rotulo":"T"},
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"T":[60,92],"A":[104,62],"D":[94,46]},"bola":"T","drible":false,"txt":"O técnico arremessa."},
+        {"t":0.6,"bola":"cesta","txt":"O defensor procura o atacante e encosta as costas nele."},
+        {"t":1.2,"pos":{"D":[101,55],"A":[104,63]}},
+        {"t":1.9,"pos":{"D":[97,52],"A":[100,61]},"bola":[84,32],"txt":"Segura o atacante fora do garrafão até a bola cair..."},
+        {"t":2.6,"pos":{"D":[86,36]},"bola":"D","txt":"...e pega o rebote."},
+        {"t":3.8}
+      ]
+    },
+    "rb-briga": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"D1","tipo":"defesa","rotulo":"4"},
+        {"id":"D2","tipo":"defesa","rotulo":"5"},
+        {"id":"D3","tipo":"defesa","rotulo":"6"},
+        {"id":"T","tipo":"tecnico","rotulo":"T"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[40,62],"A2":[75,84],"A3":[110,62],"D1":[48,50],"D2":[75,70],"D3":[102,50],"T":[130,96]},"bola":"T","drible":false,"txt":"Três contra três. O técnico arremessa."},
+        {"t":0.7,"bola":"cesta"},
+        {"t":1.3,"pos":{"D1":[44,56],"D2":[75,78],"D3":[106,56]},"txt":"Cada defensor bloqueia o seu atacante."},
+        {"t":2,"pos":{"A1":[44,60],"A2":[72,82],"A3":[110,60],"D1":[52,46],"D2":[75,70],"D3":[96,44]},"bola":[92,34]},
+        {"t":2.6,"pos":{"D3":[90,36]},"bola":"D3","txt":"Rebote da defesa = 1 ponto. Rebote do ataque = 2. Até 5."},
+        {"t":3.8}
+      ]
+    },
+    "rb-tabela": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,26],"A2":[75,40],"A3":[75,52]},"bola":"A1","drible":false,"txt":"Salta e dá um toque: a bola bate na tabela."},
+        {"t":0.5,"bola":[75,12]},
+        {"t":0.9,"pos":{"A1":[96,30],"A2":[75,26],"A3":[75,40]},"bola":"A2","txt":"Sai para o lado; o próximo continua sem deixar a bola cair."},
+        {"t":1.4,"bola":[75,12]},
+        {"t":1.8,"pos":{"A1":[86,58],"A2":[54,30],"A3":[75,26]},"bola":"A3"},
+        {"t":2.3,"bola":[75,12]},
+        {"t":2.7,"pos":{"A1":[75,52],"A2":[75,40],"A3":[96,30]},"bola":"A3"},
+        {"t":3,"pos":{"A1":[75,40],"A2":[75,26],"A3":[86,52]},"bola":"A2","txt":"No final, o último finaliza."},
+        {"t":3.4,"bola":"cesta"},
+        {"t":4.4}
+      ]
+    },
+    "jc-meia-3x3": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"D1","tipo":"defesa","rotulo":"4"},
+        {"id":"D2","tipo":"defesa","rotulo":"5"},
+        {"id":"D3","tipo":"defesa","rotulo":"6"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,92],"A2":[26,62],"A3":[124,62],"D1":[75,80],"D2":[34,54],"D3":[116,54]},"bola":"A1","drible":false,"txt":"3x3 em meia quadra, até 7 pontos."},
+        {"t":0.8,"bola":"A3","pos":{"D3":[120,58],"D1":[82,74]}},
+        {"t":1.4,"pos":{"A2":[36,70],"D2":[40,62]},"txt":"O 2 finta para fora e corta pelas costas da defesa."},
+        {"t":2.4,"pos":{"A2":[66,30],"D2":[48,50]}},
+        {"t":2.8,"bola":"A2","txt":"Cesta de dentro = 1 ponto; de fora da linha de 3 = 2."},
+        {"t":3.2,"bola":"cesta"},
+        {"t":4.2,"txt":"Depois de rebote da defesa, a bola precisa sair da linha de 3."},
+        {"t":5.4}
+      ]
+    },
+    "jc-sem-drible": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"D1","tipo":"defesa","rotulo":"4"},
+        {"id":"D2","tipo":"defesa","rotulo":"5"},
+        {"id":"D3","tipo":"defesa","rotulo":"6"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,92],"A2":[26,62],"A3":[124,62],"D1":[75,80],"D2":[34,54],"D3":[116,54]},"bola":"A1","drible":false,"txt":"Ninguém pode driblar: a bola só anda por passes."},
+        {"t":0.8,"bola":"A2","pos":{"D2":[30,58],"D1":[64,76]}},
+        {"t":1.6,"pos":{"A1":[96,40],"D1":[86,52]},"txt":"Quem passa se mexe e abre uma linha de passe."},
+        {"t":2.2,"pos":{"A3":[112,96],"D3":[108,84]}},
+        {"t":2.6,"bola":"A3"},
+        {"t":3.4,"pos":{"A2":[44,34],"D2":[44,46]},"txt":"Sem bola, todo mundo trabalha."},
+        {"t":3.8,"bola":"A1"},
+        {"t":4.2,"bola":"cesta"},
+        {"t":5.2}
+      ]
+    },
+    "jc-cinco-passes": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"D1","tipo":"defesa","rotulo":"5"},
+        {"id":"D2","tipo":"defesa","rotulo":"6"},
+        {"id":"D3","tipo":"defesa","rotulo":"7"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[40,110],"A2":[110,110],"A3":[110,50],"A4":[40,50],"D1":[60,100],"D2":[100,90],"D3":[70,60]},"bola":"A1","drible":false,"txt":"Cinco passes seguidos sem perder a bola = 1 ponto."},
+        {"t":0.8,"bola":"A2","pos":{"D1":[80,104],"D2":[104,98]},"txt":"1"},
+        {"t":1.6,"bola":"A3","pos":{"A3":[120,60],"D2":[112,76],"D3":[94,56]},"txt":"2"},
+        {"t":2.4,"bola":"A4","pos":{"A4":[30,62],"D3":[52,56]},"txt":"3"},
+        {"t":3.2,"bola":"A1","pos":{"A1":[50,124],"D1":[52,108]},"txt":"4"},
+        {"t":4,"bola":"A2","pos":{"D2":[100,104]},"txt":"5 passes: ponto! Uma cesta vale 2."},
+        {"t":5.4,"txt":"Sem contato e sem roubar a bola da mão."},
+        {"t":6.6}
+      ]
+    },
+    "jc-contra-ataque": {
+      "quadra": "inteira",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"D1","tipo":"defesa","rotulo":"4"},
+        {"id":"D2","tipo":"defesa","rotulo":"5"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[30,220],"A2":[75,226],"A3":[120,220],"D1":[75,72],"D2":[75,36]},"bola":"A2","drible":true,"txt":"Três atacam dois: o do meio conduz."},
+        {"t":1.8,"pos":{"A1":[24,120],"A2":[75,110],"A3":[126,120],"D1":[75,86],"D2":[75,40]}},
+        {"t":2.6,"pos":{"A1":[24,82],"A2":[75,92],"A3":[126,70],"D1":[70,84],"D2":[74,40]},"drible":false,"txt":"O primeiro defensor sai na bola: passe para o lado livre."},
+        {"t":3.2,"pos":{"A3":[114,46],"D2":[96,40]},"bola":"A3"},
+        {"t":3.6,"pos":{"A1":[52,30]},"bola":"A1"},
+        {"t":4,"bola":"cesta"},
+        {"t":4.6,"pos":{"D2":[76,26]},"bola":"D2","txt":"Depois: os dois defensores e quem finalizou voltam em 2x1 na outra cesta."},
+        {"t":6.6,"pos":{"D2":[70,200],"D1":[110,210],"A1":[80,230]},"drible":true},
+        {"t":7.4,"pos":{"D2":[70,222],"D1":[104,246],"A1":[78,240]},"drible":false},
+        {"t":7.8,"bola":"D1"},
+        {"t":8.2,"pos":{"D1":[86,254]}},
+        {"t":8.6,"bola":"cesta2"},
+        {"t":9.6}
+      ]
+    },
+    "jc-coletivo-regras": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"D1","tipo":"defesa","rotulo":"4"},
+        {"id":"D2","tipo":"defesa","rotulo":"5"},
+        {"id":"D3","tipo":"defesa","rotulo":"6"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,92],"A2":[26,62],"A3":[124,62],"D1":[75,80],"D2":[34,54],"D3":[116,54]},"bola":"A1","drible":false,"txt":"Coletivo com uma regra do dia. Exemplo: cesta depois de passe extra vale 3."},
+        {"t":0.4,"drible":true},
+        {"t":1.4,"pos":{"A1":[84,46],"D1":[80,52],"D3":[100,52]},"drible":false,"txt":"O 1 infiltra e atrai a defesa..."},
+        {"t":1.8,"bola":"A3","pos":{"D3":[104,54]}},
+        {"t":2.4,"pos":{"D2":[70,50]},"bola":"A2","txt":"...passe extra para quem está livre!"},
+        {"t":2.8,"bola":"cesta"},
+        {"t":3.6,"txt":"Outras regras: rebote ofensivo vale 1; só vale bandeja com a mão fraca."},
+        {"t":5.4}
+      ]
+    },
+    "jc-um-contra-um-rei": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"D","tipo":"defesa","rotulo":"2"},
+        {"id":"F1","tipo":"apoio","rotulo":"3"},
+        {"id":"F2","tipo":"apoio","rotulo":"4"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[75,94],"D":[75,80],"F1":[138,112],"F2":[138,126]},"bola":"A","drible":true,"txt":"Um contra um, até 3 pontos."},
+        {"t":1.2,"pos":{"A":[96,60],"D":[90,56]}},
+        {"t":2,"pos":{"A":[86,30],"D":[80,36]},"drible":false},
+        {"t":2.4,"bola":"cesta","txt":"Quem vence fica e enfrenta o próximo da fila."},
+        {"t":3,"bola":"A"},
+        {"t":4.4,"pos":{"A":[75,94],"D":[138,140],"F1":[75,80],"F2":[138,112]},"txt":"Ganha quem ficar mais vezes como “rei”."},
+        {"t":5.6}
+      ]
+    },
+    "jc-pick-and-roll": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"5"},
+        {"id":"D1","tipo":"defesa","rotulo":"D"},
+        {"id":"D2","tipo":"defesa","rotulo":"D"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,96],"A2":[102,60],"D1":[75,84],"D2":[96,52]},"bola":"A1","drible":true,"txt":"O pivô (5) vem fazer o corta-luz para o armador."},
+        {"t":1,"pos":{"A2":[84,82],"D2":[94,66]}},
+        {"t":1.4,"txt":"O armador ataca passando colado no corta-luz."},
+        {"t":2.4,"pos":{"A1":[104,70],"D1":[82,80],"D2":[102,62]}},
+        {"t":3,"pos":{"A2":[82,40],"A1":[108,62]},"drible":false,"txt":"O pivô rola para a cesta. O armador escolhe: arremessar, finalizar ou passar."},
+        {"t":3.4,"bola":"A2"},
+        {"t":3.8,"bola":"cesta"},
+        {"t":4.6,"txt":"A defesa decide se troca ou não."},
+        {"t":5.8}
+      ]
+    },
+    "vc-alongamento": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"A5","tipo":"ataque","rotulo":"5"},
+        {"id":"A6","tipo":"ataque","rotulo":"6"},
+        {"id":"A7","tipo":"ataque","rotulo":"7"},
+        {"id":"A8","tipo":"ataque","rotulo":"8"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,48],"A2":[97.6,57.4],"A3":[107,80],"A4":[97.6,102.6],"A5":[75,112],"A6":[52.4,102.6],"A7":[43,80],"A8":[52.4,57.4]},"bola":null,"txt":"Em roda, respirando devagar: panturrilha."},
+        {"t":2.4,"txt":"Posterior da coxa."},
+        {"t":4.8,"txt":"Quadríceps."},
+        {"t":7.2,"txt":"Quadril."},
+        {"t":9.6,"txt":"Costas e ombros. 20 a 30 segundos cada."},
+        {"t":12}
+      ]
+    },
+    "vc-roda-conversa": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A1","tipo":"ataque","rotulo":"1"},
+        {"id":"A2","tipo":"ataque","rotulo":"2"},
+        {"id":"A3","tipo":"ataque","rotulo":"3"},
+        {"id":"A4","tipo":"ataque","rotulo":"4"},
+        {"id":"A5","tipo":"ataque","rotulo":"5"},
+        {"id":"A6","tipo":"ataque","rotulo":"6"},
+        {"id":"A7","tipo":"ataque","rotulo":"7"},
+        {"id":"A8","tipo":"ataque","rotulo":"8"},
+        {"id":"T","tipo":"tecnico","rotulo":"T"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A1":[75,48],"A2":[97.6,57.4],"A3":[107,80],"A4":[97.6,102.6],"A5":[75,112],"A6":[52.4,102.6],"A7":[43,80],"A8":[52.4,57.4],"T":[75,80]},"bola":"A1","drible":false,"txt":"Em roda: quem está com a bola fala o que aprendeu ou quer melhorar."},
+        {"t":1.3,"bola":"A2"},
+        {"t":2.6,"bola":"A3"},
+        {"t":3.9,"bola":"A4"},
+        {"t":5.2,"bola":"A5"},
+        {"t":6.5,"bola":"A6"},
+        {"t":7.8,"bola":"A7"},
+        {"t":9.1,"bola":"A8"},
+        {"t":10.4,"bola":"T","txt":"O técnico reforça o objetivo do dia e avisa o próximo treino."},
+        {"t":12.8}
+      ]
+    },
+    "vc-lance-livre-calmo": {
+      "quadra": "meia",
+      "atores": [
+        {"id":"A","tipo":"ataque","rotulo":"1"},
+        {"id":"P","tipo":"apoio","rotulo":"2"}
+      ],
+      "quadros": [
+        {"t":0,"pos":{"A":[75,62],"P":[80,30]},"bola":"A","drible":false,"txt":"Com calma: respira, mira e arremessa."},
+        {"t":0.8,"bola":"cesta"},
+        {"t":1.4,"bola":"P"},
+        {"t":2.2,"bola":"A","txt":"Cada um cobra 10, contando os acertos."},
+        {"t":3,"bola":"cesta"},
+        {"t":3.6,"bola":"P"},
+        {"t":4.4,"bola":"A","txt":"Baixa o ritmo e registra a evolução."},
+        {"t":5.2,"bola":"cesta"},
+        {"t":5.8,"bola":"P"},
+        {"t":6.6,"bola":"A"}
       ]
     }
   }

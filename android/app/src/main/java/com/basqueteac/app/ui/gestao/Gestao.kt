@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -74,6 +75,8 @@ import com.basqueteac.app.AppState
 import com.basqueteac.app.data.AtletaSemConta
 import com.basqueteac.app.data.BlocoTreino
 import com.basqueteac.app.data.BancoExercicios
+import com.basqueteac.app.data.Animacao
+import com.basqueteac.app.data.Animacoes
 import com.basqueteac.app.data.Exercicio
 import com.basqueteac.app.data.CORES_NIVEL
 import com.basqueteac.app.data.CategoriaGestao
@@ -641,6 +644,7 @@ private fun CartaoPlano(p: PlanoTreino, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExcluir: () -> Unit, onDuplicar: () -> Unit) {
     val ctx = LocalContext.current
@@ -653,6 +657,8 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
     val nivel = remember(p.categoryId) { banco.nivelDaCategoria(p.categoryId) }
     var sugerindo by remember { mutableStateOf<Int?>(null) } // índice do bloco; -1 = treino inteiro
     var comExercicio by remember(p) { mutableStateOf(setOf<Int>()) }
+    val anims = remember { Animacoes.de(ctx) }
+    var vendo by remember { mutableStateOf<Exercicio?>(null) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (p.id.isBlank()) "Novo plano" else "Editar plano", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -677,6 +683,16 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
                         IconButton(onClick = { blocos = blocos.toMutableList().also { it.removeAt(i) } }) { Icon(Icons.Filled.Delete, "Remover bloco", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     Campo(b.descricao, { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(descricao = v) } }, "Exercícios", linhas = if (b.descricao.length > 120) 5 else 2)
+                    // exercícios do banco citados no bloco que têm animação na quadra
+                    val animados = banco.exercicios.filter { it.id in anims && b.descricao.contains("${it.nome} (") }
+                    if (animados.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        animados.forEach { e ->
+                            TextButton(onClick = { vendo = e }) {
+                                Icon(Icons.Filled.PlayCircle, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+                                Text(e.nome, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                     TextButton(onClick = { sugerindo = i }) {
                         Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Sugerir exercícios")
                     }
@@ -694,6 +710,7 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
             }
         }
     }
+    vendo?.let { e -> anims[e.id]?.let { JanelaQuadra(e, it) { vendo = null } } }
     if (excluir) Confirmar("Excluir plano?", "O plano de ${p.data.dataBonita()} será apagado de vez.", "Excluir", onConfirm = { excluir = false; onExcluir() }, onDismiss = { excluir = false }, perigo = true)
 
     when (val s = sugerindo) {
@@ -729,7 +746,12 @@ private fun SugestoesDialog(banco: BancoExercicios, nivel: String, nomeBloco: St
     var fund by remember { mutableStateOf<String?>(null) }
     var usados by remember { mutableStateOf(setOf<String>()) }
     val funds = banco.fundamentos.filter { banco.para(nivel, tipo, it.id).isNotEmpty() }
-    val lista = banco.para(nivel, tipo, fund)
+    val ctx = LocalContext.current
+    val anims = remember { Animacoes.de(ctx) }
+    var vendo by remember { mutableStateOf<Exercicio?>(null) }
+    // os que têm animação na quadra vêm primeiro
+    val lista = banco.para(nivel, tipo, fund).sortedByDescending { it.id in anims }
+    vendo?.let { e -> anims[e.id]?.let { JanelaQuadra(e, it) { vendo = null } } }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onFechar,
         title = { Text("Exercícios · ${nomeBloco.ifBlank { "bloco" }}") },
@@ -753,12 +775,31 @@ private fun SugestoesDialog(banco: BancoExercicios, nivel: String, nomeBloco: St
                             Text("${banco.nomeFundamento(e.fundamento)} · ${e.material}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(e.descricao, style = MaterialTheme.typography.bodySmall)
                             if (e.dica.isNotBlank()) Text("Dica: ${e.dica}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                            if (e.id in anims) TextButton(onClick = { vendo = e }) {
+                                Icon(Icons.Filled.PlayCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Ver na quadra")
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onFechar) { Text("Pronto") } },
+    )
+}
+
+/** O exercício animado na quadra. */
+@Composable
+private fun JanelaQuadra(e: Exercicio, anim: Animacao, onFechar: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text(e.nome) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuadraAnimada(anim)
+                Text("${e.material} · ${e.minutos} min. ${e.descricao}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = onFechar) { Text("Fechar") } },
     )
 }
 
