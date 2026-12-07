@@ -72,7 +72,7 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
   const nomeNivel = NIVEIS.find((n) => n.id === nivel)?.nome
   return (
     <div className={styles.overlay} onClick={onFechar}>
-      <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.dialogLargo} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <div className={styles.equipeTop}>
           <strong style={{ flex: 1 }}>{p.id ? 'Editar plano' : 'Novo plano'} · {minutos(blocos)} min</strong>
           <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
@@ -84,6 +84,7 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
         <input className={styles.input} placeholder="Título (ex.: Arremesso após drible)" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
         <textarea className={styles.input} rows={2} placeholder="Objetivo: o que a turma deve sair sabendo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
         <span className={styles.label}>Blocos</span>
+        <div className={styles.grade}>
         {blocos.map((b, i) => (
           <div key={i} className={styles.equipe}>
             <div className={styles.equipeTop}>
@@ -95,6 +96,7 @@ function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
             <button type="button" className={styles.secondary} onClick={() => setSugerindo(i)}><Lightbulb size={16} /> Sugerir exercícios</button>
           </div>
         ))}
+        </div>
         <button type="button" className={styles.secondary} onClick={() => setBlocos((l) => [...l, { nome: '', minutos: 10, descricao: '' }])}><Plus size={16} /> Adicionar bloco</button>
         <button type="button" className={styles.primary} disabled={!blocos.some((b) => b.nome.trim())} onClick={() => onSalvar({ ...p, data, titulo, objetivo, blocos })}>Salvar plano</button>
         {p.id && (
@@ -137,8 +139,8 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
   const lista = exerciciosPara(nivel, tipo, fund)
   const fundsDoTipo = FUNDAMENTOS.filter((f) => exerciciosPara(nivel, tipo, f.id).length > 0)
   return (
-    <div className={styles.overlay} style={{ zIndex: 60 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
-      <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+    <div className={styles.overlay} style={{ zIndex: 610 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
+      <div className={styles.dialogLargo} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <div className={styles.equipeTop}>
           <strong style={{ flex: 1 }}>Exercícios · {bloco.nome || 'bloco'}</strong>
           <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
@@ -151,6 +153,7 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
           </div>
         )}
         {lista.length === 0 && <p className={styles.empty}>Nenhum exercício para este bloco e nível.</p>}
+        <div className={styles.grade}>
         {lista.map((e) => (
           <button key={e.id} type="button" className={styles.opcao} style={usados.includes(e.id) ? { borderColor: 'var(--color-primary)' } : undefined}
             onClick={() => { onEscolher(e); setUsados((u) => [...u, e.id]) }}>
@@ -160,6 +163,7 @@ function Sugestoes({ nivel, bloco, onFechar, onEscolher }) {
             {e.dica && <small><em>Dica: {e.dica}</em></small>}
           </button>
         ))}
+        </div>
         <button type="button" className={styles.primary} onClick={onFechar}>Pronto</button>
       </div>
     </div>
@@ -173,8 +177,8 @@ function TreinoSugerido({ nivel, onFechar, onUsar }) {
   const [t, setT] = useState(() => treinoSugerido(nivel, focos[0].id))
   const trocar = (f) => { setFoco(f); setT(treinoSugerido(nivel, f)) }
   return (
-    <div className={styles.overlay} style={{ zIndex: 60 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
-      <div className={styles.dialog} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+    <div className={styles.overlay} style={{ zIndex: 610 }} onClick={(e) => { e.stopPropagation(); onFechar() }}>
+      <div className={styles.dialogLargo} style={{ maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <div className={styles.equipeTop}>
           <strong style={{ flex: 1 }}>Treino sugerido · {t.blocos.reduce((s, b) => s + b.minutos, 0)} min</strong>
           <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
@@ -183,12 +187,14 @@ function TreinoSugerido({ nivel, onFechar, onUsar }) {
         <div className={styles.chips}>
           {focos.map((f) => <button key={f.id} type="button" className={foco === f.id ? styles.chipOn : styles.chip} onClick={() => trocar(f.id)}>{f.nome}</button>)}
         </div>
+        <div className={styles.grade}>
         {t.blocos.map((b) => (
           <div key={b.nome} className={styles.equipe}>
             <strong>{b.nome} · {b.minutos} min</strong>
             <small className={styles.dica} style={{ whiteSpace: 'pre-line' }}>{b.descricao}</small>
           </div>
         ))}
+        </div>
         <div className={styles.row}>
           <button type="button" className={styles.secondary} onClick={() => setT(treinoSugerido(nivel, foco))}><Sparkles size={16} /> Sortear outro</button>
           <button type="button" className={styles.primary} style={{ flex: 1 }} onClick={() => onUsar(t)}>Usar este treino</button>
