@@ -299,3 +299,16 @@
     padding: var(--spacing-2xl);
   }
 }
+
+/* Card Carreira abre a ficha completa do atleta */
+.cardClickable {
+  cursor: pointer;
+}
+
+button.cardLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}

@@ -43,6 +43,7 @@ import {
 } from '@/lib/trainingStore'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import PlayerModal from '@/components/PlayerModal/PlayerModal'
+import ProximoTreino from '@/components/ProximoTreino/ProximoTreino'
 import RankingBoard from '@/components/RankingBoard/RankingBoard'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
@@ -304,6 +305,9 @@ export default function Dashboard() {
             </div>
           </Link>
         )}
+
+        {/* PRÓXIMO TREINO PLANEJADO PELA COMISSÃO (some se não houver) */}
+        <ProximoTreino uid={user?.uid} />
 
         {/* TREINO DO DIA */}
         <section className={styles.nextGame}>

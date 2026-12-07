@@ -91,16 +91,7 @@ export async function filhoCompleto(id) {
           )
           .catch(() => [])
       : [],
-    cats.length
-      ? Promise.all(pedacos(cats, 10).map((p) => getDocs(query(col('plans'), where('categoryId', 'in', p)))))
-          .then((snaps) =>
-            snaps
-              .flatMap((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))
-              .filter((p) => p.date && p.date >= hoje)
-              .sort((a, b) => a.date.localeCompare(b.date))[0] || null
-          )
-          .catch(() => null)
-      : null,
+    proximoPlanoDe(cats),
     base.temConta
       ? getDocs(query(collection(db, 'training_sessions'), where('uid', '==', id)))
           .then((s) => {
@@ -123,4 +114,39 @@ export function idade(birthDate) {
   let i = hoje.getFullYear() - a
   if (hoje.getMonth() + 1 < m || (hoje.getMonth() + 1 === m && hoje.getDate() < d)) i--
   return i
+}
+
+/** Próximo treino planejado (hoje ou depois) entre as turmas dadas, ou null. */
+export async function proximoPlanoDe(cats) {
+  if (!cats?.length) return null
+  const hoje = hojeISO()
+  try {
+    const snaps = await Promise.all(pedacos(cats, 10).map((p) => getDocs(query(col('plans'), where('categoryId', 'in', p)))))
+    return (
+      snaps
+        .flatMap((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))
+        .filter((p) => p.date && p.date >= hoje)
+        .sort((a, b) => a.date.localeCompare(b.date))[0] || null
+    )
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Próximo treino do próprio usuário (Início do atleta): o plano e a turma dele
+ * (nome, horário e local). null se não tem turma ou nada planejado.
+ */
+export async function meuProximoTreino(uid) {
+  try {
+    const s = await getDoc(ref('members', uid))
+    if (!s.exists() || s.data().status === 'pendente') return null
+    const plano = await proximoPlanoDe(s.data().categoryIds || [])
+    if (!plano) return null
+    const c = await getDoc(ref('categories', plano.categoryId)).catch(() => null)
+    const x = c?.exists() ? c.data() : {}
+    return { plano, turma: { nome: x.name || '', horario: x.horario || '', local: x.local || '' } }
+  } catch {
+    return null
+  }
 }

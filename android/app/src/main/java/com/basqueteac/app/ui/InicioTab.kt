@@ -174,6 +174,11 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
             }
         }
 
+        // Próximo treino planejado pela comissão (some se não houver)
+        state.member?.takeIf { it.isActive && it.categoryIds.isNotEmpty() }?.let { m ->
+            item { ProximoTreino(m.categoryIds) }
+        }
+
         // Treino do dia
         item {
             Secao(

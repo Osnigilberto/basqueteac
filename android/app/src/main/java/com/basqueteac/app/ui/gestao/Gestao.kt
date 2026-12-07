@@ -789,7 +789,7 @@ private fun SugestoesDialog(banco: BancoExercicios, nivel: String, nomeBloco: St
 
 /** O exercício animado na quadra. */
 @Composable
-private fun JanelaQuadra(e: Exercicio, anim: Animacao, onFechar: () -> Unit) {
+internal fun JanelaQuadra(e: Exercicio, anim: Animacao, onFechar: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onFechar,
         title = { Text(e.nome) },

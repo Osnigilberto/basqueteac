@@ -170,7 +170,7 @@ internal fun StatsTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
 // ---------------------------------------------------------------- Perfil
 
 @Composable
-internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut: () -> Unit, onAba: (Aba) -> Unit = {}) {
+internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut: () -> Unit) {
     val nav = LocalNav.current
     val perfil = dados.grupo?.profiles?.get(state.uid)
     val meuNome = perfil?.displayName ?: state.name
@@ -203,11 +203,11 @@ internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut:
             }
         }
         item {
-            // Igual ao site: "Ver stats" leva para as suas médias (aba Stats)
+            // Igual ao site: abre a sua ficha completa (médias por período e jogo a jogo)
             Secao(
                 Icons.Filled.SportsBasketball, "Carreira",
                 extra = { Text("Ver stats ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary) },
-                onClick = { onAba(Aba.Stats) },
+                onClick = if (carreira != null) ({ nav.abrir("atleta/${state.uid}") }) else null,
             ) {
                 if (carreira == null) {
                     TextoVazio(if (dados.grupo == null) "Carregando…" else "Nenhum jogo registrado ainda.")

@@ -24,6 +24,7 @@ import BottomNav from '@/components/BottomNav/BottomNav'
 import MeusFilhos from '@/components/MeusFilhos/MeusFilhos'
 import PapelGestao from '@/components/MeusFilhos/PapelGestao'
 import AchievementBadges from '@/components/AchievementBadges/AchievementBadges'
+import PlayerModal from '@/components/PlayerModal/PlayerModal'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
 
@@ -38,6 +39,8 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState(null)
   const [career, setCareer] = useState(undefined) // undefined = carregando, null = sem jogos
+  // Ficha completa do atleta (médias por período e jogo a jogo), igual à da aba Stats
+  const [showCard, setShowCard] = useState(false)
   const [training, setTraining] = useState(null)
   const [challengeBest, setChallengeBest] = useState({})
 
@@ -125,12 +128,17 @@ export default function ProfilePage() {
         <MeusFilhos uid={user?.uid} />
 
         {/* CARREIRA */}
-        <section className={styles.card}>
+        <section
+          className={`${styles.card} ${career ? styles.cardClickable : ''}`}
+          onClick={() => career && setShowCard(true)}
+        >
           <div className={styles.cardHeader}>
             <TrendingUp size={14} /> CARREIRA
-            <Link href="/app/stats" className={styles.cardLink}>
-              Ver stats <ChevronRight size={14} />
-            </Link>
+            {career && (
+              <button type="button" className={styles.cardLink} onClick={() => setShowCard(true)}>
+                Ver stats <ChevronRight size={14} />
+              </button>
+            )}
           </div>
           {career === undefined ? (
             <p className={styles.emptyText}>Carregando...</p>
@@ -216,6 +224,7 @@ export default function ProfilePage() {
       </div>
 
       <BottomNav />
+      {showCard && user && <PlayerModal uid={user.uid} onClose={() => setShowCard(false)} />}
     </main>
   )
 }

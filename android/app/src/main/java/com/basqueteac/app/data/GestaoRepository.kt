@@ -382,3 +382,13 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
     }
 
 }
+
+/** Próximo treino planejado (hoje ou depois) das turmas do atleta, com a turma (horário e local). */
+suspend fun proximoTreinoDe(categorias: Collection<String>, orgId: String = OrgRepository.ORG_ID): Pair<PlanoTreino, CategoriaGestao?>? {
+    if (categorias.isEmpty()) return null
+    val repo = GestaoRepository(orgId)
+    val hoje = java.time.LocalDate.now(ZONA).toString()
+    val plano = repo.planos(categorias).filter { it.data >= hoje }.minByOrNull { it.data } ?: return null
+    val turma = runCatching { repo.categorias().firstOrNull { it.id == plano.categoryId } }.getOrNull()
+    return plano to turma
+}
