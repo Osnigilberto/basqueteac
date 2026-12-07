@@ -2,10 +2,10 @@
 
 import { Award } from 'lucide-react'
 import {
-  evaluateElbowAngle,
-  evaluateReleaseTime,
-  evaluateLegAngle,
-  evaluateReleaseAngle,
+  drillFocus,
+  summaryTile,
+  evaluateRepeat,
+  shotCue,
   formatShotLine,
   shotPct,
   handlesMode as findHandlesMode,
@@ -54,7 +54,7 @@ export default function TrainingSummary({
     : shots.map((s) => ({
         key: s.id,
         value: s.releaseTime || 0,
-        color: evaluateElbowAngle(s.elbowAngle).color,
+        color: shotCue(drill.id, s).color,
         mark: s.made == null ? null : s.made ? '✓' : '✗',
       }))
   const maxBar = Math.max(1, ...bars.map((b) => b.value))
@@ -87,27 +87,18 @@ export default function TrainingSummary({
         ...(summary.wrongHand ? [{ label: 'Mão errada', value: summary.wrongHand, unit: '' }] : []),
       ]
     : [
+        ...drillFocus(drill.id).map((k) => summaryTile(k, summary)),
         {
-          label: 'Tempo de soltura',
-          value: summary.avgReleaseTime != null ? (summary.avgReleaseTime / 1000).toFixed(2) : '--',
-          unit: 's',
-          ev: evaluateReleaseTime(summary.avgReleaseTime),
+          label: 'Repetição',
+          value: summary.repeatScore ?? '--',
+          unit: '',
+          ev: summary.repeatScore != null ? evaluateRepeat(summary.repeatScore) : null,
+          hint: 'precisa de 2+ arremessos',
         },
-        { label: 'Ângulo das pernas', value: summary.avgLegAngle ?? '--', unit: '°', ev: evaluateLegAngle(summary.avgLegAngle) },
-        {
-          label: 'Ângulo de soltura',
-          value: summary.avgReleaseAngle ?? '--',
-          unit: '°',
-          ev: evaluateReleaseAngle(summary.avgReleaseAngle),
-        },
-        {
-          label: 'Cotovelo (set point)',
-          value: summary.avgElbowAngle ?? '--',
-          unit: '°',
-          ev: summary.avgElbowAngle != null ? evaluateElbowAngle(summary.avgElbowAngle) : null,
-        },
-        { label: 'Maior salto', value: summary.maxJump ?? '--', unit: 'cm', hint: 'estimado' },
+        { label: 'Arremessos perfeitos', value: summary.perfectShots ?? 0, unit: '', hint: `${summary.perfectPct ?? 0}% da sessão` },
+        ...(drillFocus(drill.id).includes('jump') ? [] : [{ label: 'Maior salto', value: summary.maxJump ?? '--', unit: 'cm', hint: 'estimado' }]),
       ]
+  const correction = !isTargets && summary.mainCorrection
 
   return (
     <div className={styles.wrapper} style={{ '--drill-color': drill.color }}>
@@ -170,6 +161,18 @@ export default function TrainingSummary({
           </>
         )}
 
+        {!isTargets && summary.totalReps > 0 && (
+          <div className={styles.correction} style={{ '--fix-color': correction ? '#F59E0B' : '#34C759' }}>
+            <span className={styles.correctionLabel}>{correction ? 'Principal correção' : 'Mecânica'}</span>
+            <strong>{correction ? correction.text : 'Nenhuma correção: repita esse movimento!'}</strong>
+            {correction && (
+              <span className={styles.correctionCount}>
+                apareceu em {correction.count} de {summary.totalReps} arremessos
+              </span>
+            )}
+          </div>
+        )}
+
         <div className={styles.sectionTitle}>{isTargets ? 'Desempenho' : 'Shot Science'}</div>
         <div className={styles.tiles}>
           {tiles.map((t) => (
@@ -212,9 +215,9 @@ export default function TrainingSummary({
             )}
             {!isTargets && (
               <div className={styles.legend}>
-                <span><i style={{ background: '#34C759' }} /> Cotovelo ideal</span>
-                <span><i style={{ background: '#F59E0B' }} /> Fechado</span>
-                <span><i style={{ background: '#FF3B30' }} /> Aberto</span>
+                <span><i style={{ background: '#34C759' }} /> Perfeito</span>
+                <span><i style={{ background: '#F59E0B' }} /> Ajuste</span>
+                <span><i style={{ background: '#FF3B30' }} /> Corrigir</span>
               </div>
             )}
           </>

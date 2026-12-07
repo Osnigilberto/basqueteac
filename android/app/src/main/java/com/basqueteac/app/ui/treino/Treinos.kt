@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -81,10 +82,10 @@ import com.basqueteac.app.data.TOTAL_ESTRELAS
 import com.basqueteac.app.data.TreinoStore
 import com.basqueteac.app.data.ZONA
 import com.basqueteac.app.data.ZONAS
-import com.basqueteac.app.data.avaliaArco
-import com.basqueteac.app.data.avaliaCotovelo
-import com.basqueteac.app.data.avaliaPernas
-import com.basqueteac.app.data.avaliaSoltura
+import com.basqueteac.app.data.avaliaRepeticao
+import com.basqueteac.app.data.cartaoMedida
+import com.basqueteac.app.data.dicaArremesso
+import com.basqueteac.app.data.focoDrill
 import com.basqueteac.app.data.desafio
 import com.basqueteac.app.data.desafiosDe
 import com.basqueteac.app.data.drill
@@ -537,6 +538,19 @@ private fun ResumoTreino(
                 }
             }
 
+            if (!d.alvos && resumo.totalReps > 0) {
+                val corr = resumo.mainCorrection
+                val corFix = if (corr != null) Color(0xFFF59E0B) else Color(0xFF34C759)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(corFix.copy(alpha = 0.12f), RoundedCornerShape(14.dp))) {
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(corFix, RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp)))
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (corr != null) "PRINCIPAL CORREÇÃO" else "MECÂNICA", color = corFix, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(corr?.texto ?: "Nenhuma correção: repita esse movimento!", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        if (corr != null) Text("apareceu em ${corr.vezes} de ${resumo.totalReps} arremessos", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                    }
+                }
+            }
+
             Text(if (d.alvos) "Desempenho" else "Ciência do arremesso", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val tiles: List<Triple<String, String, Pair<String?, Long?>>> = if (d.alvos) listOf(
                 Triple("Reação média", resumo.avgReaction?.let { seg(it) + "s" } ?: "--", null to null),
@@ -546,13 +560,17 @@ private fun ResumoTreino(
                 Triple("Mão esquerda", resumo.leftAvgReaction?.let { seg(it) + "s" } ?: "--", "${resumo.leftHits} alvos" to 0xFF3B82F6),
                 Triple("Mão direita", resumo.rightAvgReaction?.let { seg(it) + "s" } ?: "--", "${resumo.rightHits} alvos" to 0xFFF4541B),
                 Triple("Ritmo", if (resumo.durationMs > 1000) "${(resumo.totalReps * 60000.0 / resumo.durationMs).toInt()}/min" else "--", null to null),
-            ) + (if (resumo.wrongHand > 0) listOf(Triple("Mão errada", "${resumo.wrongHand}", null to null)) else emptyList()) else listOf(
-                Triple("Tempo de soltura", resumo.avgReleaseTime?.let { seg(it) + "s" } ?: "--", avaliaSoltura(resumo.avgReleaseTime).let { it.rotulo to it.cor }),
-                Triple("Ângulo das pernas", resumo.avgLegAngle?.let { "$it°" } ?: "--", avaliaPernas(resumo.avgLegAngle).let { it.rotulo to it.cor }),
-                Triple("Ângulo de soltura", resumo.avgReleaseAngle?.let { "$it°" } ?: "--", avaliaArco(resumo.avgReleaseAngle).let { it.rotulo to it.cor }),
-                Triple("Cotovelo (set point)", resumo.avgElbowAngle?.let { "$it°" } ?: "--", avaliaCotovelo(resumo.avgElbowAngle).let { it.rotulo to it.cor }),
-                Triple("Maior salto", resumo.maxJump?.let { "${it}cm" } ?: "--", "estimado" to null),
-            )
+            ) + (if (resumo.wrongHand > 0) listOf(Triple("Mão errada", "${resumo.wrongHand}", null to null)) else emptyList()) else {
+                // As medidas deste treino (mesmas do web), repetição, perfeitos e salto
+                val campos = resumo.campos()
+                val foco = focoDrill(d.id)
+                foco.map { k -> cartaoMedida(k) { (campos[it] as? Number)?.toInt() }.let { c -> Triple(c.titulo, c.valor, c.nota to c.cor) } } +
+                    listOf(
+                        Triple("Repetição", resumo.repeatScore?.toString() ?: "--", avaliaRepeticao(resumo.repeatScore).let { (if (resumo.repeatScore == null) "precisa de 2+ arremessos" else it.rotulo) to (if (resumo.repeatScore == null) null else it.cor) }),
+                        Triple("Arremessos perfeitos", "${resumo.perfectShots}", "${resumo.perfectPct}% da sessão" to null),
+                    ) +
+                    (if ("jump" in foco) emptyList() else listOf(Triple("Maior salto", resumo.maxJump?.let { "${it}cm" } ?: "--", "estimado" to null)))
+            }
             tiles.chunked(2).forEach { par ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     par.forEach { (rot, valor, av) ->
@@ -572,7 +590,7 @@ private fun ResumoTreino(
 
             // Handles: barras na cor da mão que tocou (azul esquerda, laranja direita)
             val barras = if (d.alvos) bruto.acertos.map { it.reacao to corDaMao(it.mao ?: "left") }
-            else bruto.arremessos.map { (it.releaseTime ?: 0) to Color(avaliaCotovelo(it.elbowAngle).cor) }
+            else bruto.arremessos.map { (it.releaseTime ?: 0) to Color(dicaArremesso(d.id, it).cor) }
             if (barras.isNotEmpty()) {
                 Text(
                     if (d.alvos) "Tempo de reação por alvo" else "Tempo de soltura por arremesso",
@@ -584,7 +602,7 @@ private fun ResumoTreino(
                         Box(Modifier.weight(1f).fillMaxHeight(maxOf(0.06f, v.toFloat() / max)).background(c, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
                     }
                 }
-                if (!d.alvos) Text("● Cotovelo ideal   ● Fechado   ● Aberto", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
+                if (!d.alvos) Text("● Perfeito   ● Ajuste   ● Corrigir", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
                 else Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(corDaMao("left"), RoundedCornerShape(50)))
                     Text(" Mão esquerda   ", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)

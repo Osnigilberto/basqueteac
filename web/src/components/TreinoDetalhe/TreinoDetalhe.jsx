@@ -7,10 +7,9 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import {
   DRILL_TYPES,
-  evaluateElbowAngle,
-  evaluateReleaseTime,
-  evaluateLegAngle,
-  evaluateReleaseAngle,
+  drillFocus,
+  summaryTile,
+  evaluateRepeat,
   formatShotLine,
   shotPct,
   handlesMode as findHandlesMode,
@@ -26,7 +25,6 @@ import styles from './TreinoDetalhe.module.css'
 const JANELA_VIDEO_MS = 3 * 60 * 1000
 
 const seg = (ms) => (ms != null ? `${(ms / 1000).toFixed(2)}s` : '--')
-const graus = (v) => (v != null ? `${v}°` : '--')
 
 function quando(seconds) {
   if (!seconds) return ''
@@ -118,20 +116,18 @@ export default function TreinoDetalhe({ sessao: s, uid, onClose }) {
         s.wrongHand > 0 && { label: 'Mão errada', value: s.wrongHand },
       ]
     : [
-        { label: 'Tempo de soltura', value: seg(s.avgReleaseTime), ev: evaluateReleaseTime(s.avgReleaseTime) },
-        { label: 'Ângulo das pernas', value: graus(s.avgLegAngle), ev: evaluateLegAngle(s.avgLegAngle) },
-        { label: 'Ângulo de soltura', value: graus(s.avgReleaseAngle), ev: evaluateReleaseAngle(s.avgReleaseAngle) },
-        {
-          label: 'Cotovelo (set point)',
-          value: graus(s.avgElbowAngle),
-          ev: s.avgElbowAngle != null ? evaluateElbowAngle(s.avgElbowAngle) : null,
-        },
+        // Treinos antigos não têm as medidas novas: só mostra as que existem
+        ...drillFocus(s.drillId)
+          .map((k) => summaryTile(k, s))
+          .filter((t) => t.value !== '--')
+          .map((t) => ({ label: t.label, value: `${t.value}${t.unit}`, ev: t.ev })),
+        s.repeatScore != null && { label: 'Repetição', value: s.repeatScore, ev: evaluateRepeat(s.repeatScore) },
+        s.perfectShots != null && { label: 'Arremessos perfeitos', value: `${s.perfectShots} de ${s.totalReps}` },
         { label: 'Cotovelo ideal', value: `${s.idealReps ?? 0} de ${s.totalReps}` },
         s.releaseIdealPct != null && { label: 'Arco ideal', value: `${s.releaseIdealPct}%` },
         s.legIdealPct != null && { label: 'Pernas ideais', value: `${s.legIdealPct}%` },
         s.cleanStreak != null && { label: 'Mecânica limpa seguida', value: s.cleanStreak },
         s.maxJump != null && { label: 'Maior salto', value: `${s.maxJump}cm`, note: 'estimado' },
-        s.avgJump != null && { label: 'Salto médio', value: `${s.avgJump}cm`, note: 'estimado' },
       ]
 
   return (
@@ -189,6 +185,16 @@ export default function TreinoDetalhe({ sessao: s, uid, onClose }) {
             </div>
           )}
         </div>
+
+        {!isTargets && s.mainCorrection?.text && (
+          <div className={styles.correction}>
+            <span>Principal correção</span>
+            <strong>{s.mainCorrection.text}</strong>
+            <small>
+              em {s.mainCorrection.count} de {s.totalReps} arremessos
+            </small>
+          </div>
+        )}
 
         <div className={styles.tiles}>
           {tiles.filter(Boolean).map((t) => (

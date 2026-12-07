@@ -11,6 +11,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Treino com câmera e desafios: port de web/src/lib/biomechanics.js,
@@ -43,7 +44,7 @@ val DRILLS = listOf(
         "free_shooting", "shooting", null, "environment", "Arremesso Livre", "Livre", "Any Spot", 0xFF14B8A6, "🏀",
         "Arremesse de onde quiser, no seu ritmo. A IA mede cada bola, não importa a distância.",
         "Varie as posições à vontade, mas repita sempre a mesma mecânica: dip, set point e extensão completa.",
-        listOf("Tempo de soltura", "Ângulo de soltura", "Cotovelo"), 20, listOf(10, 20, 30),
+        listOf("Cotovelo", "Arco", "Follow-through"), 20, listOf(10, 20, 30),
         Triple(
             "“Não importa de onde, a mecânica foi a mesma em cada bola. É isso que transforma treino em cesta no jogo!”",
             "“Boa sessão! Agora busque repetir o mesmo movimento em todas as posições, a consistência vem daí.”",
@@ -54,7 +55,7 @@ val DRILLS = listOf(
         "three_pointer", "shooting", "3PT", "environment", "Arremesso de 3 Pontos", "3 Pontos", "Long Range", 0xFFD94315, "🎯",
         "Foco na transferência de energia das pernas (The Dip) e arco alto de parábola.",
         "Flexione os joelhos (~100°) e empurre a bola para cima criando uma parábola alta.",
-        listOf("Tempo de soltura", "Ângulo das pernas", "Salto"), 15, listOf(10, 15, 25),
+        listOf("Pernas", "Arco", "Soltura"), 15, listOf(10, 15, 25),
         Triple(
             "“A bola de 3 não se arremessa só com os braços, se arremessa com a força que sobe do chão. Esse arco alto foi cirúrgico!”",
             "“Bom esforço! Flexione um pouco mais os joelhos antes de subir para a bola não perder força no final.”",
@@ -65,7 +66,7 @@ val DRILLS = listOf(
         "mid_range", "shooting", "2PT", "environment", "Mid-Range (Meia Distância)", "Mid-Range", "Quick Release", 0xFFF59E0B, "⚡",
         "Subida rápida e soltura no ponto mais alto para fugir de tocos na zona pintada.",
         "Mantenha o cotovelo apontado para o aro e solte a bola no ápice do salto com agilidade.",
-        listOf("Tempo de soltura", "Ângulo de soltura", "Salto"), 15, listOf(10, 15, 20),
+        listOf("Soltura", "Topo do salto", "Cotovelo"), 15, listOf(10, 15, 20),
         Triple(
             "“A meia distância é a marca dos mestres da quadra. Subida rápida, ponto alto de soltura e zero chances para o toco!”",
             "“Mantenha a compostura na parada. Não apresse a soltura antes de atingir o topo do salto.”",
@@ -76,7 +77,7 @@ val DRILLS = listOf(
         "layup", "shooting", "2PT", "environment", "Bandeja & Passada", "Bandeja", "Passada 1-2", 0xFF34C759, "🏃",
         "Sincronia de passadas, elevação do joelho guia e mão suave no aro.",
         "Dê as duas passadas e eleve bem o joelho correspondente ao braço da bandeja.",
-        listOf("Salto", "Ângulo de soltura", "Cotovelo"), 10, listOf(10, 16, 20),
+        listOf("Joelho", "Salto", "Topo do salto"), 10, listOf(10, 16, 20),
         Triple(
             "“Bandeja impecável! Joelho alto para proteger a bola e toque suave de vidro. Dois pontos fáceis!”",
             "“Atenção ao joelho guia: eleve mais a perna no segundo tempo para ganhar impulsão vertical!”",
@@ -98,7 +99,7 @@ val DRILLS = listOf(
         "free_throw", "shooting", "LL", "environment", "Lance Livre", "Lance Livre", "Mecânica Pura", 0xFF8B5CF6, "🎖️",
         "Rotina idêntica, equilíbrio estático e consistência milimétrica do cotovelo.",
         "Pés plantados na linha, respiração profunda e a mesma mecânica exata a cada arremesso.",
-        listOf("Cotovelo", "Tempo de soltura", "Ângulo das pernas"), 10, listOf(10, 20, 30),
+        listOf("Cotovelo", "Equilíbrio", "Follow-through"), 10, listOf(10, 20, 30),
         Triple(
             "“O lance livre é foco mental e disciplina pura. Silêncio na mente e repetição no corpo. Nota 10!”",
             "“Mantenha a rotina idêntica a cada bola. Respire antes de soltar e mantenha a mão na cesta.”",
@@ -155,6 +156,158 @@ fun avaliaArco(a: Int?): Avaliacao = when {
     else -> Avaliacao("vertical", "Muito vertical", AMBAR)
 }
 
+/** Follow-through: quanto tempo o braço ficou estendido depois da soltura ("mão na cesta"). */
+fun avaliaFollow(ms: Int?): Avaliacao = when {
+    ms == null -> Avaliacao("unknown", "--", CINZA)
+    ms >= 400 -> Avaliacao("ideal", "Mão na cesta", VERDE)
+    ms >= 200 -> Avaliacao("ok", "Curto", AMBAR)
+    else -> Avaliacao("short", "Sem follow-through", VERMELHO)
+}
+
+/** Soltura em relação ao topo do salto (ms): + depois do topo, - antes. */
+fun avaliaTopo(ms: Int?): Avaliacao = when {
+    ms == null -> Avaliacao("unknown", "--", CINZA)
+    abs(ms) <= 120 -> Avaliacao("ideal", "No topo", VERDE)
+    ms < 0 -> Avaliacao("rising", "Subindo", AMBAR)
+    else -> Avaliacao("falling", "Caindo", VERMELHO)
+}
+
+/** Joelho da frente na bandeja: ângulo ombro-quadril-joelho (menor = coxa mais alta). */
+fun avaliaJoelhoFrente(a: Int?): Avaliacao = when {
+    a == null -> Avaliacao("unknown", "--", CINZA)
+    a <= 115 -> Avaliacao("ideal", "Joelho alto", VERDE)
+    a <= 145 -> Avaliacao("ok", "Suba mais", AMBAR)
+    else -> Avaliacao("low", "Joelho baixo", VERMELHO)
+}
+
+/** Lance livre: pés no chão (salto até 5 cm). */
+fun avaliaEquilibrio(cm: Int?): Avaliacao = when {
+    cm == null -> Avaliacao("unknown", "--", CINZA)
+    cm <= 5 -> Avaliacao("ideal", "Pés no chão", VERDE)
+    cm <= 12 -> Avaliacao("ok", "Pulou um pouco", AMBAR)
+    else -> Avaliacao("jumped", "Pulou", VERMELHO)
+}
+
+/** Bandeja: subida (cm estimados). */
+fun avaliaSalto(cm: Int?): Avaliacao = when {
+    cm == null -> Avaliacao("unknown", "--", CINZA)
+    cm >= 25 -> Avaliacao("ideal", "Subida forte", VERDE)
+    cm >= 12 -> Avaliacao("ok", "Pode subir mais", AMBAR)
+    else -> Avaliacao("low", "Subida baixa", VERMELHO)
+}
+
+/** Repetição do movimento (0–100). */
+fun avaliaRepeticao(n: Int?): Avaliacao = when {
+    n == null -> Avaliacao("unknown", "--", CINZA)
+    n >= 80 -> Avaliacao("ideal", "Movimento repetido", VERDE)
+    n >= 55 -> Avaliacao("ok", "Varia um pouco", AMBAR)
+    else -> Avaliacao("varies", "Cada bola de um jeito", VERMELHO)
+}
+
+/**
+ * Uma medida do arremesso: como ler, avaliar e a dica quando não está ideal (por status).
+ * Mesmos textos do SHOT_MEASURES do web.
+ */
+class Medida(
+    val chave: String,
+    val rotulo: String,
+    val titulo: String,
+    val unidade: String,
+    val ler: (Arremesso) -> Int?,
+    val avalia: (Int?) -> Avaliacao,
+    val dicas: Map<String, String>,
+) {
+    /** Valor pronto para mostrar ("0.52", "92", "No topo") */
+    fun formata(a: Arremesso?): String {
+        val v = a?.let(ler) ?: return "--"
+        return when {
+            chave == "peak" -> avalia(v).rotulo
+            unidade == "s" -> String.format(java.util.Locale.US, "%.2f", v / 1000.0)
+            else -> "$v"
+        }
+    }
+}
+
+val MEDIDAS: Map<String, Medida> = listOf(
+    Medida("elbow", "Cotovelo", "Cotovelo (set point)", "°", { it.elbowAngle }, ::avaliaCotovelo,
+        mapOf("open" to "Cotovelo aberto: aponte o cotovelo para o aro", "closed" to "Cotovelo fechado: abra um pouco o braço")),
+    Medida("arc", "Arco", "Ângulo de soltura", "°", { it.releaseAngle }, ::avaliaArco,
+        mapOf("flat" to "Arco baixo: solte a bola mais para cima", "vertical" to "Muito vertical: empurre a bola para a cesta")),
+    Medida("legs", "Pernas", "Ângulo das pernas", "°", { it.legAngle }, ::avaliaPernas,
+        mapOf("shallow" to "Use as pernas: flexione mais os joelhos", "deep" to "Agachou demais: dip mais curto")),
+    Medida("release", "Soltura", "Tempo de soltura", "s", { it.releaseTime }, ::avaliaSoltura,
+        mapOf("slow" to "Soltura lenta: do dip à soltura num movimento só", "ok" to "Soltura média: solte mais rápido")),
+    Medida("follow", "Follow", "Follow-through", "s", { it.followThrough }, ::avaliaFollow,
+        mapOf("short" to "Segure o follow-through: mão na cesta", "ok" to "Segure a mão lá em cima um pouco mais")),
+    Medida("peak", "Topo", "Soltura no topo", "", { it.peakTiming }, ::avaliaTopo,
+        mapOf("rising" to "Soltou subindo: espere o topo do salto", "falling" to "Soltou caindo: solte no topo do salto")),
+    Medida("knee", "Joelho", "Joelho da frente", "°", { it.kneeDrive }, ::avaliaJoelhoFrente,
+        mapOf("low" to "Suba o joelho da frente na bandeja", "ok" to "Joelho da frente mais alto")),
+    Medida("jump", "Salto", "Salto médio", "cm", { it.jump }, ::avaliaSalto,
+        mapOf("low" to "Suba mais forte na bandeja", "ok" to "Dá para subir mais")),
+    Medida("balance", "Equilíbrio", "Equilíbrio", "cm", { it.jump }, ::avaliaEquilibrio,
+        mapOf("jumped" to "No lance livre, pés no chão", "ok" to "Fique firme: não pule no lance livre")),
+).associateBy { it.chave }
+
+/**
+ * Medidas de cada treino, na ordem de importância: as 4 primeiras aparecem
+ * ao vivo e a dica de cada arremesso corrige a primeira que não estiver ideal.
+ */
+val FOCO_DRILL = mapOf(
+    "free_shooting" to listOf("elbow", "arc", "follow", "release", "legs"),
+    "three_pointer" to listOf("legs", "arc", "release", "follow", "elbow"),
+    "mid_range" to listOf("release", "peak", "elbow", "arc", "follow"),
+    "layup" to listOf("knee", "jump", "peak", "arc"),
+    "free_throw" to listOf("elbow", "balance", "arc", "follow", "legs"),
+)
+
+fun focoDrill(id: String?): List<String> = FOCO_DRILL[id] ?: FOCO_DRILL.getValue("free_shooting")
+
+/** Dica de um arremesso: a correção mais importante do treino. chave null = perfeito. */
+data class Dica(val chave: String?, val status: String, val texto: String, val cor: Long)
+
+fun dicaArremesso(drillId: String?, a: Arremesso): Dica {
+    for (k in focoDrill(drillId)) {
+        val m = MEDIDAS.getValue(k)
+        val v = m.ler(a) ?: continue
+        val ev = m.avalia(v)
+        val texto = m.dicas[ev.status]
+        if (ev.status != "ideal" && texto != null) return Dica(k, ev.status, texto, ev.cor)
+    }
+    return Dica(null, "ideal", "Perfeito! Repita esse movimento", VERDE)
+}
+
+/** Desvio padrão arredondado (quanto o movimento muda de um arremesso para outro). */
+private fun espalhamento(v: List<Int?>): Int? {
+    val x = v.filterNotNull()
+    if (x.size < 2) return null
+    val m = x.average()
+    return sqrt(x.sumOf { (it - m) * (it - m) } / x.size).roundToInt()
+}
+
+/** Repetição (0–100): variação de até 3° no cotovelo e no arco vale 100; cada grau a mais tira 6. */
+fun notaRepeticao(arremessos: List<Arremesso>): Int? {
+    val e = espalhamento(arremessos.map { it.elbowAngle })
+    val a = espalhamento(arremessos.map { it.releaseAngle })
+    if (e == null && a == null) return null
+    val d = ((e ?: a!!) + (a ?: e!!)) / 2.0
+    return (100 - maxOf(0.0, d - 3) * 6).roundToInt().coerceIn(0, 100)
+}
+
+/** Correção que mais apareceu na sessão. */
+data class Correcao(val chave: String, val texto: String, val vezes: Int)
+
+fun principalCorrecao(drillId: String?, arremessos: List<Arremesso>): Correcao? {
+    val conta = LinkedHashMap<String, Correcao>()
+    for (a in arremessos) {
+        val d = dicaArremesso(drillId, a)
+        val k = d.chave ?: continue
+        val id = "$k:${d.status}"
+        conta[id] = conta[id]?.let { it.copy(vezes = it.vezes + 1) } ?: Correcao(k, d.texto, 1)
+    }
+    return conta.values.maxByOrNull { it.vezes }
+}
+
 // ============================================================ pose
 
 /** Ponto do corpo normalizado (0..1 na largura/altura da imagem) e confiança. */
@@ -184,7 +337,10 @@ private fun angulo(a: P2, b: P2, c: P2): Int {
     return g.roundToInt()
 }
 
-/** Um arremesso detectado. `made` é marcado pelo atleta (cesta/erro). */
+/**
+ * Um arremesso detectado. `made` é marcado pelo atleta (cesta/erro).
+ * jump, peakTiming, followThrough e kneeDrive chegam ~600 ms depois (no `completo`).
+ */
 data class Arremesso(
     val id: Int,
     val t: Long,
@@ -194,22 +350,41 @@ data class Arremesso(
     val releaseAngle: Int,
     val made: Boolean? = null,
     val jump: Int? = null,
+    /** + = soltou depois do topo do salto (caindo), - = antes (subindo). Só com salto ≥ 5 cm. */
+    val peakTiming: Int? = null,
+    /** Quanto tempo (ms) o braço ficou estendido depois da soltura. */
+    val followThrough: Int? = null,
+    /** Bandeja: menor ângulo ombro-quadril-joelho do lado oposto (menor = joelho mais alto). */
+    val kneeDrive: Int? = null,
 )
 
 data class Leitura(val fase: String, val cotovelo: Int?, val joelho: Int?, val solto: Arremesso?, val completo: Arremesso?)
 
-/** Rastreador de arremessos quadro a quadro (Shot Science). */
+// Set point: faixa larga de propósito (cotovelo aberto ou fechado também conta e a dica corrige)
+private const val SET_MIN = 50
+private const val SET_MAX = 130
+private const val SOLTURA_COTOVELO = 140
+// Depois da soltura, observa o corpo por mais este tempo (salto, topo, follow-through)
+private const val DEPOIS_MS = 600L
+
+/** Rastreador de arremessos quadro a quadro (Shot Science) — mesmas regras do createShotTracker do web. */
 class RastreadorArremesso(mao: String) {
     private val idx = Idx.lado(mao)
+    // Perna de impulsão da bandeja: o joelho que sobe é o do lado oposto à mão
+    private val oposto = Idx.lado(if (mao == "left") "right" else "left")
     private var fase = "IDLE"
-    private data class Quadro(val t: Long, val pulsoY: Double, val joelho: Int?, val quadrilY: Double?)
+    private data class Quadro(val t: Long, val pulsoY: Double, val joelho: Int?, val quadrilY: Double?, val coxa: Int?)
     private val buffer = ArrayDeque<Quadro>()
     private var cotoveloSet: Int? = null
     private var setEm = 0L
     private var esperaAte = 0L
     private var pendente: Arremesso? = null
     private var pendMinQuadril: Double? = null
+    private var pendMinQuadrilEm: Long? = null
     private var pendTronco: Double? = null
+    private var pendMinCoxa: Int? = null
+    private var pendSegura = 0L
+    private var pendSegurando = false
     private var pendFim = 0L
     private var baseQuadril: Double? = null
     private var contador = 0
@@ -217,6 +392,7 @@ class RastreadorArremesso(mao: String) {
     fun update(lm: List<Ponto>?, t: Long, aspect: Double): Leitura {
         if (lm == null) return Leitura(fase, null, null, null, null)
         fun p(k: String) = lm.getOrNull(idx.getValue(k))
+        fun o(k: String) = lm.getOrNull(oposto.getValue(k))
         val sh = p("shoulder"); val el = p("elbow"); val wr = p("wrist")
         val hp = p("hip"); val kn = p("knee"); val an = p("ankle")
         if (!visivel(sh) || !visivel(el) || !visivel(wr)) return Leitura(fase, null, null, null, null)
@@ -227,27 +403,45 @@ class RastreadorArremesso(mao: String) {
         val joelho = if (temPerna) angulo(q(hp!!), q(kn!!), q(an!!)) else null
         val quadrilY = if (visivel(hp)) hp!!.y.toDouble() else null
         val tronco = if (visivel(hp)) hypot(ombro.x - hp!!.x * aspect, ombro.y - hp.y) else null
+        val oSh = o("shoulder"); val oHp = o("hip"); val oKn = o("knee")
+        // Joelho da frente na bandeja: ângulo ombro-quadril-joelho (menor = coxa mais alta)
+        val coxa = if (visivel(oSh, 0.3f) && visivel(oHp, 0.3f) && visivel(oKn, 0.3f)) angulo(q(oSh!!), q(oHp!!), q(oKn!!)) else null
+        val estendido = cotovelo >= SOLTURA_COTOVELO && pulso.y < ombro.y
 
         var solto: Arremesso? = null
         var completo: Arremesso? = null
 
-        buffer.addLast(Quadro(t, pulso.y, joelho, quadrilY))
+        buffer.addLast(Quadro(t, pulso.y, joelho, quadrilY, coxa))
         while (buffer.isNotEmpty() && t - buffer.first().t > 2000) buffer.removeFirst()
 
-        if (fase == "IDLE" && quadrilY != null && (joelho == null || joelho >= 160)) {
+        // Linha de base do quadril: só atualiza parado e em pé
+        if (fase == "IDLE" && pendente == null && quadrilY != null && (joelho == null || joelho >= 160)) {
             baseQuadril = baseQuadril?.let { it * 0.9 + quadrilY * 0.1 } ?: quadrilY
         }
 
+        // Depois da soltura: topo do salto, joelho da bandeja e quanto tempo o braço ficou estendido
         pendente?.let { pend ->
-            if (quadrilY != null && (pendMinQuadril == null || quadrilY < pendMinQuadril!!)) pendMinQuadril = quadrilY
+            if (quadrilY != null && (pendMinQuadril == null || quadrilY < pendMinQuadril!!)) {
+                pendMinQuadril = quadrilY; pendMinQuadrilEm = t
+            }
             if (tronco != null && pendTronco == null) pendTronco = tronco
+            if (coxa != null) pendMinCoxa = minOf(pendMinCoxa ?: coxa, coxa)
+            if (pendSegurando) {
+                if (estendido) pendSegura = t - pend.t else pendSegurando = false
+            }
             if (t >= pendFim) {
                 val base = baseQuadril; val min = pendMinQuadril; val tl = pendTronco
                 val salto = if (base != null && min != null && tl != null && tl > 0) {
                     val cm = (base - min) / tl * TRONCO_CM
                     if (cm < 3) 0 else minOf(120, cm.roundToInt())
                 } else null
-                completo = pend.copy(jump = salto)
+                val topo = pendMinQuadrilEm
+                completo = pend.copy(
+                    jump = salto,
+                    peakTiming = if (salto != null && salto >= 5 && topo != null) (pend.t - topo).toInt() else null,
+                    followThrough = pendSegura.toInt(),
+                    kneeDrive = pendMinCoxa,
+                )
                 pendente = null
             }
         }
@@ -258,24 +452,29 @@ class RastreadorArremesso(mao: String) {
         }
 
         val bracoAlto = pulso.y < ombro.y + 0.1
-        if (cotovelo in 70..115 && bracoAlto) {
+        // O ângulo do set point vale só com o pulso acima do ombro (no dip o cotovelo fica bem mais fechado)
+        val acimaOmbro = pulso.y < ombro.y
+        if (cotovelo in SET_MIN..SET_MAX && bracoAlto) {
             if (fase == "IDLE") {
-                fase = "SET_POINT"; setEm = t; cotoveloSet = cotovelo
-            } else if (fase == "SET_POINT") {
+                fase = "SET_POINT"; setEm = t; cotoveloSet = if (acimaOmbro) cotovelo else null
+            } else if (fase == "SET_POINT" && acimaOmbro) {
                 cotoveloSet = minOf(cotoveloSet ?: cotovelo, cotovelo)
             }
         }
         if (fase == "SET_POINT" && t - setEm > 2500) {
             fase = "IDLE"; cotoveloSet = null
         }
-        if (fase == "SET_POINT" && cotovelo >= 145 && pulso.y < ombro.y) {
+        if (fase == "SET_POINT" && estendido) {
             val janela = buffer.filter { t - it.t <= 1500 }
             val dip = janela.maxByOrNull { it.pulsoY }
             val soltura = dip?.let { (t - it.t).toInt().coerceIn(150, 1500) }
             val pernas = janela.mapNotNull { it.joelho }.minOrNull()
+            val coxas = buffer.filter { t - it.t <= 800 }.mapNotNull { it.coxa }
             val arco = Math.toDegrees(atan2(ombro.y - pulso.y, abs(pulso.x - ombro.x))).roundToInt()
             val a = Arremesso(++contador, t, cotoveloSet, soltura, pernas, arco)
-            pendente = a; pendMinQuadril = quadrilY; pendTronco = tronco; pendFim = t + 450
+            pendente = a; pendMinQuadril = quadrilY; pendMinQuadrilEm = if (quadrilY != null) t else null
+            pendTronco = tronco; pendMinCoxa = coxas.minOrNull(); pendSegura = 0L; pendSegurando = true
+            pendFim = t + DEPOIS_MS
             solto = a
             fase = "RELEASE"; esperaAte = t + 900; cotoveloSet = null
         }
@@ -511,6 +710,16 @@ data class Resumo(
     val rightHits: Int = 0,
     val leftAvgReaction: Int? = null,
     val rightAvgReaction: Int? = null,
+    // Análise por treino (arremesso)
+    val perfectShots: Int = 0,
+    val perfectPct: Int = 0,
+    val repeatScore: Int? = null,
+    val avgFollowThrough: Int? = null,
+    val followIdealPct: Int = 0,
+    val peakIdealPct: Int? = null,
+    val avgKneeDrive: Int? = null,
+    val kneeIdealPct: Int? = null,
+    val mainCorrection: Correcao? = null,
 ) {
     /** Campos gravados no Firestore (mesmos nomes do web). */
     fun campos(): Map<String, Any?> = if (modo == "targets") mapOf(
@@ -523,6 +732,10 @@ data class Resumo(
         "makes" to makes, "attempts" to attempts, "avgReleaseTime" to avgReleaseTime, "avgLegAngle" to avgLegAngle,
         "avgReleaseAngle" to avgReleaseAngle, "avgElbowAngle" to avgElbowAngle, "maxJump" to maxJump, "avgJump" to avgJump,
         "releaseIdealPct" to releaseIdealPct, "legIdealPct" to legIdealPct, "cleanStreak" to cleanStreak, "durationMs" to durationMs,
+        "perfectShots" to perfectShots, "perfectPct" to perfectPct, "repeatScore" to repeatScore,
+        "avgFollowThrough" to avgFollowThrough, "followIdealPct" to followIdealPct, "peakIdealPct" to peakIdealPct,
+        "avgKneeDrive" to avgKneeDrive, "kneeIdealPct" to kneeIdealPct,
+        "mainCorrection" to mainCorrection?.let { mapOf("key" to it.chave, "text" to it.texto, "count" to it.vezes) },
     )
 }
 
@@ -554,6 +767,11 @@ fun resumir(
     val ideais = arremessos.count { avaliaCotovelo(it.elbowAngle).status == "ideal" }
     val saltos = arremessos.mapNotNull { it.jump }
     val primeiroRuim = arremessos.indexOfFirst { !arremessoLimpo(it) }
+    val perfeitos = arremessos.count { dicaArremesso(d.id, it).chave == null }
+    fun pctDe(lista: List<Arremesso>, ler: (Arremesso) -> Int?, avalia: (Int?) -> Avaliacao): Int =
+        if (lista.isEmpty()) 0 else (lista.count { ler(it) != null && avalia(ler(it)).status == "ideal" } * 100.0 / lista.size).roundToInt()
+    val comTopo = arremessos.filter { it.peakTiming != null }
+    val comJoelho = arremessos.filter { it.kneeDrive != null }
     return Resumo(
         modo = "shooting", totalReps = n, idealReps = ideais, consistencyScore = pct(ideais),
         makes = arremessos.count { it.made == true },
@@ -567,6 +785,14 @@ fun resumir(
         legIdealPct = pct(arremessos.count { avaliaPernas(it.legAngle).status == "ideal" }),
         cleanStreak = if (primeiroRuim == -1) n else primeiroRuim,
         durationMs = duracao,
+        perfectShots = perfeitos, perfectPct = pct(perfeitos),
+        repeatScore = notaRepeticao(arremessos),
+        avgFollowThrough = media(arremessos.map { it.followThrough }),
+        followIdealPct = pctDe(arremessos, { it.followThrough }, ::avaliaFollow),
+        peakIdealPct = if (comTopo.isEmpty()) null else pctDe(comTopo, { it.peakTiming }, ::avaliaTopo),
+        avgKneeDrive = media(arremessos.map { it.kneeDrive }),
+        kneeIdealPct = if (comJoelho.isEmpty()) null else pctDe(comJoelho, { it.kneeDrive }, ::avaliaJoelhoFrente),
+        mainCorrection = principalCorrecao(d.id, arremessos),
     )
 }
 
@@ -744,6 +970,11 @@ data class TreinoSalvo(
 ) {
     fun int(k: String): Int? = (campos[k] as? Number)?.toInt()
     fun texto(k: String): String? = campos[k] as? String
+    /** Principal correção gravada (treinos novos): texto e quantas vezes apareceu. */
+    fun correcao(): Pair<String, Int>? = (campos["mainCorrection"] as? Map<*, *>)?.let { m ->
+        val t = m["text"] as? String ?: return null
+        t to ((m["count"] as? Number)?.toInt() ?: 0)
+    }
 }
 
 data class HistoricoTreino(val recentes: List<TreinoSalvo>, val total: Int, val reps: Int, val mediaConsistencia: Int?, val zonas: Map<String, Pair<Int, Int>>)
@@ -841,4 +1072,33 @@ class TreinoStore(private val context: Context, private val uid: String) {
         }
         return best
     }
+}
+
+// ============================================================ cartões do resumo por treino
+
+/** Cartão de uma medida no resumo/histórico: título, valor com unidade, nota e cor (null = sem avaliação). */
+data class CartaoMedida(val titulo: String, val valor: String, val nota: String?, val cor: Long?)
+
+/** Média de cada medida no resumo (mesmos nomes gravados no Firestore). */
+private val CAMPO_MEDIA = mapOf(
+    "elbow" to "avgElbowAngle", "arc" to "avgReleaseAngle", "legs" to "avgLegAngle", "release" to "avgReleaseTime",
+    "follow" to "avgFollowThrough", "knee" to "avgKneeDrive", "jump" to "avgJump", "balance" to "avgJump",
+)
+
+/** Igual ao summaryTile do web. `campo` lê um número do resumo pelo nome (Resumo.campos() ou TreinoSalvo). */
+fun cartaoMedida(k: String, campo: (String) -> Int?): CartaoMedida {
+    val m = MEDIDAS.getValue(k)
+    if (k == "peak") {
+        val pct = campo("peakIdealPct")
+        val cor = when { pct == null -> null; pct >= 60 -> VERDE; pct >= 30 -> AMBAR; else -> VERMELHO }
+        return CartaoMedida(m.titulo, pct?.let { "$it%" } ?: "--", pct?.let { "dos arremessos" }, cor)
+    }
+    val v = campo(CAMPO_MEDIA.getValue(k))
+    val valor = when {
+        v == null -> "--"
+        m.unidade == "s" -> String.format(java.util.Locale.US, "%.2fs", v / 1000.0)
+        else -> "$v${m.unidade}"
+    }
+    val ev = v?.let { m.avalia(it) }
+    return CartaoMedida(m.titulo, valor, ev?.rotulo, ev?.cor)
 }

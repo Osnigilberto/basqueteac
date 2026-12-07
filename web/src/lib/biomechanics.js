@@ -19,7 +19,7 @@ export const DRILL_TYPES = {
     color: '#14B8A6',
     description: 'Arremesse de onde quiser, no seu ritmo. A IA mede cada bola, não importa a distância.',
     targetTip: 'Varie as posições à vontade, mas repita sempre a mesma mecânica: dip, set point e extensão completa.',
-    measures: ['Tempo de soltura', 'Ângulo de soltura', 'Cotovelo'],
+    measures: ['Cotovelo', 'Arco', 'Follow-through'],
     defaultReps: 20,
     presetReps: [10, 20, 30],
     quotes: {
@@ -39,7 +39,7 @@ export const DRILL_TYPES = {
     color: '#D94315',
     description: 'Foco na transferência de energia das pernas (The Dip) e arco alto de parábola.',
     targetTip: 'Flexione os joelhos (~100°) e empurre a bola para cima criando uma parábola alta.',
-    measures: ['Tempo de soltura', 'Ângulo das pernas', 'Salto'],
+    measures: ['Pernas', 'Arco', 'Soltura'],
     defaultReps: 15,
     presetReps: [10, 15, 25],
     quotes: {
@@ -59,7 +59,7 @@ export const DRILL_TYPES = {
     color: '#F59E0B',
     description: 'Subida rápida e soltura no ponto mais alto para fugir de tocos na zona pintada.',
     targetTip: 'Mantenha o cotovelo apontado para o aro e solte a bola no ápice do salto com agilidade.',
-    measures: ['Tempo de soltura', 'Ângulo de soltura', 'Salto'],
+    measures: ['Soltura', 'Topo do salto', 'Cotovelo'],
     defaultReps: 15,
     presetReps: [10, 15, 20],
     quotes: {
@@ -79,7 +79,7 @@ export const DRILL_TYPES = {
     color: '#34C759',
     description: 'Sincronia de passadas, elevação do joelho guia e mão suave no aro.',
     targetTip: 'Dê as duas passadas e eleve bem o joelho correspondente ao braço da bandeja.',
-    measures: ['Salto', 'Ângulo de soltura', 'Cotovelo'],
+    measures: ['Joelho', 'Salto', 'Topo do salto'],
     defaultReps: 10,
     presetReps: [10, 16, 20],
     quotes: {
@@ -118,7 +118,7 @@ export const DRILL_TYPES = {
     color: '#8B5CF6',
     description: 'Rotina idêntica, equilíbrio estático e consistência milimétrica do cotovelo.',
     targetTip: 'Pés plantados na linha, respiração profunda e a mesma mecânica exata a cada arremesso.',
-    measures: ['Cotovelo', 'Tempo de soltura', 'Ângulo das pernas'],
+    measures: ['Cotovelo', 'Equilíbrio', 'Follow-through'],
     defaultReps: 10,
     presetReps: [10, 20, 30],
     quotes: {
@@ -176,6 +176,7 @@ const RED = '#FF3B30'
  * Avalia a qualidade do ângulo do cotovelo no ponto de preparação (Set Point).
  */
 export function evaluateElbowAngle(angle) {
+  if (angle == null) return { status: 'unknown', label: '--', color: '#8E8E93' }
   if (angle >= 80 && angle <= 105) {
     return { status: 'ideal', label: 'Excelente (~90°)', color: GREEN }
   }
@@ -237,6 +238,13 @@ const VISIBLE = 0.5
 // Comprimento médio do tronco (ombro -> quadril) de um adulto, usado como
 // régua para converter o deslocamento do quadril em centímetros de salto.
 const TORSO_CM = 50
+// Set point: cotovelo dobrado com a bola perto da cabeça. A faixa é larga de
+// propósito: cotovelo aberto ou fechado também conta (e a dica corrige).
+const SET_MIN = 50
+const SET_MAX = 130
+const RELEASE_ELBOW = 140
+// Depois da soltura, observa o corpo por mais este tempo (salto, topo, follow-through)
+const AFTER_MS = 600
 
 function isVisible(p, min = VISIBLE) {
   return p && (p.visibility == null || p.visibility > min)
@@ -248,10 +256,13 @@ function isVisible(p, min = VISIBLE) {
  *
  * Retorna { phase, elbow, knee, released, completed }:
  *  - released:  arremesso detectado neste quadro (conta imediatamente)
- *  - completed: mesmo arremesso, ~450 ms depois, com o salto já calculado
+ *  - completed: mesmo arremesso, ~600 ms depois, com salto, topo do salto,
+ *               follow-through e joelho da bandeja já calculados
  */
 export function createShotTracker({ hand = 'right' } = {}) {
   const idx = LANDMARK_INDEXES[hand] || LANDMARK_INDEXES.right
+  // Perna de impulsão da bandeja: o joelho que sobe é o do lado oposto à mão
+  const opp = LANDMARK_INDEXES[hand === 'left' ? 'right' : 'left']
   let phase = 'IDLE' // IDLE | SET_POINT | RELEASE
   let buffer = []
   let setPointElbow = null
@@ -273,6 +284,9 @@ export function createShotTracker({ hand = 'right' } = {}) {
     const hip = P(idx.hip)
     const knee = P(idx.knee)
     const ankle = P(idx.ankle)
+    const oShoulder = P(opp.shoulder)
+    const oHip = P(opp.hip)
+    const oKnee = P(opp.knee)
 
     if (!isVisible(shoulder) || !isVisible(elbow) || !isVisible(wrist)) return result
 
@@ -281,30 +295,51 @@ export function createShotTracker({ hand = 'right' } = {}) {
     const kneeAngle = hasLeg ? calculateAngle(hip, knee, ankle) : null
     const hipY = isVisible(hip) ? hip.y : null
     const torso = isVisible(hip) ? Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y) : null
+    // Joelho da frente na bandeja: ângulo ombro-quadril-joelho (menor = coxa mais alta)
+    const thigh =
+      isVisible(oShoulder, 0.3) && isVisible(oHip, 0.3) && isVisible(oKnee, 0.3)
+        ? calculateAngle(oShoulder, oHip, oKnee)
+        : null
+    const extended = elbowAngle >= RELEASE_ELBOW && wrist.y < shoulder.y
 
     result.elbow = elbowAngle
     result.knee = kneeAngle
 
-    buffer.push({ t, wristY: wrist.y, knee: kneeAngle, hipY })
+    buffer.push({ t, wristY: wrist.y, knee: kneeAngle, hipY, thigh })
     while (buffer.length && t - buffer[0].t > 2000) buffer.shift()
 
     // Linha de base do quadril: só atualiza parado e em pé
-    if (phase === 'IDLE' && hipY != null && (kneeAngle == null || kneeAngle >= 160)) {
+    if (phase === 'IDLE' && !pending && hipY != null && (kneeAngle == null || kneeAngle >= 160)) {
       baselineHipY = baselineHipY == null ? hipY : baselineHipY * 0.9 + hipY * 0.1
     }
 
-    // Depois da soltura, acompanha o quadril para achar o topo do salto
+    // Depois da soltura: topo do salto, joelho da bandeja e quanto tempo o braço ficou estendido
     if (pending) {
-      if (hipY != null && (pending.minHipY == null || hipY < pending.minHipY)) pending.minHipY = hipY
+      if (hipY != null && (pending.minHipY == null || hipY < pending.minHipY)) {
+        pending.minHipY = hipY
+        pending.minHipAt = t
+      }
       if (torso && !pending.torso) pending.torso = torso
+      if (thigh != null) pending.minThigh = pending.minThigh == null ? thigh : Math.min(pending.minThigh, thigh)
+      if (pending.holding) {
+        if (extended) pending.hold = t - pending.t
+        else pending.holding = false
+      }
       if (t >= pending.finalizeAt) {
-        const { minHipY, torso: tl, finalizeAt, ...shot } = pending
+        const { minHipY, minHipAt, torso: tl, finalizeAt, minThigh, hold, holding, ...shot } = pending
         let jump = null
         if (baselineHipY != null && minHipY != null && tl) {
           const cm = ((baselineHipY - minHipY) / tl) * TORSO_CM
           jump = cm < 3 ? 0 : Math.min(120, Math.round(cm))
         }
-        result.completed = { ...shot, jump }
+        result.completed = {
+          ...shot,
+          jump,
+          // + = soltou depois do topo (caindo), - = antes (subindo). Só com salto de verdade.
+          peakTiming: jump != null && jump >= 5 && minHipAt != null ? Math.round(shot.t - minHipAt) : null,
+          followThrough: Math.round(hold),
+          kneeDrive: minThigh ?? null,
+        }
         pending = null
       }
     }
@@ -317,14 +352,17 @@ export function createShotTracker({ hand = 'right' } = {}) {
 
     const armUp = wrist.y < shoulder.y + 0.1
 
-    // 1. Set point: cotovelo flexionado com a bola perto/acima da cabeça
-    if (elbowAngle >= 70 && elbowAngle <= 115 && armUp) {
+    // 1. Set point: cotovelo flexionado com a bola perto/acima da cabeça.
+    // O ângulo vale só com o pulso acima do ombro (no dip, com a bola no peito,
+    // o cotovelo fica bem mais fechado e não é o set point).
+    const aboveShoulder = wrist.y < shoulder.y
+    if (elbowAngle >= SET_MIN && elbowAngle <= SET_MAX && armUp) {
       if (phase === 'IDLE') {
         phase = 'SET_POINT'
         setPointAt = t
-        setPointElbow = elbowAngle
-      } else if (phase === 'SET_POINT') {
-        setPointElbow = Math.min(setPointElbow, elbowAngle)
+        setPointElbow = aboveShoulder ? elbowAngle : null
+      } else if (phase === 'SET_POINT' && aboveShoulder) {
+        setPointElbow = setPointElbow == null ? elbowAngle : Math.min(setPointElbow, elbowAngle)
       }
     }
 
@@ -335,7 +373,7 @@ export function createShotTracker({ hand = 'right' } = {}) {
     }
 
     // 2. Soltura: braço estendido acima do ombro depois do set point
-    if (phase === 'SET_POINT' && elbowAngle >= 145 && wrist.y < shoulder.y) {
+    if (phase === 'SET_POINT' && extended) {
       const windowFrames = buffer.filter((f) => t - f.t <= 1500)
 
       // Dip = quadro em que o pulso esteve mais baixo (maior y) antes da soltura
@@ -345,6 +383,8 @@ export function createShotTracker({ hand = 'right' } = {}) {
 
       const knees = windowFrames.map((f) => f.knee).filter((k) => k != null)
       const legAngle = knees.length ? Math.min(...knees) : null
+      // Joelho da bandeja: a coxa sobe pouco antes da soltura
+      const thighs = buffer.filter((f) => t - f.t <= 800).map((f) => f.thigh).filter((k) => k != null)
 
       const dx = Math.abs(wrist.x - shoulder.x)
       const dy = shoulder.y - wrist.y
@@ -362,7 +402,16 @@ export function createShotTracker({ hand = 'right' } = {}) {
         jump: null,
       }
 
-      pending = { ...shot, minHipY: hipY, torso, finalizeAt: t + 450 }
+      pending = {
+        ...shot,
+        minHipY: hipY,
+        minHipAt: hipY != null ? t : null,
+        torso,
+        minThigh: thighs.length ? Math.min(...thighs) : null,
+        hold: 0,
+        holding: true,
+        finalizeAt: t + AFTER_MS,
+      }
       result.released = shot
 
       phase = 'RELEASE'
@@ -375,6 +424,198 @@ export function createShotTracker({ hand = 'right' } = {}) {
   }
 
   return { update }
+}
+
+/* ==========================================================
+   AVALIAÇÕES EXTRAS E DICAS POR ARREMESSO
+   ========================================================== */
+
+const GRAY = '#8E8E93'
+
+/** Follow-through: quanto tempo o braço ficou estendido depois da soltura ("mão na cesta"). */
+export function evaluateFollowThrough(ms) {
+  if (ms == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (ms >= 400) return { status: 'ideal', label: 'Mão na cesta', color: GREEN }
+  if (ms >= 200) return { status: 'ok', label: 'Curto', color: AMBER }
+  return { status: 'short', label: 'Sem follow-through', color: RED }
+}
+
+/** Soltura em relação ao topo do salto (ms): + depois do topo, - antes. */
+export function evaluatePeakTiming(ms) {
+  if (ms == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (Math.abs(ms) <= 120) return { status: 'ideal', label: 'No topo', color: GREEN }
+  if (ms < 0) return { status: 'rising', label: 'Subindo', color: AMBER }
+  return { status: 'falling', label: 'Caindo', color: RED }
+}
+
+/** Joelho da frente na bandeja: ângulo ombro-quadril-joelho (menor = coxa mais alta). */
+export function evaluateKneeDrive(angle) {
+  if (angle == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (angle <= 115) return { status: 'ideal', label: 'Joelho alto', color: GREEN }
+  if (angle <= 145) return { status: 'ok', label: 'Suba mais', color: AMBER }
+  return { status: 'low', label: 'Joelho baixo', color: RED }
+}
+
+/** Lance livre: pés no chão (salto até 5 cm). */
+export function evaluateBalance(jump) {
+  if (jump == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (jump <= 5) return { status: 'ideal', label: 'Pés no chão', color: GREEN }
+  if (jump <= 12) return { status: 'ok', label: 'Pulou um pouco', color: AMBER }
+  return { status: 'jumped', label: 'Pulou', color: RED }
+}
+
+/** Avaliação da bandeja pelo salto (cm estimados). */
+export function evaluateJump(cm) {
+  if (cm == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (cm >= 25) return { status: 'ideal', label: 'Subida forte', color: GREEN }
+  if (cm >= 12) return { status: 'ok', label: 'Pode subir mais', color: AMBER }
+  return { status: 'low', label: 'Subida baixa', color: RED }
+}
+
+/**
+ * Cada medida que um arremesso pode ter: como ler, avaliar e mostrar, e a dica
+ * quando não está ideal (por status). O app Android usa os mesmos textos.
+ */
+export const SHOT_MEASURES = {
+  elbow: {
+    label: 'Cotovelo',
+    unit: '°',
+    get: (s) => s.elbowAngle,
+    evaluate: evaluateElbowAngle,
+    cues: { open: 'Cotovelo aberto: aponte o cotovelo para o aro', closed: 'Cotovelo fechado: abra um pouco o braço' },
+  },
+  arc: {
+    label: 'Arco',
+    unit: '°',
+    get: (s) => s.releaseAngle,
+    evaluate: evaluateReleaseAngle,
+    cues: { flat: 'Arco baixo: solte a bola mais para cima', vertical: 'Muito vertical: empurre a bola para a cesta' },
+  },
+  legs: {
+    label: 'Pernas',
+    unit: '°',
+    get: (s) => s.legAngle,
+    evaluate: evaluateLegAngle,
+    cues: { shallow: 'Use as pernas: flexione mais os joelhos', deep: 'Agachou demais: dip mais curto' },
+  },
+  release: {
+    label: 'Soltura',
+    unit: 's',
+    get: (s) => s.releaseTime,
+    evaluate: evaluateReleaseTime,
+    cues: { slow: 'Soltura lenta: do dip à soltura num movimento só', ok: 'Soltura média: solte mais rápido' },
+  },
+  follow: {
+    label: 'Follow',
+    unit: 's',
+    get: (s) => s.followThrough,
+    evaluate: evaluateFollowThrough,
+    cues: { short: 'Segure o follow-through: mão na cesta', ok: 'Segure a mão lá em cima um pouco mais' },
+  },
+  peak: {
+    label: 'Topo',
+    unit: '',
+    get: (s) => s.peakTiming,
+    evaluate: evaluatePeakTiming,
+    cues: { rising: 'Soltou subindo: espere o topo do salto', falling: 'Soltou caindo: solte no topo do salto' },
+  },
+  knee: {
+    label: 'Joelho',
+    unit: '°',
+    get: (s) => s.kneeDrive,
+    evaluate: evaluateKneeDrive,
+    cues: { low: 'Suba o joelho da frente na bandeja', ok: 'Joelho da frente mais alto' },
+  },
+  jump: {
+    label: 'Salto',
+    unit: 'cm',
+    get: (s) => s.jump,
+    evaluate: evaluateJump,
+    cues: { low: 'Suba mais forte na bandeja', ok: 'Dá para subir mais' },
+  },
+  balance: {
+    label: 'Equilíbrio',
+    unit: 'cm',
+    get: (s) => s.jump,
+    evaluate: evaluateBalance,
+    cues: { jumped: 'No lance livre, pés no chão', ok: 'Fique firme: não pule no lance livre' },
+  },
+}
+
+/** Valor da medida pronto para mostrar ("0.52", "92", "No topo") */
+export function formatMeasure(key, shot) {
+  const m = SHOT_MEASURES[key]
+  const v = shot ? m.get(shot) : null
+  if (v == null) return '--'
+  if (key === 'peak') return m.evaluate(v).label
+  if (m.unit === 's') return (v / 1000).toFixed(2)
+  return String(v)
+}
+
+/**
+ * Medidas de cada treino, na ordem de importância: as 4 primeiras aparecem
+ * ao vivo e a dica de cada arremesso corrige a primeira que não estiver ideal.
+ */
+export const DRILL_FOCUS = {
+  free_shooting: ['elbow', 'arc', 'follow', 'release', 'legs'],
+  three_pointer: ['legs', 'arc', 'release', 'follow', 'elbow'],
+  mid_range: ['release', 'peak', 'elbow', 'arc', 'follow'],
+  layup: ['knee', 'jump', 'peak', 'arc'],
+  free_throw: ['elbow', 'balance', 'arc', 'follow', 'legs'],
+}
+
+export function drillFocus(drillId) {
+  return DRILL_FOCUS[drillId] || DRILL_FOCUS.free_shooting
+}
+
+/**
+ * Dica de um arremesso: a correção mais importante para este treino.
+ * Devolve { key, status, text, color } — key null = arremesso perfeito.
+ */
+export function shotCue(drillId, shot) {
+  for (const key of drillFocus(drillId)) {
+    const m = SHOT_MEASURES[key]
+    const v = m.get(shot)
+    if (v == null) continue
+    const ev = m.evaluate(v)
+    if (ev.status !== 'ideal' && m.cues[ev.status]) {
+      return { key, status: ev.status, text: m.cues[ev.status], color: ev.color }
+    }
+  }
+  return { key: null, status: 'ideal', text: 'Perfeito! Repita esse movimento', color: GREEN }
+}
+
+/** Desvio padrão arredondado (quanto o movimento muda de um arremesso para outro) */
+function spread(values) {
+  const v = values.filter((x) => x != null)
+  if (v.length < 2) return null
+  const m = v.reduce((a, b) => a + b, 0) / v.length
+  return Math.round(Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length))
+}
+
+/**
+ * Repetição (0–100): quanto cotovelo e arco se repetem entre os arremessos.
+ * Variação de até 3° vale 100; cada grau a mais tira 6 pontos.
+ */
+export function repeatScore(shots) {
+  const e = spread(shots.map((s) => s.elbowAngle))
+  const a = spread(shots.map((s) => s.releaseAngle))
+  if (e == null && a == null) return null
+  const d = ((e ?? a) + (a ?? e)) / 2
+  return Math.max(0, Math.min(100, Math.round(100 - Math.max(0, d - 3) * 6)))
+}
+
+/** Correção que mais apareceu na sessão: { key, text, count } ou null */
+export function mainCorrection(drillId, shots) {
+  const count = {}
+  for (const s of shots) {
+    const c = shotCue(drillId, s)
+    if (!c.key) continue
+    const k = `${c.key}:${c.status}`
+    count[k] = count[k] || { key: c.key, text: c.text, count: 0 }
+    count[k].count += 1
+  }
+  return Object.values(count).sort((a, b) => b.count - a.count)[0] || null
 }
 
 /* ==========================================================
@@ -681,6 +922,7 @@ export function summarizeSession(
   const jumps = shots.map((s) => s.jump).filter((j) => j != null)
   // arremessos com mecânica limpa seguidos, a partir do primeiro
   const firstBad = shots.findIndex((s) => !isCleanShot(s))
+  const perfect = shots.filter((s) => !shotCue(drill.id, s).key).length
   return {
     mode: 'shooting',
     totalReps: shots.length,
@@ -698,6 +940,21 @@ export function summarizeSession(
     legIdealPct: pctIdeal(shots, (s) => s.legAngle, evaluateLegAngle),
     cleanStreak: firstBad === -1 ? shots.length : firstBad,
     durationMs,
+    // Análise por treino: arremessos sem nenhuma correção, repetição do movimento,
+    // follow-through, topo do salto, joelho da bandeja e a correção mais frequente
+    perfectShots: perfect,
+    perfectPct: shots.length ? Math.round((perfect / shots.length) * 100) : 0,
+    repeatScore: repeatScore(shots),
+    avgFollowThrough: avg(shots.map((s) => s.followThrough)),
+    followIdealPct: pctIdeal(shots, (s) => s.followThrough, evaluateFollowThrough),
+    peakIdealPct: shots.some((s) => s.peakTiming != null)
+      ? pctIdeal(shots.filter((s) => s.peakTiming != null), (s) => s.peakTiming, evaluatePeakTiming)
+      : null,
+    avgKneeDrive: avg(shots.map((s) => s.kneeDrive)),
+    kneeIdealPct: shots.some((s) => s.kneeDrive != null)
+      ? pctIdeal(shots.filter((s) => s.kneeDrive != null), (s) => s.kneeDrive, evaluateKneeDrive)
+      : null,
+    mainCorrection: mainCorrection(drill.id, shots),
   }
 }
 
@@ -776,4 +1033,61 @@ export function formatShotLine(makes, attempts) {
 
 export function shotPct(makes, attempts) {
   return attempts ? Math.round((makes / attempts) * 100) : 0
+}
+
+/* ==========================================================
+   RESUMO POR TREINO (cartões do resultado e do histórico)
+   ========================================================== */
+
+const TILE_LABEL = {
+  elbow: 'Cotovelo (set point)',
+  arc: 'Ângulo de soltura',
+  legs: 'Ângulo das pernas',
+  release: 'Tempo de soltura',
+  follow: 'Follow-through',
+  knee: 'Joelho da frente',
+  jump: 'Salto médio',
+  balance: 'Equilíbrio',
+  peak: 'Soltura no topo',
+}
+
+/** Média de cada medida no resumo da sessão (mesmos nomes gravados no Firestore) */
+const SUMMARY_AVG = {
+  elbow: (s) => s.avgElbowAngle,
+  arc: (s) => s.avgReleaseAngle,
+  legs: (s) => s.avgLegAngle,
+  release: (s) => s.avgReleaseTime,
+  follow: (s) => s.avgFollowThrough,
+  knee: (s) => s.avgKneeDrive,
+  jump: (s) => s.avgJump,
+  balance: (s) => s.avgJump,
+}
+
+/** Cartão de uma medida do treino: { label, value, unit, ev } */
+export function summaryTile(key, s) {
+  if (key === 'peak') {
+    const pct = s.peakIdealPct
+    return {
+      label: TILE_LABEL.peak,
+      value: pct ?? '--',
+      unit: '%',
+      ev: pct == null ? null : { label: 'dos arremessos', color: pct >= 60 ? GREEN : pct >= 30 ? AMBER : RED },
+    }
+  }
+  const m = SHOT_MEASURES[key]
+  const v = SUMMARY_AVG[key](s)
+  return {
+    label: TILE_LABEL[key],
+    value: v == null ? '--' : m.unit === 's' ? (v / 1000).toFixed(2) : v,
+    unit: m.unit,
+    ev: v == null ? null : m.evaluate(v),
+  }
+}
+
+/** Nota da repetição do movimento */
+export function evaluateRepeat(score) {
+  if (score == null) return { status: 'unknown', label: '--', color: GRAY }
+  if (score >= 80) return { status: 'ideal', label: 'Movimento repetido', color: GREEN }
+  if (score >= 55) return { status: 'ok', label: 'Varia um pouco', color: AMBER }
+  return { status: 'varies', label: 'Cada bola de um jeito', color: RED }
 }

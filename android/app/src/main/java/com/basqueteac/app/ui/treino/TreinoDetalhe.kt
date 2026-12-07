@@ -33,10 +33,9 @@ import androidx.compose.ui.unit.sp
 import com.basqueteac.app.data.CORES_NIVEL
 import com.basqueteac.app.data.DRILLS
 import com.basqueteac.app.data.TreinoSalvo
-import com.basqueteac.app.data.avaliaArco
-import com.basqueteac.app.data.avaliaCotovelo
-import com.basqueteac.app.data.avaliaPernas
-import com.basqueteac.app.data.avaliaSoltura
+import com.basqueteac.app.data.avaliaRepeticao
+import com.basqueteac.app.data.cartaoMedida
+import com.basqueteac.app.data.focoDrill
 import com.basqueteac.app.data.modoHandles
 import com.basqueteac.app.ui.Confirmar
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +49,6 @@ import kotlin.math.abs
 private const val JANELA_VIDEO_MS = 3 * 60 * 1000L
 
 private fun seg(ms: Int?) = ms?.let { String.format(Locale.US, "%.2fs", it / 1000.0) } ?: "--"
-private fun graus(v: Int?) = v?.let { "$it°" } ?: "--"
 
 /** Um número do detalhe: rótulo, valor, nota embaixo (avaliação ou dica) e cor da nota. */
 private data class Bloco(val rotulo: String, val valor: String, val nota: String? = null, val cor: Long? = null)
@@ -89,17 +87,18 @@ internal fun DetalheTreino(s: TreinoSalvo, uid: String, onFechar: () -> Unit) {
         s.int("rightHits")?.let { Bloco("Mão direita", seg(s.int("rightAvgReaction")), "$it alvos", 0xFFF4541B) },
         s.int("durationMs")?.takeIf { it > 1000 }?.let { Bloco("Ritmo", "${(s.totalReps * 60000.0 / it).toInt()}/min") },
         s.int("wrongHand")?.takeIf { it > 0 }?.let { Bloco("Mão errada", "$it") },
-    ) else listOfNotNull(
-        avaliaSoltura(s.avgReleaseTime).let { Bloco("Tempo de soltura", seg(s.avgReleaseTime), it.rotulo, it.cor) },
-        s.int("avgLegAngle").let { v -> avaliaPernas(v).let { Bloco("Ângulo das pernas", graus(v), it.rotulo, it.cor) } },
-        s.int("avgReleaseAngle").let { v -> avaliaArco(v).let { Bloco("Ângulo de soltura", graus(v), it.rotulo, it.cor) } },
-        s.int("avgElbowAngle").let { v -> avaliaCotovelo(v).let { Bloco("Cotovelo (set point)", graus(v), it.rotulo, it.cor) } },
+    ) else focoDrill(s.drillId)
+        // Treinos antigos não têm as medidas novas: só mostra as que existem
+        .map { k -> cartaoMedida(k) { s.int(it) } }
+        .filter { it.valor != "--" }
+        .map { Bloco(it.titulo, it.valor, it.nota, it.cor) } + listOfNotNull(
+        s.int("repeatScore")?.let { n -> avaliaRepeticao(n).let { Bloco("Repetição", "$n", it.rotulo, it.cor) } },
+        s.int("perfectShots")?.let { Bloco("Arremessos perfeitos", "$it de ${s.totalReps}") },
         Bloco("Cotovelo ideal", "${s.idealReps} de ${s.totalReps}"),
         s.int("releaseIdealPct")?.let { Bloco("Arco ideal", "$it%") },
         s.int("legIdealPct")?.let { Bloco("Pernas ideais", "$it%") },
         s.int("cleanStreak")?.let { Bloco("Mecânica limpa seguida", "$it") },
         s.int("maxJump")?.let { Bloco("Maior salto", "${it}cm", "estimado") },
-        s.int("avgJump")?.let { Bloco("Salto médio", "${it}cm", "estimado") },
     )
 
     ModalBottomSheet(onDismissRequest = onFechar, sheetState = sheet) {
@@ -134,6 +133,18 @@ internal fun DetalheTreino(s: TreinoSalvo, uid: String, onFechar: () -> Unit) {
                 )
                 if (!alvos && s.attempts > 0) {
                     Numero("${s.makes}-${s.attempts}", "${s.zona ?: "Cestas"} · ${s.makes * 100 / s.attempts}%", MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                }
+            }
+
+            if (!alvos) s.correcao()?.let { (texto, vezes) ->
+                val laranja = Color(0xFFF59E0B)
+                Column(
+                    Modifier.fillMaxWidth().background(laranja.copy(alpha = 0.14f), RoundedCornerShape(12.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("PRINCIPAL CORREÇÃO", color = laranja, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(texto, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                    Text("em $vezes de ${s.totalReps} arremessos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 

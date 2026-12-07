@@ -12,9 +12,10 @@ import {
   createTargetGame,
   evaluateElbowAngle,
   evaluateKneeAngle,
-  evaluateReleaseTime,
-  evaluateLegAngle,
-  evaluateReleaseAngle,
+  SHOT_MEASURES,
+  drillFocus,
+  formatMeasure,
+  shotCue,
   playSuccessBeep,
   playWarningBeep,
   playCountdownBeep,
@@ -84,6 +85,8 @@ export default function TrainingSession({
   const canvasRef = useRef(null)
   const stageRef = useRef('loading')
   const shotsRef = useRef([])
+  // Dica do último arremesso (aparece quando o follow-through e o salto terminam)
+  const [cue, setCue] = useState(null)
   const hitsRef = useRef([])
   const missesRef = useRef(0)
   const wrongRef = useRef(0)
@@ -273,8 +276,11 @@ export default function TrainingSession({
       }
     }
     if (r.completed) {
-      shotsRef.current = shotsRef.current.map((s) => (s.id === r.completed.id ? { ...s, jump: r.completed.jump } : s))
+      // Junta salto, follow-through, topo e joelho medidos depois da soltura (mantém a marcação de cesta)
+      shotsRef.current = shotsRef.current.map((s) => (s.id === r.completed.id ? { ...r.completed, made: s.made } : s))
       setShots(shotsRef.current)
+      const done = shotsRef.current.find((s) => s.id === r.completed.id)
+      if (done) setCue({ id: done.id, ...shotCue(drill.id, done) })
     }
 
     if (t - lastLiveRef.current > 100 || r.phase !== live.phase) {
@@ -609,26 +615,25 @@ export default function TrainingSession({
             </div>
           ) : (
             <>
+              {cue && cue.id === lastShot?.id && (
+                <div key={cue.id} className={styles.cue} style={{ '--cue-color': cue.color }}>
+                  {cue.text}
+                </div>
+              )}
               <div className={styles.metrics}>
-                <Metric
-                  label="Soltura"
-                  value={lastShot?.releaseTime != null ? (lastShot.releaseTime / 1000).toFixed(2) : '--'}
-                  unit="s"
-                  color={evaluateReleaseTime(lastShot?.releaseTime).color}
-                />
-                <Metric
-                  label="Pernas"
-                  value={lastShot?.legAngle ?? '--'}
-                  unit="°"
-                  color={evaluateLegAngle(lastShot?.legAngle).color}
-                />
-                <Metric
-                  label="Arco"
-                  value={lastShot?.releaseAngle ?? '--'}
-                  unit="°"
-                  color={evaluateReleaseAngle(lastShot?.releaseAngle).color}
-                />
-                <Metric label="Salto" value={lastShot?.jump ?? '--'} unit="cm" color="#8E8E93" />
+                {drillFocus(drill.id).slice(0, 4).map((key) => {
+                  const m = SHOT_MEASURES[key]
+                  const v = lastShot ? m.get(lastShot) : null
+                  return (
+                    <Metric
+                      key={key}
+                      label={m.label}
+                      value={formatMeasure(key, lastShot)}
+                      unit={key === 'peak' ? '' : m.unit}
+                      color={m.evaluate(v).color}
+                    />
+                  )
+                })}
               </div>
               <div className={styles.tagRow}>
                 <button

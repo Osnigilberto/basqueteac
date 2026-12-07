@@ -469,3 +469,26 @@
   font-weight: 700;
   color: #ffc53d;
 }
+
+/* Dica de cada arremesso (correção mais importante do treino) */
+.cue {
+  align-self: center;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--cue-color);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cue-color) 45%, transparent);
+  animation: cueIn 4s ease-out forwards;
+}
+
+@keyframes cueIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  8% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0.35; }
+}

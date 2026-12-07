@@ -174,7 +174,7 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
                     Aba.Jogos -> JogosTab(state, dados)
                     Aba.Treinos -> com.basqueteac.app.ui.treino.TreinosTab(state, dados)
                     Aba.Stats -> StatsTab(state, dados)
-                    Aba.Perfil -> PerfilTab(state, dados, onSignOut)
+                    Aba.Perfil -> PerfilTab(state, dados, onSignOut, onAba = { aba = it })
                 }
             }
         }

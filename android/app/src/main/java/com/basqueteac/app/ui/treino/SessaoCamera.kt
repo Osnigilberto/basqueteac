@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -89,11 +90,12 @@ import com.basqueteac.app.data.NOMES_NIVEL
 import com.basqueteac.app.data.Ponto
 import com.basqueteac.app.data.RastreadorArremesso
 import com.basqueteac.app.data.arremessoLimpo
-import com.basqueteac.app.data.avaliaArco
 import com.basqueteac.app.data.avaliaCotovelo
 import com.basqueteac.app.data.avaliaJoelho
-import com.basqueteac.app.data.avaliaPernas
-import com.basqueteac.app.data.avaliaSoltura
+import com.basqueteac.app.data.Dica
+import com.basqueteac.app.data.MEDIDAS
+import com.basqueteac.app.data.dicaArremesso
+import com.basqueteac.app.data.focoDrill
 import com.basqueteac.app.data.resumir
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.pose.PoseDetection
@@ -194,6 +196,8 @@ internal fun SessaoCamera(
     var cotoveloAoVivo by remember { mutableStateOf<Int?>(null) }
     var joelhoAoVivo by remember { mutableStateOf<Int?>(null) }
     var arremessos by remember { mutableStateOf(listOf<Arremesso>()) }
+    // Dica do último arremesso (aparece quando o follow-through e o salto terminam): id do arremesso -> dica
+    var dica by remember { mutableStateOf<Pair<Int, Dica>?>(null) }
     var acertos by remember { mutableStateOf(listOf<Acerto>()) }
     var perdidos by remember { mutableIntStateOf(0) }
     var alvos by remember { mutableStateOf(listOf<Alvo>()) }
@@ -333,7 +337,11 @@ internal fun SessaoCamera(
                             if (bateuMeta(arremessos.size)) depois(700) { finalizar() }
                         }
                     }
-                    r.completo?.let { c -> arremessos = arremessos.map { if (it.id == c.id) it.copy(jump = c.jump) else it } }
+                    r.completo?.let { c ->
+                        // Junta salto, follow-through, topo e joelho medidos depois da soltura (mantém a marcação de cesta)
+                        arremessos = arremessos.map { if (it.id == c.id) c.copy(made = it.made) else it }
+                        dica = c.id to dicaArremesso(drill.id, c)
+                    }
                 }
             }
         }
@@ -519,11 +527,26 @@ internal fun SessaoCamera(
                     }
                 } else {
                     val u = arremessos.lastOrNull()
+                    dica?.takeIf { it.first == u?.id }?.second?.let { d ->
+                        val c = Color(d.cor)
+                        Text(
+                            d.texto, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                                .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                .border(1.dp, c, RoundedCornerShape(50))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
+                    // As 4 medidas mais importantes deste treino
                     Row {
-                        Medida("Soltura", u?.releaseTime?.let { seg(it) }, "s", Color(avaliaSoltura(u?.releaseTime).cor), Modifier.weight(1f))
-                        Medida("Pernas", u?.legAngle?.toString(), "°", Color(avaliaPernas(u?.legAngle).cor), Modifier.weight(1f))
-                        Medida("Arco", u?.releaseAngle?.toString(), "°", Color(avaliaArco(u?.releaseAngle).cor), Modifier.weight(1f))
-                        Medida("Salto", u?.jump?.toString(), "cm", Color(0xFF8E8E93), Modifier.weight(1f))
+                        focoDrill(drill.id).take(4).forEach { k ->
+                            val m = MEDIDAS.getValue(k)
+                            val v = u?.let(m.ler)
+                            Medida(
+                                m.rotulo, if (v == null) null else m.formata(u), if (k == "peak") "" else m.unidade,
+                                Color(m.avalia(v).cor), Modifier.weight(1f),
+                            )
+                        }
                     }
                     val semMarca = arremessos.any { it.made == null }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

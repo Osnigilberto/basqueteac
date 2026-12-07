@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versao": "1.1.0",
+  "versionCode": 4,
+  "versao": "1.2.0",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Handles novo com 5 modos e 4 desafios, histórico de treinos com detalhe, vídeo do treino gravado e \"Como chegar\" nos jogos e torneios."
+  "novidades": "Treinos de arremesso mais inteligentes: cada treino avalia o que importa nele, dica depois de cada arremesso, follow-through, soltura no topo do salto e a principal correção da sessão. E o card Carreira do perfil agora abre seus stats."
 }
