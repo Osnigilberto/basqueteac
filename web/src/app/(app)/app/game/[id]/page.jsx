@@ -8,8 +8,8 @@ import {
   getDoc,
   collection,
   onSnapshot,
-  updateDoc,
-  writeBatch,
+  updateDoc as updateDocFs,
+  writeBatch as writeBatchFs,
   increment,
   serverTimestamp,
   arrayRemove,
@@ -47,7 +47,17 @@ import { useAuth } from '@/hooks/useAuth'
 import { formatGameDate, displayName } from '@/lib/format'
 import { gameMvp, invalidateGroupData, fetchGroupData, playerGameLog, computeAverages } from '@/lib/gameStats'
 import { inverseAction, describeAction, pushAction, drawTeams } from '@/lib/gameActions'
+import { acompanhar } from '@/lib/sincronizar'
 import styles from './page.module.css'
+
+// Súmula no ginásio sem sinal: grava no aparelho e segue; a faixa "Sincronizando" mostra o que falta enviar.
+const updateDoc = (...a) => acompanhar(updateDocFs(...a))
+const writeBatch = (d) => {
+  const b = writeBatchFs(d)
+  const commit = b.commit.bind(b)
+  b.commit = () => acompanhar(commit())
+  return b
+}
 
 const STATUS_LABELS = {
   scheduled: 'Agendado',

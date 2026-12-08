@@ -230,6 +230,10 @@ internal fun PerfilTab(state: AppState.SignedIn, dados: DadosDoGrupo, onSignOut:
                 HorizontalDivider()
                 ItemConta("Site da associação", Icons.Filled.Public) { uri.openUri(SITE_URL) }
                 HorizontalDivider()
+                ItemConta("Termos de uso", Icons.Filled.Public) { uri.openUri("$SITE_URL/termos") }
+                HorizontalDivider()
+                ItemConta("Privacidade", Icons.Filled.Public) { uri.openUri("$SITE_URL/privacidade") }
+                HorizontalDivider()
                 ItemConta("Sair", Icons.AutoMirrored.Filled.Logout, MaterialTheme.colorScheme.secondary, onSignOut)
             }
         }

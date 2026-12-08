@@ -2,6 +2,7 @@
   import './globals.css'
   import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import ThemeScript from '@/components/theme/ThemeScript'
+import Sincronizando from '@/components/Sincronizando/Sincronizando'
 
   const inter = Inter({
     subsets: ['latin'],
@@ -53,6 +54,7 @@ import ThemeScript from '@/components/theme/ThemeScript'
         <body className={`${inter.variable} ${barlowCondensed.variable}`}>
           {children}
           <ServiceWorkerRegister />
+          <Sincronizando />
         </body>
       </html>
     )

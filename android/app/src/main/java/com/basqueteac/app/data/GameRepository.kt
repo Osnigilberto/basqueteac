@@ -200,7 +200,7 @@ class GameRepository {
         val st = mutableMapOf<String, Any>("points" to FieldValue.increment(value.toLong()))
         if (value == 3) st["threePointers"] = FieldValue.increment(1)
         b.update(statRef(id, uid), st)
-        b.commit().await()
+        b.commit().semEsperar()
     }
 
     /** Desfaz uma cesta de 3: placar e contador de cestas de 3 juntos. */
@@ -208,11 +208,11 @@ class GameRepository {
         val b = db.batch()
         b.update(gameRef(id), mapOf("team$team.score" to FieldValue.increment(-3), "updatedAt" to FieldValue.serverTimestamp()))
         b.update(statRef(id, uid), mapOf("points" to FieldValue.increment(-3), "threePointers" to FieldValue.increment(-1)))
-        b.commit().await()
+        b.commit().semEsperar()
     }
 
     suspend fun stat(id: String, uid: String, field: String, value: Int) {
-        statRef(id, uid).update(field, FieldValue.increment(value.toLong())).await()
+        statRef(id, uid).update(field, FieldValue.increment(value.toLong())).semEsperar()
     }
 
     /** Falta pessoal: conta para o jogador e para o time. */
@@ -220,7 +220,7 @@ class GameRepository {
         val b = db.batch()
         b.update(gameRef(id), mapOf("team$team.fouls" to FieldValue.increment(value.toLong()), "updatedAt" to FieldValue.serverTimestamp()))
         b.update(statRef(id, uid), mapOf("fouls" to FieldValue.increment(value.toLong())))
-        b.commit().await()
+        b.commit().semEsperar()
     }
 
     suspend fun aplicar(id: String, a: Acao) = when (a) {
@@ -248,7 +248,7 @@ class GameRepository {
     }
 
     private suspend fun atualizar(id: String, campos: Map<String, Any?>) {
-        gameRef(id).update(campos + ("updatedAt" to FieldValue.serverTimestamp())).await()
+        gameRef(id).update(campos + ("updatedAt" to FieldValue.serverTimestamp())).semEsperar()
     }
 
     suspend fun iniciar(id: String) = atualizar(id, mapOf("status" to "live"))
@@ -270,14 +270,14 @@ class GameRepository {
             ),
         )
         b.update(statRef(id, uid), mapOf("team" to para, "switchedTeams" to true))
-        b.commit().await()
+        b.commit().semEsperar()
     }
 
     suspend fun confirmarTimes(id: String, a: List<String>, b: List<String>) {
         val batch = db.batch()
         batch.update(gameRef(id), mapOf("teamA.players" to a, "teamB.players" to b, "updatedAt" to FieldValue.serverTimestamp()))
         (a.map { it to "A" } + b.map { it to "B" }).forEach { (uid, t) -> batch.set(statRef(id, uid), linhaVazia(uid, t)) }
-        batch.commit().await()
+        batch.commit().semEsperar()
     }
 
     /** Exclui um jogo que ainda não começou (as regras só deixam quem criou). */
@@ -343,7 +343,7 @@ class GameRepository {
                 ),
             )
         }
-        b.commit().await()
+        b.commit().semEsperar()
         return ref.id
     }
 

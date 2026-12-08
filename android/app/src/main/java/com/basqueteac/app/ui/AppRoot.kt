@@ -82,6 +82,7 @@ fun AppRoot(
                 MainShell(state, onSignOut, onReload = onRetry)
             }
         }
+        AvisoSincronizando()
         AvisoAtualizacao()
     }
 }

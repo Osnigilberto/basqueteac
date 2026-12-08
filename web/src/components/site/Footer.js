@@ -30,6 +30,12 @@ export default function Footer() {
             <li>
               <a href="/app">Entrar no app</a>
             </li>
+            <li>
+              <Link href="/termos">Termos de uso</Link>
+            </li>
+            <li>
+              <Link href="/privacidade">Privacidade</Link>
+            </li>
           </ul>
         </div>
 

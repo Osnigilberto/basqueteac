@@ -2,7 +2,7 @@ import PageHeader from '@/components/site/PageHeader'
 import { adminDb } from '@/lib/firebaseAdmin'
 import { ORG_ID } from '@/lib/categories'
 import ConsentForm from './ConsentForm'
-import { termo } from './termo'
+import { termo, TERMO_VERSAO } from './termo'
 import styles from '../../interno.module.css'
 
 export const metadata = {
@@ -49,6 +49,10 @@ export default async function Consentimento({ params }) {
             <p>{termo.quemVe}</p>
             <h2>Seus direitos</h2>
             <p>{termo.direitos}</p>
+            <p>
+              Leia também os <a href="/termos" target="_blank">termos de uso</a> e a{' '}
+              <a href="/privacidade" target="_blank">política de privacidade</a>. A autorização guarda a versão {TERMO_VERSAO}.
+            </p>
             <ConsentForm token={token} atleta={atleta} />
           </div>
         </section>

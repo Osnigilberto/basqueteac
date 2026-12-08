@@ -2,6 +2,7 @@
 'use client'
 
 import { collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { acompanhar } from './sincronizar'
 import { getChallenge, mergeBest } from './challenges'
 import { db } from './firebase'
 import { ORG_ID } from './categories'
@@ -244,9 +245,10 @@ export async function lerChamada(cat, data) {
 }
 
 export async function salvarChamada(cat, data, presentes, total, observacao, uid) {
-  await setDoc(ref('attendance', `${cat}_${data}`), {
+  // Sem esperar o servidor: a chamada é feita no ginásio, muitas vezes sem sinal.
+  await acompanhar(setDoc(ref('attendance', `${cat}_${data}`), {
     categoryId: cat, date: data, presentes, total, observacao: observacao.trim(), updatedBy: uid, updatedAt: serverTimestamp(),
-  })
+  }))
 }
 
 export async function chamadasDesde(categorias, desde) {
@@ -291,9 +293,9 @@ export async function planoPorId(id) {
 /** Finalizar treino: a chamada do dia e o plano marcado como realizado. Espelho de GestaoRepository.finalizarTreino. */
 export async function finalizarTreino(p, presentes, total, observacao, uid) {
   await salvarChamada(p.categoryId, p.data, presentes, total, observacao, uid)
-  await updateDoc(ref('plans', p.id), {
+  await acompanhar(updateDoc(ref('plans', p.id), {
     status: 'realizado', realizadoEm: serverTimestamp(), presentes: presentes.length, total, updatedBy: uid, updatedAt: serverTimestamp(),
-  })
+  }))
 }
 
 export async function salvarPlano(p, uid) {

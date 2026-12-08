@@ -302,7 +302,7 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
-        ).await()
+        ).semEsperar()
     }
 
     /** Chamadas das categorias desde uma data (para presença da turma). */
@@ -352,7 +352,7 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
-        ).await()
+        ).semEsperar()
     }
 
     /** Dias em que a pessoa estava na chamada de alguma das turmas dela (contam na sequência). */
@@ -373,7 +373,7 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
             "updatedAt" to FieldValue.serverTimestamp(),
         )
         if (p.id.isBlank()) { dados["createdBy"] = uid; dados["createdAt"] = FieldValue.serverTimestamp() }
-        ref.set(dados, SetOptions.merge()).await()
+        ref.set(dados, SetOptions.merge()).semEsperar()
         return ref.id
     }
 

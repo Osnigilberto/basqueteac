@@ -2,7 +2,7 @@
 
   import { initializeApp, getApps, getApp } from 'firebase/app'
   import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence } from 'firebase/auth'
-  import { getFirestore } from 'firebase/firestore'
+  import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
   import { getStorage } from 'firebase/storage'
 
   const firebaseConfig = {
@@ -18,7 +18,18 @@
 
   export const auth = getAuth(app)
   export const googleProvider = new GoogleAuthProvider()
-  export const db = getFirestore(app)
+  // Cache no aparelho (IndexedDB) para súmula/chamada funcionarem no ginásio sem sinal;
+  // as gravações saem quando a conexão volta (ver lib/sincronizar.js). No servidor e no
+  // recarregamento a quente (já inicializado) cai no getFirestore normal.
+  function iniciarFirestore() {
+    if (typeof window === 'undefined') return getFirestore(app)
+    try {
+      return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+    } catch {
+      return getFirestore(app)
+    }
+  }
+  export const db = iniciarFirestore()
   export const storage = getStorage(app)
 
   // Mantém a sessão salva no dispositivo até a pessoa clicar em "Sair" —

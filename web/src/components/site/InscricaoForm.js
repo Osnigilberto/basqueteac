@@ -151,8 +151,9 @@ export default function InscricaoForm({ turmas, whatsapp }) {
           <input type="checkbox" name="consentimento" required />
           <span>
             {menor
-              ? 'Sou o responsável legal e autorizo a participação do atleta e o uso dos dados e da imagem apenas para as atividades do projeto.'
-              : 'Autorizo o uso dos meus dados e da minha imagem apenas para as atividades do projeto.'}
+              ? 'Sou o responsável legal e autorizo a participação do atleta e o uso dos dados apenas para as atividades do projeto. O uso de imagem é pedido à parte, na autorização do responsável.'
+              : 'Autorizo o uso dos meus dados apenas para as atividades do projeto.'}{' '}
+            Veja os <a href="/termos" target="_blank">termos</a> e a <a href="/privacidade" target="_blank">privacidade</a>.
           </span>
         </label>
 
