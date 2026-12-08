@@ -23,6 +23,8 @@ import {
 import BottomNav from '@/components/BottomNav/BottomNav'
 import MeusFilhos from '@/components/MeusFilhos/MeusFilhos'
 import PapelGestao from '@/components/MeusFilhos/PapelGestao'
+import AvisosNavegador from '@/components/MeusFilhos/AvisosNavegador'
+import { desativarAvisos } from '@/lib/notificacoes'
 import AchievementBadges from '@/components/AchievementBadges/AchievementBadges'
 import PlayerModal from '@/components/PlayerModal/PlayerModal'
 import styles from './page.module.css'
@@ -215,9 +217,11 @@ export default function ProfilePage() {
             </button>
           </div>
 
+          <AvisosNavegador className={styles.themeButton} labelClassName={styles.settingLabel} />
+
           <span className={styles.settingLabel}>Conta</span>
           <span className={styles.accountEmail}>{user.email}</span>
-          <button type="button" className={styles.signOutButton} onClick={() => signOut(auth)}>
+          <button type="button" className={styles.signOutButton} onClick={() => desativarAvisos().finally(() => signOut(auth))}>
             <LogOut size={16} /> Sair
           </button>
         </section>

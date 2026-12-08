@@ -42,3 +42,32 @@
         .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/app')))
     )
     })
+    // Avisos push (FCM): treino amanhã, resultado do jogo, novo desafio da turma.
+    // Enviados por web/src/lib/notificar.js; o toque abre o link do aviso.
+    self.addEventListener('push', (event) => {
+    let d = {}
+    try { d = event.data ? event.data.json() : {} } catch { d = {} }
+    const n = d.notification || {}
+    const dados = d.data || {}
+    const titulo = n.title || dados.titulo || 'Farmers'
+    event.waitUntil(
+        self.registration.showNotification(titulo, {
+        body: n.body || dados.corpo || '',
+        icon: '/android-chrome-192x192.png',
+        badge: '/favicon-32x32.png',
+        data: { link: (d.fcmOptions && d.fcmOptions.link) || dados.link || '/app' },
+        })
+    )
+    })
+
+    self.addEventListener('notificationclick', (event) => {
+    event.notification.close()
+    const link = new URL((event.notification.data && event.notification.data.link) || '/app', self.location.origin).href
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abertas) => {
+        const aba = abertas.find((c) => c.url.startsWith(self.location.origin))
+        if (aba) return aba.navigate(link).then((c) => (c || aba).focus())
+        return self.clients.openWindow(link)
+        })
+    )
+    })

@@ -6,6 +6,8 @@
 //   - Vercel: FIREBASE_SERVICE_ACCOUNT = conteúdo JSON da chave
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import { getAuth } from 'firebase-admin/auth'
+import { getMessaging } from 'firebase-admin/messaging'
 
 const APP_NAME = 'admin'
 
@@ -20,3 +22,6 @@ function adminApp() {
 export function adminDb() {
   return getFirestore(adminApp())
 }
+
+export const adminAuth = () => getAuth(adminApp())
+export const adminMessaging = () => getMessaging(adminApp())

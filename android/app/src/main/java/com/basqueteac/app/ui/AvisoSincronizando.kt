@@ -58,3 +58,21 @@ fun AvisoSincronizando() {
         }
     }
 }
+
+/**
+ * Logado: registra o aparelho para os avisos push e, no Android 13+, pede a permissão
+ * de notificação uma vez (a resposta fica com o sistema).
+ */
+@Composable
+internal fun RegistrarAvisos(uid: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pedir = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { com.basqueteac.app.data.Avisos.registrar(ctx) }
+    LaunchedEffect(uid) {
+        val precisa = android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (precisa) pedir.launch(android.Manifest.permission.POST_NOTIFICATIONS) else com.basqueteac.app.data.Avisos.registrar(ctx)
+    }
+}

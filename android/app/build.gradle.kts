@@ -112,6 +112,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
+    implementation(libs.firebase.messaging)
 
     // Treino com câmera: CameraX + detecção de pose do ML Kit (no aparelho)
     implementation(libs.androidx.camera.camera2)

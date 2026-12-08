@@ -901,11 +901,53 @@ internal fun DesafiosTurmaScreen(state: AppState.SignedIn) {
                 Text(
                     "Total possível: ${if (fundamento == null) TOTAL_ESTRELAS else max} estrelas.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(20.dp).navigationBarsPadding(),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
+            item { cat?.let { AvisarDesafio(it, lista) } }
         }
     }
+}
+
+/** Comissão manda "Novo desafio da turma" (push) para atletas e responsáveis da turma. */
+@Composable
+private fun AvisarDesafio(cat: String, lista: List<com.basqueteac.app.data.Desafio>) {
+    val scope = rememberCoroutineScope()
+    var escolhido by remember(cat) { mutableStateOf<String?>(null) }
+    var abrir by remember { mutableStateOf(false) }
+    var enviando by remember { mutableStateOf(false) }
+    var resposta by remember(cat) { mutableStateOf("") }
+    Secao(Icons.Filled.EmojiEvents, "Avisar a turma") {
+        Text(
+            "Manda o aviso “Novo desafio da turma” para os atletas e responsáveis (quem ativou as notificações).",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Box {
+            androidx.compose.material3.OutlinedButton(onClick = { abrir = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(escolhido ?: "Escolha o desafio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            androidx.compose.material3.DropdownMenu(abrir, { abrir = false }) {
+                lista.forEach { d ->
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(d.titulo) }, onClick = { escolhido = d.titulo; resposta = ""; abrir = false })
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        com.basqueteac.app.ui.BotaoPrincipal("Enviar aviso", {
+            val nome = escolhido ?: return@BotaoPrincipal
+            enviando = true
+            scope.launch {
+                resposta = runCatching { com.basqueteac.app.data.Avisos.avisarDesafio(cat, nome) }.fold(
+                    { n -> if (n > 0) "Aviso enviado para $n aparelho${if (n > 1) "s" else ""}." else "Ninguém da turma ativou os avisos ainda." },
+                    { it.message ?: "Não foi possível enviar." },
+                )
+                enviando = false
+            }
+        }, Modifier.fillMaxWidth(), enabled = escolhido != null, ocupado = enviando)
+        if (resposta.isNotBlank()) Text(resposta, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+    }
+    Spacer(Modifier.navigationBarsPadding().height(16.dp))
 }
 
 // ---------------------------------------------------------------- Minha turma

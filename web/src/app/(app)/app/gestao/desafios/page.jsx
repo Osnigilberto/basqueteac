@@ -5,12 +5,15 @@ import { useGestao } from '@/components/Gestao/useGestao'
 import GestaoTela, { SeletorCategoria } from '@/components/Gestao/GestaoTela'
 import { turma as lerTurma, recordesDe } from '@/lib/gestao'
 import { CHALLENGES, CHALLENGE_CATEGORIES, TOTAL_STARS, challengesOf, TIER_COLORS } from '@/lib/challenges'
+import { avisarDesafio } from '@/lib/notificacoes'
 import styles from '../../torneios/torneios.module.css'
 
 export default function DesafiosTurmaPage() {
   const g = useGestao('tecnico')
   const [fund, setFund] = useState(null)
   const [dados, setDados] = useState(null)
+  const [desafio, setDesafio] = useState('')
+  const [aviso, setAviso] = useState('')
 
   useEffect(() => {
     if (!g.cat) return
@@ -59,6 +62,32 @@ export default function DesafiosTurmaPage() {
             </div>
           ))}
           <p className={styles.dica}>Total possível: {fund ? max : TOTAL_STARS} estrelas.</p>
+          <section className={styles.section}>
+            <strong>Avisar a turma</strong>
+            <p className={styles.dica}>Manda o aviso “Novo desafio da turma” para os atletas e responsáveis da turma (quem ativou os avisos).</p>
+            <select className={styles.input} value={desafio} onChange={(e) => { setDesafio(e.target.value); setAviso('') }}>
+              <option value="">Escolha o desafio</option>
+              {lista.map((c) => <option key={c.id} value={c.title}>{c.title}</option>)}
+            </select>
+            <button
+              type="button"
+              className={styles.primary}
+              style={{ marginTop: 8 }}
+              disabled={!desafio || aviso === '...'}
+              onClick={async () => {
+                setAviso('...')
+                try {
+                  const n = await avisarDesafio(g.cat, desafio)
+                  setAviso(n ? `Aviso enviado para ${n} aparelho${n > 1 ? 's' : ''}.` : 'Ninguém da turma ativou os avisos ainda.')
+                } catch (e) {
+                  setAviso(e.message || 'Não foi possível enviar.')
+                }
+              }}
+            >
+              Enviar aviso
+            </button>
+            {aviso && aviso !== '...' && <p className={styles.dica}>{aviso}</p>}
+          </section>
         </>
       )}
     </GestaoTela>

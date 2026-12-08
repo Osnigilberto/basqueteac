@@ -48,6 +48,7 @@ import { formatGameDate, displayName } from '@/lib/format'
 import { gameMvp, invalidateGroupData, fetchGroupData, playerGameLog, computeAverages } from '@/lib/gameStats'
 import { inverseAction, describeAction, pushAction, drawTeams } from '@/lib/gameActions'
 import { acompanhar } from '@/lib/sincronizar'
+import { finalizarJogoNoServidor } from '@/lib/notificacoes'
 import styles from './page.module.css'
 
 // Súmula no ginásio sem sinal: grava no aparelho e segue; a faixa "Sincronizando" mostra o que falta enviar.
@@ -295,7 +296,8 @@ export default function GamePage() {
     setConfirmFinish(false)
     setSelectedUid(null)
     setUndoStack([])
-    await updateDoc(doc(db, 'games', gameId), { status: 'finished', updatedAt: serverTimestamp() })
+    // Pelo servidor (avisa os jogadores: "Saiu o resultado"); sem internet, grava direto no aparelho.
+    if (!(await finalizarJogoNoServidor(gameId))) await updateDoc(doc(db, 'games', gameId), { status: 'finished', updatedAt: serverTimestamp() })
     // Rankings/Stats/Perfil passam a considerar este jogo
     invalidateGroupData()
   }

@@ -111,6 +111,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun signOut() {
         viewModelScope.launch {
+            com.basqueteac.app.data.Avisos.remover()
             auth.signOut()
             refresh()
         }

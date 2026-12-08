@@ -90,6 +90,7 @@ internal val LocalRecarregar = staticCompositionLocalOf<() -> Unit> { {} }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload: () -> Unit) {
+    RegistrarAvisos(state.uid)
     var pilha by rememberSaveable { mutableStateOf(listOf<String>()) }
     var aba by rememberSaveable { mutableStateOf(Aba.Inicio) }
 

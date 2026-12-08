@@ -418,7 +418,10 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                 confirmaFim = false
                 selecionado = null
                 pilha = emptyList()
-                scope.launch { runCatching { repo.encerrar(gameId) }.onFailure { aviso("Não foi possível encerrar.") } }
+                scope.launch {
+                    // Pelo servidor (avisa os jogadores); sem internet, grava direto no aparelho.
+                    if (!com.basqueteac.app.data.Avisos.finalizarJogo(gameId)) runCatching { repo.encerrar(gameId) }.onFailure { aviso("Não foi possível encerrar.") }
+                }
             },
             onDismiss = { confirmaFim = false },
             cancelar = "Continuar jogando",
