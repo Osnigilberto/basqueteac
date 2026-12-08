@@ -1,15 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useGestao } from '@/components/Gestao/useGestao'
 import GestaoTela, { SeletorCategoria } from '@/components/Gestao/GestaoTela'
 import { turma as lerTurma, chamadasDesde, recordesDe, treinosDe, hojeISO, idadeDe } from '@/lib/gestao'
 import { CHALLENGES, TIER_COLORS } from '@/lib/challenges'
+import { evolucaoMensal } from '@/lib/evolucao'
+import EvolucaoMensal from '@/components/Evolucao/EvolucaoMensal'
 import styles from '../../torneios/torneios.module.css'
 
 export default function TurmaPage() {
   const g = useGestao('tecnico')
   const [dados, setDados] = useState(null)
+  const [aberto, setAberto] = useState(null) // { id, evolucao }
 
   useEffect(() => {
     if (!g.cat) return
@@ -71,7 +74,15 @@ export default function TurmaPage() {
                   const p = n ? Math.floor((l.presencas * 100) / n) : null
                   const i = idadeDe(l.a.birthDate)
                   return (
-                    <tr key={l.a.id} style={{ borderTop: '1px solid var(--color-border)' }}>
+                    <Fragment key={l.a.id}>
+                    <tr
+                      style={{ borderTop: '1px solid var(--color-border)', cursor: 'pointer' }}
+                      onClick={() => {
+                        if (aberto?.id === l.a.id) return setAberto(null)
+                        setAberto({ id: l.a.id, evolucao: null })
+                        evolucaoMensal({ chave: l.a.id, uid: l.a.uid || null, cats: [g.cat] }).then((e) => setAberto((x) => (x?.id === l.a.id ? { ...x, evolucao: e } : x)))
+                      }}
+                    >
                       <td style={{ padding: '6px 0' }}>
                         <strong>{l.a.nome}</strong><br />
                         <small style={{ color: 'var(--color-text-secondary)' }}>{[i != null ? `${i} anos` : null, l.a.temConta ? null : 'sem conta'].filter(Boolean).join(' · ')}</small>
@@ -80,13 +91,21 @@ export default function TurmaPage() {
                       <td style={{ fontWeight: 700, color: TIER_COLORS[2] }}>{l.a.temConta ? l.estrelas : '–'}</td>
                       <td>{l.a.temConta ? l.treinos : '–'}</td>
                     </tr>
+                    {aberto?.id === l.a.id && (
+                      <tr>
+                        <td colSpan={4} style={{ padding: '4px 0 12px' }}>
+                          {aberto.evolucao ? <EvolucaoMensal dados={aberto.evolucao} semConta={!l.a.temConta} /> : <small>Carregando evolução...</small>}
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   )
                 })}
               </tbody>
             </table>
             {dados.linhas.length === 0 && <p className={styles.empty}>Nenhum atleta nesta categoria ainda.</p>}
           </section>
-          <p className={styles.dica}>Presença conta as chamadas dos últimos 30 dias. ★ = estrelas nos desafios; IA = treinos com câmera no período.</p>
+          <p className={styles.dica}>Presença conta as chamadas dos últimos 30 dias. Toque no atleta para ver a evolução mês a mês. ★ = estrelas nos desafios; IA = treinos com câmera no período.</p>
         </>
       )}
     </GestaoTela>

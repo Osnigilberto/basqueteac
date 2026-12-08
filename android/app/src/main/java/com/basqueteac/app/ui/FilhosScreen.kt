@@ -116,6 +116,10 @@ internal fun FilhoScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: Stri
             }
             return@TelaInterna
         }
+        var evolucao by remember { mutableStateOf<List<com.basqueteac.app.data.MesEvolucao>?>(null) }
+        LaunchedEffect(f, dados.grupo) {
+            evolucao = com.basqueteac.app.data.evolucaoMensal(if (f.temConta) f.id else "a:${f.id}", f.id.takeIf { f.temConta }, f.turmas.map { it.id }, dados.grupo)
+        }
         val carreira = remember(dados.grupo, f) { if (f.temConta) dados.grupo?.let { averages(playerLog(it.finished, f.id)) } else null }
         val ultimos = remember(dados.grupo, f) { if (f.temConta) dados.grupo?.let { playerLog(it.finished, f.id).take(5) }.orEmpty() else emptyList() }
 
@@ -197,6 +201,11 @@ internal fun FilhoScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: Stri
                             }
                         }
                     }
+                }
+            }
+            item {
+                Secao(Icons.Filled.CalendarMonth, "Evolução · últimos 6 meses") {
+                    if (evolucao == null) TextoVazio("Carregando...") else EvolucaoMensal(evolucao!!, semConta = !f.temConta)
                 }
             }
             if (f.temConta) {

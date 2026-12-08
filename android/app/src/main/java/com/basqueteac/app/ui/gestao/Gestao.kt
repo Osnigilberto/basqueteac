@@ -976,6 +976,18 @@ internal fun TurmaScreen(state: AppState.SignedIn) {
         }.sortedWith(compareByDescending<LinhaTurma> { it.presencas }.thenBy { it.a.nome.lowercase() }) to ch
     }
 
+    // Toque no atleta: evolução mês a mês (presença, pontos, desafios). Jogos carregam uma vez.
+    var aberto by remember { mutableStateOf<String?>(null) }
+    var evolucoes by remember { mutableStateOf(mapOf<String, List<com.basqueteac.app.data.MesEvolucao>>()) }
+    var grupo by remember { mutableStateOf<com.basqueteac.app.data.GroupData?>(null) }
+    LaunchedEffect(aberto) {
+        val id = aberto ?: return@LaunchedEffect
+        val a = dados?.first?.firstOrNull { it.a.id == id }?.a ?: return@LaunchedEffect
+        if (id in evolucoes) return@LaunchedEffect
+        if (a.uid != null && grupo == null) grupo = runCatching { com.basqueteac.app.data.GroupRepository().load() }.getOrNull()
+        evolucoes = evolucoes + (id to com.basqueteac.app.data.evolucaoMensal(a.id, a.uid, listOfNotNull(cat), grupo))
+    }
+
     TelaInterna("Minha turma", "Comissão técnica") {
         if (todas == null) return@TelaInterna Carregando()
         if (minhas.isEmpty()) return@TelaInterna SemCategoria()
@@ -1015,7 +1027,7 @@ internal fun TurmaScreen(state: AppState.SignedIn) {
             }
             if (linhas.isEmpty()) item { TextoVazio("Nenhum atleta nesta categoria ainda.", Modifier.padding(horizontal = 20.dp)) }
             items(linhas, key = { it.a.id }) { l ->
-                Row(Modifier.fillMaxWidth().clickable(enabled = l.a.uid != null) { l.a.uid?.let { nav.abrir("atleta/$it") } }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { aberto = if (aberto == l.a.id) null else l.a.id }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Foto(l.a.nome, l.a.foto, 34.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -1030,10 +1042,16 @@ internal fun TurmaScreen(state: AppState.SignedIn) {
                     Text(if (l.a.temConta) "${l.estrelas}" else "–", Modifier.width(52.dp), color = Color(CORES_NIVEL[2]), fontWeight = FontWeight.Bold)
                     Text(if (l.a.temConta) "${l.treinos}" else "–", Modifier.width(52.dp))
                 }
+                if (aberto == l.a.id) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                    val evo = evolucoes[l.a.id]
+                    if (evo == null) Text("Carregando evolução...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else com.basqueteac.app.ui.EvolucaoMensal(evo, semConta = !l.a.temConta)
+                    l.a.uid?.let { u -> androidx.compose.material3.TextButton(onClick = { nav.abrir("atleta/$u") }) { Text("Ver perfil do atleta") } }
+                }
             }
             item {
                 Text(
-                    "Presença conta as chamadas dos últimos 30 dias. ★ = estrelas nos desafios; IA = treinos com câmera no período.",
+                    "Presença conta as chamadas dos últimos 30 dias. Toque no atleta para ver a evolução mês a mês. ★ = estrelas nos desafios; IA = treinos com câmera no período.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(20.dp).navigationBarsPadding(),
                 )

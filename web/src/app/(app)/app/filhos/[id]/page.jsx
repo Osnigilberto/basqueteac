@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, ShieldCheck, CalendarDays, CalendarCheck, Trophy, Dumbbell } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, CalendarDays, CalendarCheck, Trophy, Dumbbell, TrendingUp } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { idsDosFilhos, filhoCompleto, idade } from '@/lib/responsavel'
 import { fetchGroupData, playerGameLog, computeAverages } from '@/lib/gameStats'
+import { evolucaoMensal } from '@/lib/evolucao'
+import EvolucaoMensal from '@/components/Evolucao/EvolucaoMensal'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import styles from './page.module.css'
 
@@ -20,6 +22,7 @@ export default function FilhoPage() {
   const { user, loading } = useAuth()
   const [f, setF] = useState(undefined)
   const [grupo, setGrupo] = useState(null)
+  const [evolucao, setEvolucao] = useState(null)
 
   useEffect(() => {
     if (!loading && !user) router.push('/app')
@@ -35,6 +38,7 @@ export default function FilhoPage() {
 
   useEffect(() => {
     if (f?.temConta) fetchGroupData().then(setGrupo).catch(() => {})
+    if (f) evolucaoMensal({ chave: f.temConta ? f.id : `a:${f.id}`, uid: f.temConta ? f.id : null, cats: f.categoryIds }).then(setEvolucao)
   }, [f])
 
   const jogos = useMemo(() => {
@@ -124,6 +128,10 @@ export default function FilhoPage() {
                   </div>
                 </>
               )}
+            </Secao>
+
+            <Secao icone={TrendingUp} titulo="Evolução · últimos 6 meses">
+              {!evolucao ? <p className={styles.sub}>Carregando...</p> : <EvolucaoMensal dados={evolucao} semConta={!f.temConta} />}
             </Secao>
 
             {f.temConta && (
