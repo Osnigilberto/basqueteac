@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versao": "1.4.0",
+  "versionCode": 8,
+  "versao": "1.5.0",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Início com o cartão \"Hoje\" (treino do time e sua sequência). Treino em lista de exercícios. Comissão: Editar, Iniciar e Finalizar treino com a chamada. Atleta: \"Você participou\", presença conta na sequência e \"Treinar em casa\" nos treinos que já passaram."
+  "novidades": "Avisos no celular: treino amanhã, resultado do jogo e novo desafio da turma. Súmula e chamada funcionam sem internet no ginásio (\"Sincronizando\"). Evolução mês a mês do atleta para pais e comissão. Cartão do resultado para o Instagram e número da camisa no perfil. Termos de uso e privacidade na Conta."
 }
