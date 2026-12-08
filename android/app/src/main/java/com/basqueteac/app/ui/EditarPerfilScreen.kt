@@ -90,6 +90,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
     var carregado by remember { mutableStateOf(false) }
     var nome by rememberSaveable { mutableStateOf("") }
     var apelido by rememberSaveable { mutableStateOf("") }
+    var numero by rememberSaveable { mutableStateOf("") }
     var cidade by rememberSaveable { mutableStateOf("") }
     var nascimento by rememberSaveable { mutableStateOf("") }
     var altura by rememberSaveable { mutableStateOf("") }
@@ -105,6 +106,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
         if (d != null && !carregado) {
             nome = d.getString("name") ?: state.name
             apelido = d.getString("nickname").orEmpty()
+            numero = d.getLong("numero")?.toString().orEmpty()
             cidade = d.getString("city").orEmpty()
             nascimento = d.getString("birthDate").orEmpty()
             altura = d.get("height")?.let { (it as? Number)?.toInt()?.toString() ?: it.toString() }.orEmpty()
@@ -142,6 +144,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
                     mapOf(
                         "name" to nome.trim(),
                         "nickname" to apelido.trim(),
+                        "numero" to numero.toIntOrNull()?.coerceIn(0, 99),
                         "city" to cidade.trim(),
                         "birthDate" to nascimento,
                         "height" to altura.toIntOrNull(),
@@ -193,6 +196,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
             Campo(nome, { nome = it }, "Nome completo")
             Spacer(Modifier.height(8.dp))
             Campo(apelido, { apelido = it }, "Apelido", placeholder = "Como te chamam na quadra")
+            Campo(numero, { v -> numero = v.filter { it.isDigit() }.take(2) }, "Número da camisa", placeholder = "23", numerico = true)
             Spacer(Modifier.height(8.dp))
             Campo(cidade, { cidade = it }, "Cidade")
             Spacer(Modifier.height(8.dp))

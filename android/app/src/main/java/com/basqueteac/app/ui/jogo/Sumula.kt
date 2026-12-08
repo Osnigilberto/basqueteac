@@ -205,3 +205,28 @@ fun compartilharSumula(ctx: Context, arq: File) {
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     ctx.startActivity(Intent.createChooser(i, "Súmula em PDF"))
 }
+
+/**
+ * Cartão do resultado para o Instagram (PNG 1080×1350) gerado pelo site
+ * (web/src/app/api/jogos/[id]/cartao). Do MVP só apelido e número; foto só com autorização de imagem.
+ */
+suspend fun baixarCartao(ctx: Context, gameId: String): File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val con = java.net.URL("${com.basqueteac.app.ui.SITE_URL}/api/jogos/$gameId/cartao").openConnection() as java.net.HttpURLConnection
+    try {
+        con.connectTimeout = 10000
+        con.readTimeout = 30000
+        check(con.responseCode == 200) { "erro ${con.responseCode}" }
+        val pasta = File(ctx.cacheDir, "sumulas").apply { mkdirs() }
+        File(pasta, "cartao-$gameId.png").also { f -> con.inputStream.use { i -> f.outputStream().use { i.copyTo(it) } } }
+    } finally {
+        con.disconnect()
+    }
+}
+
+fun compartilharCartao(ctx: Context, arq: File) {
+    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.arquivos", arq)
+    val i = Intent(Intent.ACTION_SEND).setType("image/png")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    ctx.startActivity(Intent.createChooser(i, "Cartão do resultado"))
+}

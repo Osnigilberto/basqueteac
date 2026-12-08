@@ -25,6 +25,7 @@ import {
   Target,
   Pencil,
   Share2,
+  Image as ImageIcon,
   Check,
   Users,
   Undo2,
@@ -446,6 +447,22 @@ export default function GamePage() {
     await batch.commit()
   }
 
+  // Cartão do resultado (PNG 1080×1350): no celular abre o compartilhar com a imagem;
+  // no computador o link abre a imagem para salvar.
+  async function compartilharCartao(e) {
+    if (!navigator.canShare) return
+    e.preventDefault()
+    try {
+      const r = await fetch(`/api/jogos/${gameId}/cartao`)
+      if (!r.ok) throw new Error()
+      const arquivo = new File([await r.blob()], `farmers-${gameId}.png`, { type: 'image/png' })
+      if (navigator.canShare({ files: [arquivo] })) await navigator.share({ files: [arquivo], title: 'Resultado Farmers' })
+      else window.open(`/api/jogos/${gameId}/cartao`, '_blank')
+    } catch {
+      // cancelou ou falhou: nada a fazer
+    }
+  }
+
   async function handleShare() {
     const url = window.location.href
     if (navigator.share) {
@@ -654,6 +671,11 @@ export default function GamePage() {
           <Link href={`/app/game/${gameId}/sumula`}>
             <FileText size={14} /> Súmula (PDF)
           </Link>
+          {isFinished && (
+            <a href={`/api/jogos/${gameId}/cartao`} onClick={compartilharCartao}>
+              <ImageIcon size={14} /> Cartão para o Instagram
+            </a>
+          )}
         </div>
 
         {isScheduled && game.location && <ComoChegar local={game.location} titulo="Como chegar ao jogo" />}

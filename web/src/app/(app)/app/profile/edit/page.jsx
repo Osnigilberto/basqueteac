@@ -60,6 +60,7 @@
     const [form, setForm] = useState({
         name: '',
         nickname: '',
+        numero: '',
         city: '',
         birthDate: '',
         height: '',
@@ -95,6 +96,7 @@
             setForm({
             name: data.name ?? user.displayName ?? '',
             nickname: data.nickname ?? '',
+            numero: data.numero != null ? String(data.numero) : '',
             city: data.city ?? '',
             birthDate: data.birthDate ?? '',
             height: data.height ?? '',
@@ -188,6 +190,7 @@
         {
             name: form.name,
             nickname: form.nickname,
+            numero: form.numero !== '' ? Math.min(99, Math.max(0, Number(form.numero) || 0)) : null,
             city: form.city,
             birthDate: form.birthDate,
             height: form.height ? Number(form.height) : null,
@@ -275,6 +278,20 @@
                 value={form.nickname}
                 onChange={(e) => setForm({ ...form, nickname: e.target.value })}
                 placeholder="Como te chamam na quadra"
+                />
+            </label>
+
+            <label className={styles.field}>
+                <span className={styles.label}>Número da camisa</span>
+                <input
+                className={styles.input}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={99}
+                value={form.numero}
+                onChange={(e) => setForm({ ...form, numero: e.target.value.slice(0, 2) })}
+                placeholder="23"
                 />
             </label>
 

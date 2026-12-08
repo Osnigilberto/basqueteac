@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
@@ -262,6 +263,13 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                         .onFailure { aviso("Não foi possível gerar a súmula.") }
                 }
             }) { Icon(Icons.Filled.PictureAsPdf, "Súmula em PDF") }
+            if (j.status == "finished") IconButton(onClick = {
+                scope.launch {
+                    runCatching { baixarCartao(ctx, j.id) }
+                        .onSuccess { compartilharCartao(ctx, it) }
+                        .onFailure { aviso("Não foi possível gerar o cartão. Confira a internet.") }
+                }
+            }) { Icon(Icons.Filled.Image, "Cartão para o Instagram") }
             IconButton(onClick = {
                 val texto = "Confere o jogo: ${j.teamA.name} ${j.teamA.score} x ${j.teamB.score} ${j.teamB.name}\n$SITE_URL/app/game/${j.id}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Compartilhar jogo"))
