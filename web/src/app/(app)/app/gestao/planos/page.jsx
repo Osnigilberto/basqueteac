@@ -8,6 +8,7 @@ import GestaoTela, { SeletorCategoria } from '@/components/Gestao/GestaoTela'
 import { planosDe, salvarPlano, excluirPlano, hojeISO } from '@/lib/gestao'
 import styles from '../../torneios/torneios.module.css'
 import Editor from '@/components/EditorPlano/EditorPlano'
+import { avisarEvento } from '@/lib/notificacoes'
 
 const dataBonita = (iso) => (iso ? new Date(`${iso}T12:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 const minutos = (bs) => bs.reduce((s, b) => s + (Number(b.minutos) || 0), 0)
@@ -24,7 +25,7 @@ export default function PlanosPage() {
   const passados = (planos || []).filter((p) => p.data < hoje)
   const Cartao = ({ p }) => (
     <button type="button" className={styles.card} style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => setEditando(p)}>
-      <span className={styles.cardTop} style={{ color: 'var(--color-accent)', fontSize: 'var(--font-size-sm)' }}>{dataBonita(p.data)}<span className={styles.tag}>{minutos(p.blocos)} min</span></span>
+      <span className={styles.cardTop} style={{ color: 'var(--color-accent)', fontSize: 'var(--font-size-sm)' }}>{dataBonita(p.data)}{p.hora ? ` · ${p.hora}` : ''}<span className={styles.tag}>{minutos(p.blocos)} min</span></span>
       <strong>{p.titulo || 'Treino'}</strong>
       {p.objetivo && <span className={styles.cardMeta}>{p.objetivo}</span>}
       <span className={styles.cardMeta}>{p.blocos.map((b) => `${b.nome} ${b.minutos}'`).join(' → ')}</span>
@@ -45,8 +46,8 @@ export default function PlanosPage() {
         </>
       )}
       {editando && (
-        <Editor key={editando.id + editando.data} p={editando} nivel={nivelDaCategoria(editando.categoryId)} onFechar={() => setEditando(null)}
-          onSalvar={async (n) => { try { await salvarPlano(n, g.user.uid); setEditando(null); setVersao((v) => v + 1) } catch { alert('Não foi possível salvar.') } }}
+        <Editor key={editando.id + editando.data} p={editando} nivel={nivelDaCategoria(editando.categoryId)} horario={g.todas.find((c) => c.id === editando.categoryId)?.horario} onFechar={() => setEditando(null)}
+          onSalvar={async (n) => { try { avisarEvento('treino', await salvarPlano(n, g.user.uid)); setEditando(null); setVersao((v) => v + 1) } catch { alert('Não foi possível salvar.') } }}
           onExcluir={async () => {
             if (!confirm(`Excluir o plano de ${dataBonita(editando.data)}? Ele será apagado de vez.`)) return
             try { await excluirPlano(editando.id); setEditando(null); setVersao((v) => v + 1) } catch { alert('Não foi possível excluir.') }

@@ -9,6 +9,7 @@ import { fetchGroupData, playerGameLog, computeAverages } from '@/lib/gameStats'
 import { modalidade as achar } from '@/lib/modalidade'
 import { FORMATOS, gerarPartidas, distribuirEmGrupos, sortearEquipes } from '@/lib/torneio'
 import { criarTorneio, ehGestor } from '@/lib/torneioRepo'
+import { avisarEvento } from '@/lib/notificacoes'
 import styles from '../torneios.module.css'
 
 const MODS = ['3x3', '3x3-sub12', '5x5', 'mini']
@@ -41,6 +42,7 @@ export default function NovoTorneioPage() {
   const [nome, setNome] = useState('')
   const [local, setLocal] = useState('')
   const [data, setData] = useState('')
+  const [hora, setHora] = useState('')
   const [modId, setModId] = useState('3x3')
   const [porEquipe, setPorEquipe] = useState(4)
   const [fmt, setFmt] = useState('grupos')
@@ -124,11 +126,13 @@ export default function NovoTorneioPage() {
         {
           nome, local, modalidade: modId, regras: mod.regras, formato: fmt, grupos: nGrupos, classificam, extras, turnos,
           terceiro: terceiro && fmt !== 'pontos', jogadoresPorEquipe: porEquipe,
-          data: data ? new Date(`${data}T12:00`).getTime() : null,
+          data: data ? new Date(`${data}T${hora || '12:00'}`).getTime() : null,
+          hora: data && hora ? hora : null,
           equipes: distribuidas, partidas,
         },
         user.uid
       )
+      avisarEvento('torneio', id)
       router.replace(`/app/torneios/${id}`)
     } catch (e) {
       console.error('[criar torneio]', e)
@@ -164,7 +168,10 @@ export default function NovoTorneioPage() {
           <span className={styles.label}>Torneio</span>
           <input className={styles.input} placeholder="Nome (ex.: Copa Farmers 3x3)" value={nome} onChange={(e) => setNome(e.target.value)} />
           <input className={styles.input} placeholder="Local" value={local} onChange={(e) => setLocal(e.target.value)} />
-          <input className={styles.input} type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input className={styles.input} style={{ flex: 1, minWidth: 0 }} type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Dia" />
+            <input className={styles.input} style={{ width: 110 }} type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Hora" />
+          </div>
         </section>
 
         <section className={styles.section}>

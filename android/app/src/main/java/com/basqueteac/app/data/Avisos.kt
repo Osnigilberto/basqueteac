@@ -27,7 +27,8 @@ import java.net.URL
 /**
  * Avisos push (FCM). O token do aparelho vai para o servidor do site
  * (web/src/app/api/notificacoes/dispositivo), que guarda em organizations/farmers/dispositivos/{uid}
- * e envia: "Treino amanhã às 19h" (cron), "Saiu o resultado do jogo" e "Novo desafio da turma".
+ * e envia: "Treino marcado/remarcado", lembretes 3 h e 30 min antes (cron no GitHub Actions),
+ * "Saiu o resultado do jogo" e "Novo desafio da turma".
  * Espelho de web/src/lib/notificacoes.js.
  */
 object Avisos {
@@ -52,6 +53,21 @@ object Avisos {
                 val token = FirebaseMessaging.getInstance().token.await()
                 chamar("/api/notificacoes/dispositivo", "POST", JSONObject().put("token", token).put("plataforma", "android"))
             }.onFailure { Log.w("Farmers", "Avisos: registro falhou", it) }
+        }
+    }
+
+    /**
+     * Depois de criar/editar treino, jogo ou torneio: o servidor avisa a turma/os jogadores se for
+     * novo ou remarcado (nada muda → não manda). Espera a gravação chegar ao Firestore (vale offline:
+     * sai quando a internet voltar, se o app continuar aberto).
+     */
+    fun avisarEvento(tipo: String, id: String) {
+        if (id.isBlank()) return
+        escopo.launch {
+            runCatching {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance().waitForPendingWrites().await()
+                chamar("/api/notificacoes/evento", "POST", JSONObject().put("tipo", tipo).put("id", id))
+            }.onFailure { Log.w("Farmers", "Avisos: evento falhou", it) }
         }
     }
 

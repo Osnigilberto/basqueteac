@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { db } from '@/lib/firebase'
 import { displayName, nextHalfHour, toDateInput } from '@/lib/format'
 import { fetchGroupData, invalidateGroupData } from '@/lib/gameStats'
+import { avisarEvento } from '@/lib/notificacoes'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
 
@@ -201,6 +202,7 @@ export default function NewGame() {
       }
 
       await batch.commit()
+      avisarEvento('jogo', gameRef.id)
       invalidateGroupData()
       router.push(`/app/game/${gameRef.id}`)
     } catch (error) {

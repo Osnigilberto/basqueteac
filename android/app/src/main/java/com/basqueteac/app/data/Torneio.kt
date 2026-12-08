@@ -84,6 +84,8 @@ data class Torneio(
     val partidas: List<Partida>,
     val createdBy: String,
     val encerrado: Boolean = false,
+    /** "15:00" se escolheram a hora (lembretes 3 h e 30 min antes); null = só o dia. */
+    val hora: String? = null,
 ) {
     fun equipe(id: String?) = equipes.firstOrNull { it.id == id }
     val nomesGrupos: List<String> get() = equipes.mapNotNull { it.grupo }.distinct().sorted()
@@ -505,6 +507,7 @@ class TorneioRepository(private val orgId: String = OrgRepository.ORG_ID) {
         "jogadoresPorEquipe" to t.jogadoresPorEquipe,
         "local" to t.local.trim(),
         "data" to t.data?.let { Timestamp(Date.from(it)) },
+        "hora" to t.hora,
         "equipes" to t.equipes.map { it.paraMapa() },
         "partidas" to t.partidas.map { it.paraMapa() },
         "encerrado" to t.encerrado,
@@ -533,7 +536,7 @@ class TorneioRepository(private val orgId: String = OrgRepository.ORG_ID) {
             formato = FormatoTorneio.de(m["formato"] as? String),
             grupos = i("grupos", 1), classificam = i("classificam", 2), extras = i("extras", 0), turnos = i("turnos", 1),
             terceiro = m["terceiro"] == true, jogadoresPorEquipe = i("jogadoresPorEquipe", mod.emQuadra?.plus(1) ?: 5),
-            local = m["local"] as? String ?: "", data = (m["data"] as? Timestamp)?.toDate()?.toInstant(),
+            local = m["local"] as? String ?: "", data = (m["data"] as? Timestamp)?.toDate()?.toInstant(), hora = m["hora"] as? String,
             equipes = equipes, partidas = partidas, createdBy = m["createdBy"] as? String ?: "", encerrado = m["encerrado"] == true,
         )
     }

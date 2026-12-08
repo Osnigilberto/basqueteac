@@ -99,6 +99,7 @@ export async function criarTorneio(t, uid) {
     jogadoresPorEquipe: t.jogadoresPorEquipe,
     local: t.local.trim(),
     data: t.data ? Timestamp.fromMillis(t.data) : null,
+    hora: t.hora || null,
     equipes: t.equipes.map((e) => ({ id: e.id, nome: e.nome, jogadores: e.jogadores, grupo: e.grupo ?? null })),
     partidas: t.partidas.map(limpaPartida),
     encerrado: false,

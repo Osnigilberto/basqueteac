@@ -12,6 +12,7 @@ import { meuProximoTreino } from '@/lib/responsavel'
 import { ETAPAS, escolhasDe, exercicio, nomeFundamento } from '@/lib/exercicios'
 import { animacaoDe } from '@/lib/animacoes'
 import { hojeISO } from '@/lib/gestao'
+import { horaDoPlano } from '@/lib/hora'
 import { drillDoFundamento, saveGuidedSession, trainingStreak, dayKey } from '@/lib/trainingStore'
 import QuadraAnimada from '@/components/Quadra/QuadraAnimada'
 import styles from './ProximoTreino.module.css'
@@ -102,7 +103,7 @@ export function CartaoHoje({ uid, dias = [], children }) {
               {time.plano.date === hojeISO() ? 'Treino do time' : 'Próximo treino do time'}
               {time.turma.nome && ` · ${time.turma.nome}`}
             </small>
-            <span className={styles.quando}>{[quandoTreino(time.plano.date), time.turma.horario].filter(Boolean).join(' · ')}</span>
+            <span className={styles.quando}>{[quandoTreino(time.plano.date), horaDoPlano(time.plano, time.turma.horario)].filter(Boolean).join(' · ')}</span>
             <strong>{tituloDe(time.plano, lido)}</strong>
             <span className={styles.metaLinha}>{resumo(time.plano, time.turma, lido)}</span>
           </span>
@@ -145,7 +146,7 @@ export function CartaoTreino({ plano, turma, uid, abertoAntes = false, gestor = 
     <section className={styles.card}>
       <button type="button" className={styles.topo} onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>
         <span className={styles.header}>
-          <CalendarDays size={14} /> {[quandoTreino(plano.date), turma.horario].filter(Boolean).join(' · ').toUpperCase()}
+          <CalendarDays size={14} /> {[quandoTreino(plano.date), horaDoPlano(plano, turma.horario)].filter(Boolean).join(' · ').toUpperCase()}
           {turma.nome && <span className={styles.turma}>{turma.nome}</span>}
         </span>
         <strong className={styles.titulo}>{tituloDe(plano, lido)}</strong>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -91,6 +93,8 @@ import com.basqueteac.app.data.Convite
 import com.basqueteac.app.data.DESAFIOS
 import com.basqueteac.app.data.FUNDAMENTOS
 import com.basqueteac.app.data.GestaoRepository
+import com.basqueteac.app.data.Avisos
+import com.basqueteac.app.data.horaDoTexto
 import com.basqueteac.app.data.Integrante
 import com.basqueteac.app.data.PlanoTreino
 import com.basqueteac.app.data.Recorde
@@ -616,7 +620,7 @@ internal fun FolhaEditarPlano(p: PlanoTreino, uid: String, onFechar: () -> Unit,
             onSalvar = { novo ->
                 scope.launch {
                     runCatching { repo.salvarPlano(novo, uid) }
-                        .onSuccess { aviso("Plano salvo"); onMudou(); onFechar() }
+                        .onSuccess { id -> Avisos.avisarEvento("treino", id); aviso("Plano salvo"); onMudou(); onFechar() }
                         .onFailure { aviso("Não foi possível salvar.") }
                 }
             },
@@ -641,7 +645,7 @@ private fun CartaoPlano(p: PlanoTreino, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(p.data.dataBonita(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                Text(p.data.dataBonita() + (if (p.hora.isNotBlank()) " · ${p.hora}" else ""), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
                 Text("${p.minutos} min", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(p.titulo.ifBlank { "Treino" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -661,6 +665,12 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
     val nivel = remember(p.categoryId) { banco.nivelDaCategoria(p.categoryId) }
     val inicial = remember(p) { banco.escolhasDe(p.blocos) }
     var data by remember(p) { mutableStateOf(p.data) }
+    var hora by remember(p) { mutableStateOf(p.hora) }
+    // Sem hora no plano: sugere a do horário da turma ("19h às 21h" → 19:00)
+    LaunchedEffect(p) {
+        if (p.hora.isBlank()) runCatching { GestaoRepository().categorias().firstOrNull { it.id == p.categoryId }?.horario }.getOrNull()
+            ?.let { horaDoTexto(it) }?.let { hora = it }
+    }
     var titulo by remember(p) { mutableStateOf(p.titulo) }
     var objetivo by remember(p) { mutableStateOf(p.objetivo) }
     var escolhas by remember(p) { mutableStateOf(inicial.first) }
@@ -684,8 +694,16 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
             Text(if (p.id.isBlank()) "Novo plano" else "Editar plano", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Text("$total min", style = MaterialTheme.typography.titleMedium, color = cor)
         }
-        OutlinedButton(onClick = { escolherData(ctx, runCatching { LocalDate.parse(data) }.getOrDefault(LocalDate.now())) { data = it.toString() } }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(data.dataBonita())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { escolherData(ctx, runCatching { LocalDate.parse(data) }.getOrDefault(LocalDate.now())) { data = it.toString() } }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(data.dataBonita())
+            }
+            OutlinedButton(onClick = {
+                val h = runCatching { java.time.LocalTime.parse(hora) }.getOrDefault(java.time.LocalTime.of(19, 0))
+                TimePickerDialog(ctx, { _, hh, mm -> hora = "%02d:%02d".format(hh, mm) }, h.hour, h.minute, true).show()
+            }) {
+                Icon(Icons.Filled.Schedule, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(hora.ifBlank { "Hora" })
+            }
         }
         Campo(titulo, { titulo = it }, "Título", placeholder = "Ex.: Arremesso após drible")
         Campo(objetivo, { objetivo = it }, "Objetivo", placeholder = "O que a turma deve sair sabendo", linhas = 2)
@@ -755,7 +773,7 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
             }
         }
 
-        BotaoPrincipal("Salvar plano", { onSalvar(p.copy(data = data, titulo = titulo, objetivo = objetivo, blocos = blocos)) }, enabled = blocos.isNotEmpty())
+        BotaoPrincipal("Salvar plano", { onSalvar(p.copy(data = data, hora = hora, titulo = titulo, objetivo = objetivo, blocos = blocos)) }, enabled = blocos.isNotEmpty())
         if (p.id.isNotBlank()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDuplicar) { Text("Usar como modelo") }

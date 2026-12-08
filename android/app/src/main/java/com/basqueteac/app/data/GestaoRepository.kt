@@ -75,6 +75,8 @@ data class PlanoTreino(
     val titulo: String,
     val objetivo: String,
     val blocos: List<BlocoTreino>,
+    /** "19:00"; vazio = vale o horário da turma. */
+    val hora: String = "",
     /** "realizado" depois do Finalizar treino; vazio antes. */
     val status: String = "",
     val presentes: Int? = null,
@@ -336,7 +338,8 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
         }
         return PlanoTreino(
             id, getString("categoryId").orEmpty(), getString("date").orEmpty(), getString("titulo").orEmpty(), getString("objetivo").orEmpty(), blocos,
-            getString("status").orEmpty(), getLong("presentes")?.toInt(), getLong("total")?.toInt(),
+            hora = getString("hora").orEmpty(),
+            status = getString("status").orEmpty(), presentes = getLong("presentes")?.toInt(), total = getLong("total")?.toInt(),
         )
     }
 
@@ -366,6 +369,7 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
         val dados = mutableMapOf<String, Any?>(
             "categoryId" to p.categoryId,
             "date" to p.data,
+            "hora" to p.hora,
             "titulo" to p.titulo.trim(),
             "objetivo" to p.objetivo.trim(),
             "blocos" to p.blocos.filter { it.nome.isNotBlank() }.map { mapOf("nome" to it.nome.trim(), "minutos" to it.minutos, "descricao" to it.descricao.trim()) },
@@ -427,3 +431,15 @@ suspend fun proximoTreinoDe(categorias: Collection<String>, orgId: String = OrgR
     val turma = runCatching { repo.categorias().firstOrNull { it.id == plano.categoryId } }.getOrNull()
     return plano to turma
 }
+
+/** "19h", "19:30", "19h30 às 21h" → "19:00" / "19:30"; senão null. Espelho de web/src/lib/hora.js. */
+fun horaDoTexto(t: String?): String? {
+    val m = Regex("""(\d{1,2})\s*(?:h|:)\s*(\d{2})?""", RegexOption.IGNORE_CASE).find(t.orEmpty()) ?: return null
+    val h = m.groupValues[1].toInt()
+    if (h > 23) return null
+    return "%02d:%s".format(h, m.groupValues[2].ifBlank { "00" })
+}
+
+/** Quando é o treino: "às 19:00" se o plano tem hora; senão o horário da turma. */
+fun horaDoPlano(p: PlanoTreino, horarioTurma: String?): String? =
+    if (p.hora.isNotBlank()) "às ${p.hora}" else horarioTurma?.takeIf { it.isNotBlank() }

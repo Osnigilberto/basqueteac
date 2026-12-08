@@ -28,6 +28,9 @@ export async function chamarServidor(caminho, { method = 'POST', body } = {}) {
 export const finalizarJogoNoServidor = (id) => chamarServidor(`/api/jogos/${id}/finalizar`).then(() => true, () => false)
 
 /** "Novo desafio da turma" para a turma toda (e responsáveis). Devolve quantos aparelhos receberam. */
+/** Depois de criar/editar treino, jogo ou torneio: o servidor avisa se for novo ou remarcado. Nunca trava a tela. */
+export const avisarEvento = (tipo, id) => { if (id) chamarServidor('/api/notificacoes/evento', { body: { tipo, id } }).catch(() => {}) }
+
 export const avisarDesafio = (categoryId, nome) => chamarServidor('/api/notificacoes/desafio', { body: { categoryId, nome } }).then((r) => r.enviados || 0)
 
 export const pushNoNavegador = () =>

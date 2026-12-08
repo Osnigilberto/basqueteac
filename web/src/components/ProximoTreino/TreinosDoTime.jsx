@@ -11,6 +11,7 @@ import { planosDasTurmas } from '@/lib/responsavel'
 import { hojeISO, chamadasDesde, salvarPlano, excluirPlano } from '@/lib/gestao'
 import { nivelDaCategoria } from '@/lib/exercicios'
 import Editor from '@/components/EditorPlano/EditorPlano'
+import { avisarEvento } from '@/lib/notificacoes'
 import { CartaoTreino } from './ProximoTreino'
 import styles from './ProximoTreino.module.css'
 
@@ -47,7 +48,7 @@ export default function TreinosDoTime({ uid, gestor, minhas, todas, onTreinarIA 
   const hoje = hojeISO()
   const proximos = (planos || []).filter((p) => p.date >= hoje).sort((a, b) => a.date.localeCompare(b.date))
   const passados = (planos || []).filter((p) => p.date < hoje).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
-  const editar = (p) => setEditando({ id: p.id, categoryId: p.categoryId, data: p.date, titulo: p.titulo || '', objetivo: p.objetivo || '', blocos: p.blocos || [] })
+  const editar = (p) => setEditando({ id: p.id, categoryId: p.categoryId, data: p.date, hora: p.hora || '', titulo: p.titulo || '', objetivo: p.objetivo || '', blocos: p.blocos || [] })
   const cartao = (p, aberto = false) => (
     <CartaoTreino
       key={p.id}
@@ -86,10 +87,12 @@ export default function TreinosDoTime({ uid, gestor, minhas, todas, onTreinarIA 
           key={editando.id + editando.data}
           p={editando}
           nivel={nivelDaCategoria(editando.categoryId)}
+          horario={turma(editando.categoryId).horario}
           onFechar={() => setEditando(null)}
           onSalvar={async (n) => {
             try {
-              await salvarPlano(n, uid)
+              const id = await salvarPlano(n, uid)
+              avisarEvento('treino', id)
               setEditando(null)
               setVersao((v) => v + 1)
             } catch {

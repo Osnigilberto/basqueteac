@@ -11,12 +11,14 @@ import { animacaoDe } from '@/lib/animacoes'
 import QuadraAnimada from '@/components/Quadra/QuadraAnimada'
 import styles from '@/app/(app)/app/torneios/torneios.module.css'
 import css from './EditorPlano.module.css'
+import { horaDoTexto } from '@/lib/hora'
 
 const minutos = (bs) => bs.reduce((s, b) => s + (Number(b.minutos) || 0), 0)
 
-export default function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDuplicar }) {
+export default function Editor({ p, nivel, horario, onFechar, onSalvar, onExcluir, onDuplicar }) {
   const inicial = useMemo(() => escolhasDe(p.blocos), [p])
   const [data, setData] = useState(p.data)
+  const [hora, setHora] = useState(p.hora || horaDoTexto(horario) || '')
   const [titulo, setTitulo] = useState(p.titulo)
   const [objetivo, setObjetivo] = useState(p.objetivo)
   const [escolhas, setEscolhas] = useState(inicial.escolhas)
@@ -43,7 +45,10 @@ export default function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDupl
           <button type="button" className={styles.back} onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className={styles.dataTitulo}>
-          <input className={styles.input} type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <div style={{ display: 'flex', gap: 'var(--spacing-sm)' }}>
+            <input className={styles.input} style={{ flex: 1, minWidth: 0 }} type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Dia do treino" />
+            <input className={styles.input} style={{ width: 110 }} type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Hora do treino" />
+          </div>
           <input className={styles.input} placeholder="Título (ex.: Arremesso após drible)" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
         </div>
         <textarea className={styles.input} rows={2} placeholder="Objetivo: o que a turma deve sair sabendo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
@@ -108,7 +113,7 @@ export default function Editor({ p, nivel, onFechar, onSalvar, onExcluir, onDupl
           </>
         )}
 
-        <button type="button" className={styles.primary} disabled={blocos.length === 0} onClick={() => onSalvar({ ...p, data, titulo, objetivo, blocos })}>Salvar plano</button>
+        <button type="button" className={styles.primary} disabled={blocos.length === 0} onClick={() => onSalvar({ ...p, data, hora, titulo, objetivo, blocos })}>Salvar plano</button>
         {p.id && (
           <div className={styles.row} style={{ justifyContent: 'space-between' }}>
             <button type="button" className={styles.secondary} onClick={onDuplicar}>Usar como modelo</button>

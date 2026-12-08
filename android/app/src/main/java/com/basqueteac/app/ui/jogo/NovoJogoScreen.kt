@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.basqueteac.app.AppState
 import com.basqueteac.app.data.GameRepository
+import com.basqueteac.app.data.Avisos
 import com.basqueteac.app.data.Modalidade
 import com.basqueteac.app.data.Profile
 import com.basqueteac.app.data.RegrasJogo
@@ -263,7 +264,7 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     nomeB = nomeB.trim(),
                     roster = escolhidos,
                 )
-            }.onSuccess { id -> nav.trocar("jogo/$id") }
+            }.onSuccess { id -> Avisos.avisarEvento("jogo", id); nav.trocar("jogo/$id") }
                 .onFailure {
                     aviso("Não foi possível criar o jogo. Tente de novo.")
                     salvando = false

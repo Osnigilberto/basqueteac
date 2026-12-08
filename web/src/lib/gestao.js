@@ -280,7 +280,7 @@ export async function planosDe(cat) {
 const planoDoDoc = (d) => {
   const x = d.data()
   return {
-    id: d.id, categoryId: x.categoryId, data: x.date || '', titulo: x.titulo || '', objetivo: x.objetivo || '', blocos: x.blocos || [],
+    id: d.id, categoryId: x.categoryId, data: x.date || '', hora: x.hora || '', titulo: x.titulo || '', objetivo: x.objetivo || '', blocos: x.blocos || [],
     status: x.status || '', presentes: x.presentes ?? null, total: x.total ?? null,
   }
 }
@@ -301,12 +301,13 @@ export async function finalizarTreino(p, presentes, total, observacao, uid) {
 export async function salvarPlano(p, uid) {
   const r = p.id ? ref('plans', p.id) : doc(col('plans'))
   const dados = {
-    categoryId: p.categoryId, date: p.data, titulo: p.titulo.trim(), objetivo: p.objetivo.trim(),
+    categoryId: p.categoryId, date: p.data, hora: p.hora || '', titulo: p.titulo.trim(), objetivo: p.objetivo.trim(),
     blocos: p.blocos.filter((b) => b.nome.trim()).map((b) => ({ nome: b.nome.trim(), minutos: Number(b.minutos) || 0, descricao: (b.descricao || '').trim() })),
     updatedBy: uid, updatedAt: serverTimestamp(),
   }
   if (!p.id) { dados.createdBy = uid; dados.createdAt = serverTimestamp() }
   await setDoc(r, dados, { merge: true })
+  return r.id
 }
 
 export const excluirPlano = (id) => deleteDoc(ref('plans', id))

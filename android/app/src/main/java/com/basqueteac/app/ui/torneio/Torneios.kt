@@ -1,6 +1,7 @@
 package com.basqueteac.app.ui.torneio
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -81,6 +83,7 @@ import com.basqueteac.app.data.SituacaoPartida
 import com.basqueteac.app.data.TabelaTorneio
 import com.basqueteac.app.data.Torneio
 import com.basqueteac.app.data.TorneioRepository
+import com.basqueteac.app.data.Avisos
 import com.basqueteac.app.data.ZONA
 import com.basqueteac.app.data.averages
 import com.basqueteac.app.data.distribuirEmGrupos
@@ -274,6 +277,7 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
     var nome by rememberSaveable { mutableStateOf("") }
     var local by rememberSaveable { mutableStateOf("Ginásio Municipal") }
     var dia by rememberSaveable { mutableStateOf(LocalDate.now(ZONA).toString()) }
+    var hora by rememberSaveable { mutableStateOf("") }
     var modId by rememberSaveable { mutableStateOf(Modalidade.TRES.id) }
     val modalidade = Modalidade.de(modId) ?: Modalidade.TRES
     var formatoId by rememberSaveable { mutableStateOf(FormatoTorneio.GRUPOS.id) }
@@ -330,11 +334,12 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
             id = "", nome = nome.trim(), modalidade = modalidade, regras = modalidade.regras, formato = formato,
             grupos = nGrupos, classificam = classificam, extras = extras, turnos = turnos,
             terceiro = terceiro && formato != FormatoTorneio.PONTOS, jogadoresPorEquipe = elenco, local = local.trim(),
-            data = LocalDate.parse(dia).atTime(9, 0).atZone(ZONA).toInstant(), equipes = distribuidas, partidas = partidas, createdBy = state.uid,
+            data = LocalDate.parse(dia).atTime(runCatching { java.time.LocalTime.parse(hora) }.getOrDefault(java.time.LocalTime.of(9, 0))).atZone(ZONA).toInstant(),
+            hora = hora.ifBlank { null }, equipes = distribuidas, partidas = partidas, createdBy = state.uid,
         )
         scope.launch {
             runCatching { repo.criar(t, state.uid) }
-                .onSuccess { nav.trocar("torneio/$it") }
+                .onSuccess { Avisos.avisarEvento("torneio", it); nav.trocar("torneio/$it") }
                 .onFailure { aviso("Não foi possível criar. Só admin e técnicos criam torneios."); salvando = false }
         }
     }
@@ -369,6 +374,15 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                         Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(d.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", PT_BR)).replaceFirstChar { it.uppercase() })
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        val h = runCatching { java.time.LocalTime.parse(hora) }.getOrDefault(java.time.LocalTime.of(9, 0))
+                        TimePickerDialog(ctx, { _, hh, mm -> hora = "%02d:%02d".format(hh, mm) }, h.hour, h.minute, true).show()
+                    }) {
+                        Icon(Icons.Filled.Schedule, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (hora.isBlank()) "Hora (opcional)" else "Às $hora")
                     }
                 }
             }

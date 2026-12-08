@@ -65,6 +65,7 @@ import com.basqueteac.app.data.Chamada
 import com.basqueteac.app.data.ETAPAS
 import com.basqueteac.app.data.Exercicio
 import com.basqueteac.app.data.GestaoRepository
+import com.basqueteac.app.data.horaDoPlano
 import com.basqueteac.app.data.PlanoTreino
 import com.basqueteac.app.data.TreinoStore
 import com.basqueteac.app.data.ZONA
@@ -180,7 +181,7 @@ internal fun CartaoHoje(state: AppState.SignedIn, dias: List<LocalDate>, onAba: 
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            listOfNotNull(quandoTreino(p.data), t?.horario?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            listOfNotNull(quandoTreino(p.data), horaDoPlano(p, t?.horario)).joinToString(" · "),
                             style = MaterialTheme.typography.labelLarge, color = cor, fontWeight = FontWeight.Bold,
                         )
                         Text(banco.tituloDe(p, lido), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -240,7 +241,7 @@ internal fun CartaoTreino(
 
     Secao(
         Icons.Filled.Today,
-        listOfNotNull(quandoTreino(p.data), turma?.horario?.takeIf { it.isNotBlank() }).joinToString(" · "),
+        listOfNotNull(quandoTreino(p.data), horaDoPlano(p, turma?.horario)).joinToString(" · "),
         extra = { turma?.name?.takeIf { it.isNotBlank() }?.let { Selinho(it, cor) } },
         onClick = { aberto = !aberto },
     ) {
