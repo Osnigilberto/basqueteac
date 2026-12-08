@@ -10,6 +10,7 @@ import { modalidade as achar } from '@/lib/modalidade'
 import { FORMATOS, gerarPartidas, distribuirEmGrupos, sortearEquipes } from '@/lib/torneio'
 import { criarTorneio, ehGestor } from '@/lib/torneioRepo'
 import { avisarEvento } from '@/lib/notificacoes'
+import EscolherNoMapa from '@/components/MapaPin/EscolherNoMapa'
 import styles from '../torneios.module.css'
 
 const MODS = ['3x3', '3x3-sub12', '5x5', 'mini']
@@ -41,7 +42,7 @@ export default function NovoTorneioPage() {
 
   const [nome, setNome] = useState('')
   const [local, setLocal] = useState('')
-  const [endereco, setEndereco] = useState('')
+  const [ponto, setPonto] = useState(null)
   const [data, setData] = useState('')
   const [hora, setHora] = useState('')
   const [modId, setModId] = useState('3x3')
@@ -125,7 +126,7 @@ export default function NovoTorneioPage() {
     try {
       const id = await criarTorneio(
         {
-          nome, local, endereco, modalidade: modId, regras: mod.regras, formato: fmt, grupos: nGrupos, classificam, extras, turnos,
+          nome, local, endereco: ponto?.endereco || '', localGeo: ponto ? { lat: ponto.lat, lng: ponto.lng } : null, modalidade: modId, regras: mod.regras, formato: fmt, grupos: nGrupos, classificam, extras, turnos,
           terceiro: terceiro && fmt !== 'pontos', jogadoresPorEquipe: porEquipe,
           data: data ? new Date(`${data}T${hora || '12:00'}`).getTime() : null,
           hora: data && hora ? hora : null,
@@ -169,7 +170,7 @@ export default function NovoTorneioPage() {
           <span className={styles.label}>Torneio</span>
           <input className={styles.input} placeholder="Nome (ex.: Copa Farmers 3x3)" value={nome} onChange={(e) => setNome(e.target.value)} />
           <input className={styles.input} placeholder="Nome do local (ex.: Pracinha)" value={local} onChange={(e) => setLocal(e.target.value)} />
-          <input className={styles.input} placeholder="Endereço (opcional): rua, número, bairro" value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" />
+          <EscolherNoMapa valor={ponto} onMudar={setPonto} />
           <div style={{ display: 'flex', gap: 8 }}>
             <input className={styles.input} style={{ flex: 1, minWidth: 0 }} type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Dia" />
             <input className={styles.input} style={{ width: 110 }} type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Hora" />

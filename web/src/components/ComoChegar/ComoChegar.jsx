@@ -8,8 +8,10 @@ import { enderecoCompleto } from '@/lib/local'
 import styles from './ComoChegar.module.css'
 
 // `endereco` (rua, número) é opcional; sem ele o mapa procura pelo nome do local.
-export default function ComoChegar({ local, endereco: rua, titulo = 'Como chegar' }) {
-  const endereco = enderecoCompleto(rua || local)
+// `ponto` ({ lat, lng }, marcado no mapa) é o mais exato e vale antes de tudo.
+export default function ComoChegar({ local, endereco: rua, ponto, titulo = 'Como chegar' }) {
+  const geo = ponto?.lat ? `${ponto.lat},${ponto.lng}` : ''
+  const endereco = geo || enderecoCompleto(rua || local)
   if (!endereco) return null
   const q = encodeURIComponent(endereco)
   return (
@@ -32,7 +34,7 @@ export default function ComoChegar({ local, endereco: rua, titulo = 'Como chegar
         <a className={styles.principal} href={`https://www.google.com/maps/dir/?api=1&destination=${q}`} target="_blank" rel="noopener noreferrer">
           <Navigation size={16} /> Abrir rota no Google Maps
         </a>
-        <a className={styles.secundario} href={`https://waze.com/ul?q=${q}&navigate=yes`} target="_blank" rel="noopener noreferrer">
+        <a className={styles.secundario} href={geo ? `https://waze.com/ul?ll=${q}&navigate=yes` : `https://waze.com/ul?q=${q}&navigate=yes`} target="_blank" rel="noopener noreferrer">
           Waze
         </a>
       </div>
