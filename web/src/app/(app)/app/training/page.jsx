@@ -87,7 +87,18 @@ export default function TrainingPage() {
 
   useEffect(() => {
     if (!user) return
-    meuCadastro(user.uid).then(setEu)
+    meuCadastro(user.uid).then((e) => {
+      setEu(e)
+      // /app/training?aba=ia&drill=handles (Início → Treinar com IA)
+      const q = new URLSearchParams(window.location.search)
+      if (q.get('aba') === 'ia') setAba('ia')
+      const d = DRILL_TYPES[q.get('drill')]
+      if (d) {
+        setSelectedDrill(q.get('drill'))
+        setTargetReps(d.defaultReps)
+        setCameraFacing(d.camera)
+      }
+    })
     todasCategorias().then(setTodas).catch(() => setTodas([]))
   }, [user])
   const ativo = eu?.status === 'ativo'
@@ -150,7 +161,17 @@ export default function TrainingPage() {
 
       {!verIA && (
         <div className={styles.content}>
-          <TreinosDoTime gestor={gestor} minhas={minhas} todas={todas} />
+          <TreinosDoTime
+            uid={user?.uid}
+            gestor={gestor}
+            minhas={minhas}
+            todas={todas}
+            onTreinarIA={(drill) => {
+              handleSelectDrill(drill)
+              setAba('ia')
+              window.scrollTo(0, 0)
+            }}
+          />
         </div>
       )}
 

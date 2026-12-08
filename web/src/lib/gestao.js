@@ -253,16 +253,47 @@ export async function chamadasDesde(categorias, desde) {
   if (!categorias.length) return []
   const snaps = await Promise.all(pedacos(categorias, 10).map((p) => getDocs(query(col('attendance'), where('categoryId', 'in', p)))))
   return snaps.flatMap((s) => s.docs.map((d) => d.data())).filter((c) => c.date && c.date >= desde)
-    .map((c) => ({ data: c.date, presentes: c.presentes || [] })).sort((a, b) => b.data.localeCompare(a.data))
+    .map((c) => ({ categoryId: c.categoryId, data: c.date, presentes: c.presentes || [] })).sort((a, b) => b.data.localeCompare(a.data))
+}
+
+/** Dias em que a pessoa estava na chamada de alguma turma dela (contam na sequência). */
+export async function diasDePresenca(uid, categorias) {
+  if (!uid || !categorias?.length) return []
+  try {
+    const l = await chamadasDesde(categorias, hojeISO(-400))
+    return l.filter((c) => c.presentes.includes(uid)).map((c) => c.data)
+  } catch {
+    return []
+  }
 }
 
 // planos
 export async function planosDe(cat) {
   const s = await getDocs(query(col('plans'), where('categoryId', '==', cat)))
   return s.docs.map((d) => {
-    const x = d.data()
-    return { id: d.id, categoryId: x.categoryId, data: x.date || '', titulo: x.titulo || '', objetivo: x.objetivo || '', blocos: x.blocos || [] }
+    return planoDoDoc(d)
   }).sort((a, b) => b.data.localeCompare(a.data))
+}
+
+const planoDoDoc = (d) => {
+  const x = d.data()
+  return {
+    id: d.id, categoryId: x.categoryId, data: x.date || '', titulo: x.titulo || '', objetivo: x.objetivo || '', blocos: x.blocos || [],
+    status: x.status || '', presentes: x.presentes ?? null, total: x.total ?? null,
+  }
+}
+
+export async function planoPorId(id) {
+  const s = await getDoc(ref('plans', id))
+  return s.exists() ? planoDoDoc(s) : null
+}
+
+/** Finalizar treino: a chamada do dia e o plano marcado como realizado. Espelho de GestaoRepository.finalizarTreino. */
+export async function finalizarTreino(p, presentes, total, observacao, uid) {
+  await salvarChamada(p.categoryId, p.data, presentes, total, observacao, uid)
+  await updateDoc(ref('plans', p.id), {
+    status: 'realizado', realizadoEm: serverTimestamp(), presentes: presentes.length, total, updatedBy: uid, updatedAt: serverTimestamp(),
+  })
 }
 
 export async function salvarPlano(p, uid) {
@@ -295,6 +326,7 @@ export async function treinosDe(uids, desdeMs) {
   const snaps = await Promise.all(pedacos(uids, 30).map((p) => getDocs(query(collection(db, 'training_sessions'), where('uid', 'in', p))).catch(() => null)))
   snaps.forEach((s) => s?.docs.forEach((d) => {
     const x = d.data()
+    if (x.mode === 'guiado') return
     const q = x.createdAt || x.timestamp
     if (q?.toMillis && q.toMillis() < desdeMs) return
     res[x.uid] = (res[x.uid] || 0) + 1

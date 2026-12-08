@@ -75,8 +75,13 @@ data class PlanoTreino(
     val titulo: String,
     val objetivo: String,
     val blocos: List<BlocoTreino>,
+    /** "realizado" depois do Finalizar treino; vazio antes. */
+    val status: String = "",
+    val presentes: Int? = null,
+    val total: Int? = null,
 ) {
     val minutos get() = blocos.sumOf { it.minutos }
+    val realizado get() = status == "realizado"
 }
 
 /** Resultado do convite usado por quem ainda não é membro. */
@@ -317,15 +322,44 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
     suspend fun planos(categorias: Collection<String>): List<PlanoTreino> {
         if (categorias.isEmpty()) return emptyList()
         return categorias.chunked(10).flatMap { parte ->
-            col("plans").whereIn("categoryId", parte).get().await().documents.map { d ->
-                @Suppress("UNCHECKED_CAST")
-                val blocos = (d.get("blocos") as? List<Map<String, Any?>>).orEmpty().map {
-                    BlocoTreino(it["nome"] as? String ?: "", (it["minutos"] as? Number)?.toInt() ?: 0, it["descricao"] as? String ?: "")
-                }
-                PlanoTreino(d.id, d.getString("categoryId").orEmpty(), d.getString("date").orEmpty(), d.getString("titulo").orEmpty(), d.getString("objetivo").orEmpty(), blocos)
-            }
+            col("plans").whereIn("categoryId", parte).get().await().documents.map { it.toPlano() }
         }.sortedByDescending { it.data }
     }
+
+    suspend fun plano(id: String): PlanoTreino? =
+        col("plans").document(id).get().await().takeIf { it.exists() }?.toPlano()
+
+    private fun DocumentSnapshot.toPlano(): PlanoTreino {
+        @Suppress("UNCHECKED_CAST")
+        val blocos = (get("blocos") as? List<Map<String, Any?>>).orEmpty().map {
+            BlocoTreino(it["nome"] as? String ?: "", (it["minutos"] as? Number)?.toInt() ?: 0, it["descricao"] as? String ?: "")
+        }
+        return PlanoTreino(
+            id, getString("categoryId").orEmpty(), getString("date").orEmpty(), getString("titulo").orEmpty(), getString("objetivo").orEmpty(), blocos,
+            getString("status").orEmpty(), getLong("presentes")?.toInt(), getLong("total")?.toInt(),
+        )
+    }
+
+    /** Finalizar treino: a chamada (presença) e o plano marcado como realizado. */
+    suspend fun finalizarTreino(p: PlanoTreino, presentes: Set<String>, total: Int, observacao: String, uid: String) {
+        salvarChamada(Chamada(p.categoryId, p.data, presentes, total, observacao), uid)
+        col("plans").document(p.id).update(
+            mapOf(
+                "status" to "realizado",
+                "realizadoEm" to FieldValue.serverTimestamp(),
+                "presentes" to presentes.size,
+                "total" to total,
+                "updatedBy" to uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
+    /** Dias em que a pessoa estava na chamada de alguma das turmas dela (contam na sequência). */
+    suspend fun diasDePresenca(uid: String, categorias: Collection<String>): List<LocalDate> =
+        chamadas(categorias, LocalDate.now(ZONA).minusDays(400))
+            .filter { uid in it.presentes }
+            .mapNotNull { runCatching { LocalDate.parse(it.data) }.getOrNull() }
 
     suspend fun salvarPlano(p: PlanoTreino, uid: String): String {
         val ref = if (p.id.isBlank()) col("plans").document() else col("plans").document(p.id)
@@ -372,6 +406,7 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
         val res = mutableMapOf<String, Int>()
         uids.toList().chunked(30).forEach { parte ->
             db.collection("training_sessions").whereIn("uid", parte).get().await().documents.forEach { d ->
+                if (d.getString("mode") == MODO_GUIADO) return@forEach
                 val quando = d.getTimestamp("createdAt") ?: d.getTimestamp("timestamp")
                 if (quando != null && quando < limite) return@forEach
                 val u = d.getString("uid").orEmpty()

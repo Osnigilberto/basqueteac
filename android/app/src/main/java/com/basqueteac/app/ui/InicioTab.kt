@@ -48,7 +48,6 @@ import com.basqueteac.app.data.latestActiveMonth
 import com.basqueteac.app.data.periodMvp
 import com.basqueteac.app.data.playerLog
 import com.basqueteac.app.data.rankings
-import com.basqueteac.app.data.trainingStreak
 import java.time.YearMonth
 
 private val VITORIA = Color(0xFF1F8A3A)
@@ -75,7 +74,6 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
             )
         }
     }
-    val sequencia = trainingStreak(dados.diasDeTreino)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item {
@@ -174,33 +172,8 @@ internal fun InicioTab(state: AppState.SignedIn, dados: DadosDoGrupo, onAba: (Ab
             }
         }
 
-        // Próximo treino planejado pela comissão (some se não houver)
-        state.member?.takeIf { it.isActive && it.categoryIds.isNotEmpty() }?.let { m ->
-            item { ProximoTreino(m.categoryIds) }
-        }
-
-        // Treino do dia
-        item {
-            Secao(
-                Icons.Filled.LocalFireDepartment, "Treino do dia",
-                extra = {
-                    Selinho(
-                        when (sequencia) { 0 -> "sem sequência"; 1 -> "1 dia"; else -> "$sequencia dias seguidos" },
-                        if (sequencia > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                onClick = { onAba(Aba.Treinos) },
-            ) {
-                Text(
-                    if (sequencia == 0) "Treine hoje para começar uma sequência." else "Mantenha a sequência: treine hoje também.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                TextButton(onClick = { onAba(Aba.Treinos) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                    Text("Abrir treinos")
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-        }
+        // Hoje: treino do time + sequência (um cartão só)
+        item { CartaoHoje(state, dados.diasDeTreino, onAba) }
 
         // Seu mês
         painel?.meuMes?.let { m ->

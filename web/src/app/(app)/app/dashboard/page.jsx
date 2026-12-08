@@ -14,7 +14,6 @@ import {
   TrendingUp,
   Plus,
   Target,
-  Flame,
   History,
   ChevronRight,
 } from 'lucide-react'
@@ -39,11 +38,11 @@ import {
   loadTrainingSessions,
   cachedChallengeBest,
   loadChallengeBest,
-  trainingStreak,
 } from '@/lib/trainingStore'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import PlayerModal from '@/components/PlayerModal/PlayerModal'
-import ProximoTreino from '@/components/ProximoTreino/ProximoTreino'
+import { CartaoHoje } from '@/components/ProximoTreino/ProximoTreino'
+import { meuCadastro, diasDePresenca } from '@/lib/gestao'
 import RankingBoard from '@/components/RankingBoard/RankingBoard'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
@@ -70,6 +69,7 @@ export default function Dashboard() {
   const [loadingNextGame, setLoadingNextGame] = useState(true)
   const [group, setGroup] = useState(null)
   const [training, setTraining] = useState(null)
+  const [presenca, setPresenca] = useState([])
   const [challengeBest, setChallengeBest] = useState({})
   const [selectedPlayerUid, setSelectedPlayerUid] = useState(null)
   const [showRules, setShowRules] = useState(false)
@@ -152,6 +152,10 @@ export default function Dashboard() {
       setChallengeBest(cachedChallengeBest(user.uid))
       loadChallengeBest(user.uid).then(setChallengeBest)
       loadTrainingSessions(user.uid).then((history) => history && setTraining(history.stats))
+      meuCadastro(user.uid)
+        .then((e) => (e?.status === 'ativo' ? diasDePresenca(user.uid, e.categoryIds || []) : []))
+        .then(setPresenca)
+        .catch(() => {})
       try {
         setGroup(await fetchGroupData())
       } catch (error) {
@@ -189,7 +193,8 @@ export default function Dashboard() {
   const isLive = nextGame?.status === 'live'
   const zoneLines = SHOT_ZONES.filter((z) => training?.zones?.[z.id]?.attempts > 0)
   const suggestion = suggestChallenge(challengeBest)
-  const streak = trainingStreak(training?.days)
+  // Sequência: treinos com IA/em casa + presença na chamada do treino do time
+  const dias = [...new Set([...(training?.days || []), ...presenca])]
 
   return (
     <main className={styles.page}>
@@ -306,55 +311,42 @@ export default function Dashboard() {
           </Link>
         )}
 
-        {/* PRÓXIMO TREINO PLANEJADO PELA COMISSÃO (some se não houver) */}
-        <ProximoTreino uid={user?.uid} />
-
-        {/* TREINO DO DIA */}
-        <section className={styles.nextGame}>
-          <div className={styles.nextGameHeader}>
-            <Target size={14} />
-            TREINO DO DIA
-            <span className={`${styles.streak} ${streak > 0 ? styles.streakOn : ''}`}>
-              <Flame size={14} />
-              {streak === 0 ? 'sem sequência' : streak === 1 ? '1 dia' : `${streak} dias seguidos`}
-            </span>
-          </div>
-
-          {suggestion ? (
-            <Link
-              href={`/app/training/challenges?cat=${suggestion.challenge.category}&c=${suggestion.challenge.id}`}
-              className={styles.dailyChallenge}
-            >
-              <span className={styles.dailyIcon}>{suggestion.challenge.icon}</span>
-              <span className={styles.dailyText}>
-                <strong>{suggestion.challenge.title}</strong>
-                <span>
-                  {getCategory(suggestion.challenge.category)?.title} · falta{' '}
-                  <b style={{ color: TIER_COLORS[suggestion.stars] }}>{suggestion.nextTier.toLowerCase()}</b>
-                </span>
-              </span>
-              <span className={styles.dailyStars}>
-                {[0, 1, 2].map((i) => (
-                  <span key={i} style={{ color: i < suggestion.stars ? TIER_COLORS[i] : undefined }}>
-                    ★
+        {/* HOJE: treino do time + sequência (um cartão só) */}
+        <CartaoHoje uid={user?.uid} dias={dias}>
+            {suggestion ? (
+              <Link
+                href={`/app/training/challenges?cat=${suggestion.challenge.category}&c=${suggestion.challenge.id}`}
+                className={styles.dailyChallenge}
+              >
+                <span className={styles.dailyIcon}>{suggestion.challenge.icon}</span>
+                <span className={styles.dailyText}>
+                  <strong>{suggestion.challenge.title}</strong>
+                  <span>
+                    {getCategory(suggestion.challenge.category)?.title} · falta{' '}
+                    <b style={{ color: TIER_COLORS[suggestion.stars] }}>{suggestion.nextTier.toLowerCase()}</b>
                   </span>
-                ))}
-              </span>
-            </Link>
-          ) : (
-            <p className={styles.emptyText}>Ouro em todos os desafios. Lenda! 🏆</p>
-          )}
+                </span>
+                <span className={styles.dailyStars}>
+                  {[0, 1, 2].map((i) => (
+                    <span key={i} style={{ color: i < suggestion.stars ? TIER_COLORS[i] : undefined }}>
+                      ★
+                    </span>
+                  ))}
+                </span>
+              </Link>
+            ) : (
+              <p className={styles.emptyText}>Ouro em todos os desafios. Lenda! 🏆</p>
+            )}
 
-          {streak === 0 && <p className={styles.dailyHint}>Treine hoje para começar uma sequência.</p>}
-          {zoneLines.length > 0 && (
-            <p className={styles.trainingLine}>
-              Treinos:{' '}
-              {zoneLines
-                .map((z) => `${z.id} ${formatShotLine(training.zones[z.id].makes, training.zones[z.id].attempts)}`)
-                .join(' · ')}
-            </p>
-          )}
-        </section>
+            {zoneLines.length > 0 && (
+              <p className={styles.trainingLine}>
+                Treinos:{' '}
+                {zoneLines
+                  .map((z) => `${z.id} ${formatShotLine(training.zones[z.id].makes, training.zones[z.id].attempts)}`)
+                  .join(' · ')}
+              </p>
+            )}
+        </CartaoHoje>
 
         {/* SEU MÊS — só quando houver jogos seus no mês */}
         {home?.mine && (

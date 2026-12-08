@@ -2,6 +2,7 @@ package com.basqueteac.app.ui.treino
 
 import com.basqueteac.app.ui.gestor
 import com.basqueteac.app.ui.TreinosDoTime
+import com.basqueteac.app.ui.PedidoTreinos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
@@ -142,13 +143,14 @@ internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
     val gestor = state.gestor()
     val minhas = state.member?.takeIf { it.isActive }?.categoryIds.orEmpty()
     if (!gestor && minhas.isEmpty()) return TreinosComIA(state, dados)
-    var aba by rememberSaveable { mutableIntStateOf(0) }
+    val aba = PedidoTreinos.aba
     Column(Modifier.fillMaxSize()) {
         PrimaryTabRow(selectedTabIndex = aba, containerColor = Color.Transparent) {
-            Tab(aba == 0, { aba = 0 }, text = { Text("Do time") })
-            Tab(aba == 1, { aba = 1 }, text = { Text("Com IA") })
+            val fora = MaterialTheme.colorScheme.onSurfaceVariant
+            Tab(aba == 0, { PedidoTreinos.aba = 0 }, text = { Text("Do time") }, unselectedContentColor = fora)
+            Tab(aba == 1, { PedidoTreinos.aba = 1 }, text = { Text("Com IA") }, unselectedContentColor = fora)
         }
-        if (aba == 0) TreinosDoTime(gestor, minhas) else TreinosComIA(state, dados)
+        if (aba == 0) TreinosDoTime(state) else TreinosComIA(state, dados)
     }
 }
 
@@ -167,7 +169,7 @@ internal fun TreinosComIA(state: AppState.SignedIn, dados: DadosDoGrupo) {
         carregou = true
     }
 
-    var drillId by rememberSaveable { mutableStateOf("free_shooting") }
+    var drillId by rememberSaveable { mutableStateOf(PedidoTreinos.drill ?: "free_shooting") }
     val d = drill(drillId)
     var mao by rememberSaveable { mutableStateOf(PrefsTreino.mao(ctx)) }
     var gravar by rememberSaveable { mutableStateOf(PrefsTreino.gravar(ctx)) }
@@ -175,6 +177,10 @@ internal fun TreinosComIA(state: AppState.SignedIn, dados: DadosDoGrupo) {
     var reps by rememberSaveable { mutableStateOf<Int?>(d.repsPadrao) }
     var frontal by rememberSaveable { mutableStateOf(d.camera == "user") }
     var zonaLivre by rememberSaveable { mutableStateOf("2PT") }
+    // "Treinar em casa" no treino do time já deixa o treino com IA escolhido
+    LaunchedEffect(PedidoTreinos.drill) {
+        PedidoTreinos.drill?.let { id -> val x = drill(id); drillId = x.id; reps = x.repsPadrao; frontal = x.camera == "user"; PedidoTreinos.drill = null }
+    }
     // Treino do histórico aberto no detalhe
     var aberto by remember { mutableStateOf<TreinoSalvo?>(null) }
     aberto?.let { DetalheTreino(it, state.uid) { aberto = null } }

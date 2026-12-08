@@ -204,3 +204,267 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
+
+/* Cartão "Hoje" do Início */
+.streak {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0;
+}
+
+.streakOn,
+.chama {
+  color: #f59e0b;
+}
+
+.timeHoje {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-xs) 0 var(--spacing-md);
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated, rgba(127, 127, 127, 0.08));
+  color: inherit;
+  text-decoration: none;
+}
+
+.timeTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timeTexto small {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.timeTexto strong {
+  font-size: var(--font-size-md, 1rem);
+  color: var(--color-text);
+}
+
+.metaLinha {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.sequencia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.treinarIA {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+/* Selos, ações e lista de exercícios do cartão do treino */
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--spacing-sm);
+}
+
+.seloOk,
+.seloEu {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.seloOk {
+  background: color-mix(in srgb, #1f8a3a 18%, transparent);
+  color: #2fa34f;
+}
+
+.seloEu {
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  color: var(--color-primary);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+}
+
+.botaoContorno,
+.botaoCheio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botaoContorno {
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+}
+
+.botaoCheio {
+  border: 0;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.botaoCheio:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.exercicios {
+  margin-top: var(--spacing-md);
+}
+
+.etapa {
+  margin: var(--spacing-md) 0 6px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.listaEx {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ex {
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated, rgba(127, 127, 127, 0.08));
+}
+
+.exLinha {
+  display: flex;
+  align-items: center;
+}
+
+.exAbrir {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.num {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.exTexto {
+  display: flex;
+  flex-direction: column;
+}
+
+.exTexto strong {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.exTexto small {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.play {
+  display: flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.exDetalhe p {
+  margin: 6px 8px 0 34px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.exDetalhe .dica {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.casa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.relogio {
+  font-size: 2.6rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.relogioFim {
+  color: #2fa34f;
+}
+
+.feito {
+  margin: 8px 0;
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  color: #2fa34f;
+}

@@ -98,6 +98,7 @@ export async function filhoCompleto(id) {
             const limite = Date.now() - 30 * 86400000
             return s.docs.filter((d) => {
               const q = d.data().createdAt || d.data().timestamp
+              if (d.data().mode === 'guiado') return false
               return !q?.toMillis || q.toMillis() >= limite
             }).length
           })

@@ -78,6 +78,7 @@ internal class DadosDoGrupo(val grupo: GroupData?, val diasDeTreino: List<LocalD
  * Navegação do app: uma pilha de rotas em texto (sobrevive à rotação).
  *   jogo/novo · jogo/{id} · perfil/editar · desafios · treino/{config}
  *   gestao · membros · categorias · convites · atletas · chamada · planos · desafios-turma · turma
+ *   treino-time/{planoId} (Treino em andamento)
  */
 internal class Nav(val abrir: (String) -> Unit, val voltar: () -> Unit, val trocar: (String) -> Unit)
 
@@ -102,7 +103,10 @@ internal fun MainShell(state: AppState.SignedIn, onSignOut: () -> Unit, onReload
         scope.launch {
             atualizando = true
             val grupo = runCatching { repo.load() }.getOrNull()
-            val dias = runCatching { repo.trainingDays(state.uid) }.getOrDefault(emptyList())
+            // Sequência: treinos com IA/em casa + presença na chamada do treino do time
+            val cats = state.member?.takeIf { it.isActive }?.categoryIds.orEmpty()
+            val presenca = runCatching { com.basqueteac.app.data.GestaoRepository().diasDePresenca(state.uid, cats) }.getOrDefault(emptyList())
+            val dias = (runCatching { repo.trainingDays(state.uid) }.getOrDefault(emptyList()) + presenca).distinct()
             dados = DadosDoGrupo(grupo ?: dados.grupo, dias, grupo == null)
             if (state.member?.has("admin") == true && state.member.isActive) {
                 pendentes = runCatching { MembersRepository().list().count { it.status == "pendente" } }.getOrDefault(0)
@@ -202,6 +206,7 @@ private fun Rota(rota: String, state: AppState.SignedIn, dados: DadosDoGrupo, pe
         rota == "atletas" -> com.basqueteac.app.ui.gestao.AtletasScreen(state)
         rota == "chamada" -> com.basqueteac.app.ui.gestao.ChamadaScreen(state)
         rota == "planos" -> com.basqueteac.app.ui.gestao.PlanosScreen(state)
+        rota.startsWith("treino-time/") -> com.basqueteac.app.ui.gestao.TreinoEmAndamento(state, rota.removePrefix("treino-time/"))
         rota == "desafios-turma" -> com.basqueteac.app.ui.gestao.DesafiosTurmaScreen(state)
         rota == "turma" -> com.basqueteac.app.ui.gestao.TurmaScreen(state)
         rota == "desafios" -> com.basqueteac.app.ui.treino.DesafiosScreen(state)

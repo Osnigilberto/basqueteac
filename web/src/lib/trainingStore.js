@@ -9,6 +9,17 @@ import { getChallenge, mergeBest } from '@/lib/challenges'
 import { DRILL_TYPES } from '@/lib/biomechanics'
 
 const HISTORY_LIMIT = 10
+
+/**
+ * Exercício do treino do time feito em casa (modo guiado, sem câmera). Fica em
+ * training_sessions só para contar na sequência: fora do histórico e das médias.
+ * Espelho de MODO_GUIADO em android/.../data/Treino.kt.
+ */
+export const MODO_GUIADO = 'guiado'
+export const ehGuiado = (s) => s?.mode === MODO_GUIADO
+
+/** Treino com IA que corresponde a um fundamento do banco de exercícios (Treinar em casa). */
+export const drillDoFundamento = (f) => ({ drible: 'handles', arremesso: 'mid_range', bandeja: 'layup' })[f] || null
 const DAYS_LIMIT = 60
 
 function historyKey(uid) {
@@ -83,6 +94,7 @@ export function summarizeHistory(sessions) {
   const days = []
   sessions.forEach((s) => {
     if (s.createdAt?.seconds) days.push(dayKey(new Date(s.createdAt.seconds * 1000)))
+    if (ehGuiado(s)) return
     stats.count += 1
     stats.reps += s.totalReps || 0
     stats.scoreSum += s.consistencyScore || 0
@@ -130,7 +142,7 @@ export async function loadTrainingSessions(uid) {
     if (snap.empty) return null
     const sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     sessions.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
-    const recent = sessions.slice(0, HISTORY_LIMIT)
+    const recent = sessions.filter((s) => !ehGuiado(s)).slice(0, HISTORY_LIMIT)
     const stats = summarizeHistory(sessions)
     writeLocal(historyKey(uid), recent)
     writeLocal(statsKey(uid), stats)
@@ -160,6 +172,17 @@ export async function saveTrainingSession(uid, record) {
     console.warn('[saveTrainingSession]', err?.message)
   )
   return { recent, stats }
+}
+
+/** Exercício do treino do time feito em casa: conta na sequência (dias), não nas médias. */
+export function saveGuidedSession(uid, exercicio, segundos) {
+  const record = { mode: MODO_GUIADO, drillId: 'casa', exerciseId: exercicio.id, exerciseName: exercicio.nome, durationMs: segundos * 1000 }
+  const stats = addStats(cachedTrainingStats(uid), summarizeHistory([{ ...record, createdAt: { seconds: Math.floor(Date.now() / 1000) } }]))
+  writeLocal(statsKey(uid), stats)
+  addDoc(collection(db, 'training_sessions'), { uid, ...record, createdAt: serverTimestamp() }).catch((err) =>
+    console.warn('[saveGuidedSession]', err?.message)
+  )
+  return stats
 }
 
 /* ===== DESAFIOS ===== */

@@ -951,6 +951,20 @@ fun pontuar(d: Desafio, r: Resumo): Pontuacao {
 
 // ============================================================ gravação
 
+/**
+ * Exercício do plano do time feito em casa (modo guiado, sem câmera). Fica em training_sessions
+ * só para contar na sequência de dias: não entra no histórico nem nas médias.
+ */
+const val MODO_GUIADO = "guiado"
+
+/** Treino com IA que corresponde a um fundamento do banco de exercícios (Treinar em casa). */
+fun drillDoFundamento(fundamento: String): String? = when (fundamento) {
+    "drible" -> "handles"
+    "arremesso" -> "mid_range"
+    "bandeja" -> "layup"
+    else -> null
+}
+
 /** Treino salvo (training_sessions). */
 data class TreinoSalvo(
     val drillId: String,
@@ -1012,6 +1026,7 @@ class TreinoStore(private val context: Context, private val uid: String) {
 
     suspend fun historico(): HistoricoTreino? = runCatching {
         val docs = db.collection("training_sessions").whereEqualTo("uid", uid).get().await().documents
+            .filter { it.getString("mode") != MODO_GUIADO }
         val lista = docs.map { d ->
             fun i(k: String) = d.getLong(k)?.toInt()
             TreinoSalvo(
@@ -1059,6 +1074,16 @@ class TreinoStore(private val context: Context, private val uid: String) {
         // Não espera o servidor: sem internet na quadra o Firestore guarda no aparelho e envia
         // quando a conexão voltar (antes o "Salvando…" ficava rodando para sempre).
         db.collection("training_sessions").add(dados)
+    }
+
+    /** Exercício do treino do time feito em casa (conta na sequência). */
+    fun salvarGuiado(exercicioId: String, nome: String, segundos: Int) {
+        db.collection("training_sessions").add(
+            mapOf(
+                "uid" to uid, "mode" to MODO_GUIADO, "drillId" to "casa", "exerciseId" to exercicioId, "exerciseName" to nome,
+                "durationMs" to segundos * 1000L, "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        )
     }
 
     suspend fun salvarDesafio(d: Desafio, valor: Int?, estrelas: Int): Map<String, Recorde> {

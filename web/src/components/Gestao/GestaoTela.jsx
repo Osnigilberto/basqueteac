@@ -6,7 +6,7 @@ import BottomNav from '@/components/BottomNav/BottomNav'
 import styles from '@/app/(app)/app/torneios/torneios.module.css'
 
 /** Moldura das telas da Gestão: cabeçalho, avisos de permissão e rodapé fixo. */
-export default function GestaoTela({ titulo, g, precisaCategoria = false, rodape, children }) {
+export default function GestaoTela({ titulo, g, precisaCategoria = false, rodape, voltar, children }) {
   const router = useRouter()
   if (g.loading || !g.user) return null
   let corpo = children
@@ -17,7 +17,7 @@ export default function GestaoTela({ titulo, g, precisaCategoria = false, rodape
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={() => router.push('/app/gestao')} aria-label="Voltar"><ArrowLeft size={20} /></button>
+        <button type="button" className={styles.back} onClick={() => (voltar ? voltar() : router.push('/app/gestao'))} aria-label="Voltar"><ArrowLeft size={20} /></button>
         <h1 className={styles.title}>{titulo}</h1>
       </header>
       <div className={styles.content}>{corpo}</div>

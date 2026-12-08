@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versao": "1.3.0",
+  "versionCode": 7,
+  "versao": "1.4.0",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Aba Treinos com \"Do time\" (próximos treinos e anteriores da sua turma) e \"Com IA\". A comissão monta o plano marcando exercícios por etapa, com 200 exercícios animados na quadra e treino sugerido por nível."
+  "novidades": "Início com o cartão \"Hoje\" (treino do time e sua sequência). Treino em lista de exercícios. Comissão: Editar, Iniciar e Finalizar treino com a chamada. Atleta: \"Você participou\", presença conta na sequência e \"Treinar em casa\" nos treinos que já passaram."
 }

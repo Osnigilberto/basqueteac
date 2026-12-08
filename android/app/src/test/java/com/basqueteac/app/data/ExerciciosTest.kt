@@ -54,4 +54,14 @@ class ExerciciosTest {
             }
         }
     }
+
+    @Test fun treinarEmCasa() {
+        val casa = banco.exercicios.filter { it.casa }
+        assertEquals(20, casa.size)
+        assertTrue(casa.none { it.bloco == "jogo" })
+        assertEquals("handles", drillDoFundamento("drible"))
+        assertEquals("mid_range", drillDoFundamento("arremesso"))
+        assertEquals("layup", drillDoFundamento("bandeja"))
+        assertEquals(null, drillDoFundamento("passe"))
+    }
 }

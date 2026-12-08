@@ -599,27 +599,36 @@ internal fun PlanosScreen(state: AppState.SignedIn) {
         }
     }
 
-    editando?.let { p ->
-        ModalBottomSheet(onDismissRequest = { editando = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            EditorPlano(
-                p,
-                onSalvar = { novo ->
-                    scope.launch {
-                        runCatching { repo.salvarPlano(novo, state.uid) }
-                            .onSuccess { aviso("Plano salvo"); editando = null; versao++ }
-                            .onFailure { aviso("Não foi possível salvar.") }
-                    }
-                },
-                onExcluir = {
-                    scope.launch {
-                        runCatching { repo.excluirPlano(p.id) }
-                            .onSuccess { aviso("Plano excluído"); editando = null; versao++ }
-                            .onFailure { aviso("Não foi possível excluir.") }
-                    }
-                },
-                onDuplicar = { editando = p.copy(id = "", data = LocalDate.now(ZONA).toString()) },
-            )
-        }
+    editando?.let { p -> FolhaEditarPlano(p, state.uid, onFechar = { editando = null }, onMudou = { versao++ }) }
+}
+
+/** Editor do plano numa folha, com salvar, excluir e usar como modelo (Planejar treino e aba Do time). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FolhaEditarPlano(p: PlanoTreino, uid: String, onFechar: () -> Unit, onMudou: () -> Unit) {
+    val repo = remember { GestaoRepository() }
+    val aviso = avisar()
+    val scope = rememberCoroutineScope()
+    var plano by remember(p) { mutableStateOf(p) }
+    ModalBottomSheet(onDismissRequest = onFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        EditorPlano(
+            plano,
+            onSalvar = { novo ->
+                scope.launch {
+                    runCatching { repo.salvarPlano(novo, uid) }
+                        .onSuccess { aviso("Plano salvo"); onMudou(); onFechar() }
+                        .onFailure { aviso("Não foi possível salvar.") }
+                }
+            },
+            onExcluir = {
+                scope.launch {
+                    runCatching { repo.excluirPlano(plano.id) }
+                        .onSuccess { aviso("Plano excluído"); onMudou(); onFechar() }
+                        .onFailure { aviso("Não foi possível excluir.") }
+                }
+            },
+            onDuplicar = { plano = plano.copy(id = "", data = LocalDate.now(ZONA).toString(), status = "", presentes = null, total = null) },
+        )
     }
 }
 

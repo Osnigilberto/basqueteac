@@ -19,6 +19,8 @@ data class Exercicio(
     val material: String,
     val descricao: String,
     val dica: String,
+    /** Dá para fazer sozinho em casa (Treinar em casa sem IA). */
+    val casa: Boolean = false,
 ) {
     /** Texto que entra na descrição do bloco do plano. */
     val texto get() = "$nome ($minutos min): $descricao" + if (dica.isNotBlank()) " Dica: $dica" else ""
@@ -138,7 +140,7 @@ class BancoExercicios(val niveis: List<NivelTreino>, val fundamentos: List<Funda
                     val o = a.getJSONObject(i)
                     Exercicio(
                         o.getString("id"), o.getString("nome"), o.getString("bloco"), o.getString("fundamento"), lista(o, "niveis"),
-                        o.getInt("minutos"), o.optString("material"), o.getString("descricao"), o.optString("dica"),
+                        o.getInt("minutos"), o.optString("material"), o.getString("descricao"), o.optString("dica"), o.optBoolean("casa"),
                     )
                 }
             }
