@@ -1,5 +1,15 @@
 package com.basqueteac.app.ui
 
+import com.basqueteac.app.data.GestaoRepository
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,16 +74,16 @@ internal fun ProximoTreino(categorias: List<String>) {
 
 /** O cartão: data, turma, objetivo e, tocando, os blocos com os exercícios animados. */
 @Composable
-internal fun CartaoProximoTreino(p: PlanoTreino, turma: CategoriaGestao?) {
+internal fun CartaoProximoTreino(p: PlanoTreino, turma: CategoriaGestao?, titulo: String = "Próximo treino", abertoAntes: Boolean = false) {
     val ctx = LocalContext.current
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by remember(p.id) { mutableStateOf(abertoAntes) }
     var vendo by remember { mutableStateOf<Exercicio?>(null) }
     val banco = remember { BancoExercicios.de(ctx) }
     val anims = remember { Animacoes.de(ctx) }
     val cor = MaterialTheme.colorScheme.secondary
 
     Secao(
-        Icons.Filled.FitnessCenter, "Próximo treino",
+        Icons.Filled.FitnessCenter, titulo,
         extra = { turma?.name?.takeIf { it.isNotBlank() }?.let { Selinho(it, cor) } },
         onClick = { aberto = !aberto },
     ) {
@@ -117,4 +127,51 @@ internal fun CartaoProximoTreino(p: PlanoTreino, turma: CategoriaGestao?) {
         }
     }
     vendo?.let { e -> anims[e.id]?.let { JanelaQuadra(e, it) { vendo = null } } }
+}
+
+/**
+ * Aba Treinos → "Do time": os planos da comissão (próximos e os 10 anteriores).
+ * Técnico/admin veem todas as turmas ativas e têm o atalho para o Planejar treino.
+ */
+@Composable
+internal fun TreinosDoTime(gestor: Boolean, minhas: List<String>) {
+    val nav = LocalNav.current
+    var dados by remember { mutableStateOf<Pair<List<PlanoTreino>, Map<String, CategoriaGestao>>?>(null) }
+    LaunchedEffect(gestor, minhas) {
+        dados = runCatching {
+            val repo = GestaoRepository()
+            val cats = repo.categorias()
+            val ids = if (gestor) (cats.filter { it.active }.map { it.id } + minhas).distinct() else minhas
+            repo.planos(ids) to cats.associateBy { it.id }
+        }.getOrDefault(emptyList<PlanoTreino>() to emptyMap())
+    }
+    val hoje = LocalDate.now(ZONA).toString()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+        if (gestor) item {
+            OutlinedButton(onClick = { nav.abrir("planos") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Planejar treino")
+            }
+        }
+        val d = dados
+        if (d == null) {
+            item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            return@LazyColumn
+        }
+        val (planos, turmas) = d
+        val proximos = planos.filter { it.data >= hoje }.sortedBy { it.data }
+        val passados = planos.filter { it.data < hoje }.sortedByDescending { it.data }.take(10)
+        if (planos.isEmpty()) item {
+            TextoVazio(
+                if (gestor) "Nenhum treino planejado ainda. Toque em Planejar treino para montar o primeiro."
+                else "A comissão ainda não planejou treinos para a sua turma.",
+                Modifier.padding(horizontal = 20.dp),
+            )
+        }
+        if (proximos.isNotEmpty()) item { RotuloGrupo("Próximos") }
+        itemsIndexed(proximos, key = { _, p -> p.id }) { i, p ->
+            CartaoProximoTreino(p, turmas[p.categoryId], titulo = if (i == 0) "Próximo treino" else "Treino", abertoAntes = i == 0)
+        }
+        if (passados.isNotEmpty()) item { RotuloGrupo("Anteriores") }
+        items(passados, key = { it.id }) { p -> CartaoProximoTreino(p, turmas[p.categoryId], titulo = "Treino anterior") }
+    }
 }

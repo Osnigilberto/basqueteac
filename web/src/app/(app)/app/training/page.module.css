@@ -453,3 +453,39 @@
   color: var(--t-text-3);
   max-width: 360px;
 }
+
+/* Abas "Do time" / "Com IA" */
+.abas {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  padding: 10px 16px;
+  background: var(--t-bg);
+  border-bottom: 1px solid var(--t-border);
+}
+
+.aba {
+  flex: 1;
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--t-text-2);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.abaOn {
+  composes: aba;
+  background: var(--t-accent);
+  color: #fff;
+}
+
+@media (min-width: 720px) {
+  .abas { justify-content: center; }
+}

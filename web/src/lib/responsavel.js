@@ -150,3 +150,10 @@ export async function meuProximoTreino(uid) {
     return null
   }
 }
+
+/** Todos os planos das turmas dadas (para a aba Treinos → Do time). */
+export async function planosDasTurmas(cats) {
+  if (!cats?.length) return []
+  const snaps = await Promise.all(pedacos(cats, 10).map((p) => getDocs(query(col('plans'), where('categoryId', 'in', p)))))
+  return snaps.flatMap((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).filter((p) => p.date)
+}

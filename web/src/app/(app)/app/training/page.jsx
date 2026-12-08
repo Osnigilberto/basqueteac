@@ -11,6 +11,8 @@ import BottomNav from '@/components/BottomNav/BottomNav'
 import TrainingRunner from '@/components/TrainingRunner/TrainingRunner'
 import TrainingSetup from '@/components/TrainingSetup/TrainingSetup'
 import MeusVideos from '@/components/VideoTreino/MeusVideos'
+import TreinosDoTime from '@/components/ProximoTreino/TreinosDoTime'
+import { meuCadastro, todasCategorias } from '@/lib/gestao'
 import { usePrefsTreino } from '@/hooks/usePrefsTreino'
 import { DRILL_TYPES, SHOT_ZONES, unlockAudio, formatShotLine, shotPct, handlesMode } from '@/lib/biomechanics'
 import { CHALLENGE_CATEGORIES, TOTAL_STARS, computeProgress } from '@/lib/challenges'
@@ -63,6 +65,10 @@ export default function TrainingPage() {
   const [challengeBest, setChallengeBest] = useState({})
   // Treino do histórico aberto no detalhe
   const [detalhe, setDetalhe] = useState(null)
+  // Abas "Do time" (planos da comissão) e "Com IA"; quem não está em turma vê só "Com IA"
+  const [eu, setEu] = useState(undefined)
+  const [todas, setTodas] = useState([])
+  const [aba, setAba] = useState('time')
 
   const activeDrill = DRILL_TYPES[selectedDrill] || DRILL_TYPES.free_shooting
   const activeZone = activeDrill.mode === 'shooting' ? activeDrill.zone || freeZone : null
@@ -78,6 +84,17 @@ export default function TrainingPage() {
   useEffect(() => {
     if (!loading && !user) router.push('/app')
   }, [loading, user, router])
+
+  useEffect(() => {
+    if (!user) return
+    meuCadastro(user.uid).then(setEu)
+    todasCategorias().then(setTodas).catch(() => setTodas([]))
+  }, [user])
+  const ativo = eu?.status === 'ativo'
+  const gestor = ativo && (eu.roles.includes('admin') || eu.roles.includes('tecnico'))
+  const minhas = ativo ? eu.categoryIds : []
+  const temTime = gestor || minhas.length > 0
+  const verIA = !temTime || aba === 'ia'
 
   // Carrega histórico e recordes: cache local primeiro, depois Firestore
   useEffect(() => {
@@ -119,6 +136,26 @@ export default function TrainingPage() {
         onReady={() => setAiReady(true)}
         onError={() => setAiError(true)}
       />
+
+      {temTime && (
+        <nav className={styles.abas} aria-label="Treinos">
+          <button type="button" className={aba === 'time' ? styles.abaOn : styles.aba} onClick={() => setAba('time')} aria-pressed={aba === 'time'}>
+            Do time
+          </button>
+          <button type="button" className={aba === 'ia' ? styles.abaOn : styles.aba} onClick={() => setAba('ia')} aria-pressed={aba === 'ia'}>
+            Com IA
+          </button>
+        </nav>
+      )}
+
+      {!verIA && (
+        <div className={styles.content}>
+          <TreinosDoTime gestor={gestor} minhas={minhas} todas={todas} />
+        </div>
+      )}
+
+      {verIA && (
+      <>
 
       {/* HERO */}
       <section className={styles.hero}>
@@ -311,6 +348,8 @@ export default function TrainingPage() {
           <MeusVideos uid={user.uid} versao={versaoVideos} classeTitulo={styles.sectionHead} classeVazio={styles.empty} />
         )}
       </div>
+      </>
+      )}
 
       {running && (
         <TrainingRunner

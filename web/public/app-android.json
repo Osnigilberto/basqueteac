@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versao": "1.2.1",
+  "versionCode": 6,
+  "versao": "1.3.0",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Próximo treino planejado pela comissão no Início, com os blocos e os exercícios animados na quadra. O card Carreira do perfil abre sua ficha completa."
+  "novidades": "Aba Treinos com \"Do time\" (próximos treinos e anteriores da sua turma) e \"Com IA\". A comissão monta o plano marcando exercícios por etapa, com 200 exercícios animados na quadra e treino sugerido por nível."
 }

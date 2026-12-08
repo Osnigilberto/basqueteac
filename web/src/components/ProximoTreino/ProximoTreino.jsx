@@ -47,8 +47,8 @@ export default function ProximoTreino({ uid }) {
 }
 
 /** O cartão em si (separado da busca para dar para testar com dados de exemplo). */
-export function CartaoProximoTreino({ plano, turma }) {
-  const [aberto, setAberto] = useState(false)
+export function CartaoProximoTreino({ plano, turma, titulo = 'Próximo treino', abertoAntes = false }) {
+  const [aberto, setAberto] = useState(abertoAntes)
   const [vendo, setVendo] = useState(null)
   const blocos = plano.blocos || []
   const total = blocos.reduce((s, b) => s + (Number(b.minutos) || 0), 0)
@@ -58,7 +58,7 @@ export function CartaoProximoTreino({ plano, turma }) {
     <section className={styles.card}>
       <button type="button" className={styles.topo} onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>
         <span className={styles.header}>
-          <ClipboardList size={14} /> PRÓXIMO TREINO
+          <ClipboardList size={14} /> {titulo.toUpperCase()}
           {turma.nome && <span className={styles.turma}>{turma.nome}</span>}
         </span>
         <span className={styles.quando}>{quando}</span>

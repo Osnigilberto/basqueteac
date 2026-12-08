@@ -169,3 +169,38 @@
 .dialog small {
   color: var(--color-text-secondary);
 }
+
+/* Aba Treinos → Do time */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.grupo {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-md, 1rem);
+  color: var(--color-text);
+}
+
+.vazio {
+  margin: 0;
+  padding: var(--spacing-lg) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.planejar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}

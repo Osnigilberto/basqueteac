@@ -1,5 +1,11 @@
 package com.basqueteac.app.ui.gestao
 
+import com.basqueteac.app.data.ETAPAS
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
 import android.app.DatePickerDialog
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -554,13 +560,6 @@ internal fun ChamadaScreen(state: AppState.SignedIn) {
 
 // ---------------------------------------------------------------- Planejar treino
 
-private val MODELO = listOf(
-    BlocoTreino("Aquecimento", 10, "Corrida leve, mobilidade e drible em deslocamento"),
-    BlocoTreino("Fundamentos", 25, ""),
-    BlocoTreino("Jogo coletivo", 25, ""),
-    BlocoTreino("Volta à calma", 5, "Alongamento e conversa final"),
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanosScreen(state: AppState.SignedIn) {
@@ -580,7 +579,7 @@ internal fun PlanosScreen(state: AppState.SignedIn) {
         rodape = {
             BotaoPrincipal("Novo plano", {
                 val c = cat ?: return@BotaoPrincipal
-                editando = PlanoTreino("", c, LocalDate.now(ZONA).toString(), "", "", MODELO)
+                editando = PlanoTreino("", c, LocalDate.now(ZONA).toString(), "", "", emptyList())
             }, enabled = cat != null, icone = Icons.Filled.Add)
         },
     ) {
@@ -590,7 +589,7 @@ internal fun PlanosScreen(state: AppState.SignedIn) {
         val l = planos ?: return@TelaInterna Carregando()
         val hoje = LocalDate.now(ZONA).toString()
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (l.isEmpty()) item { TextoVazio("Nenhum plano ainda. Comece pelo modelo: aquecimento, fundamentos, jogo e volta à calma.", Modifier.padding(horizontal = 20.dp)) }
+            if (l.isEmpty()) item { TextoVazio("Nenhum plano ainda. Toque em Novo plano e marque os exercícios de cada etapa.", Modifier.padding(horizontal = 20.dp)) }
             val proximos = l.filter { it.data >= hoje }.sortedBy { it.data }
             val passados = l.filter { it.data < hoje }
             if (proximos.isNotEmpty()) item { RotuloGrupo("Próximos") }
@@ -648,61 +647,106 @@ private fun CartaoPlano(p: PlanoTreino, onClick: () -> Unit) {
 @Composable
 private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExcluir: () -> Unit, onDuplicar: () -> Unit) {
     val ctx = LocalContext.current
+    val banco = remember { BancoExercicios.de(ctx) }
+    val anims = remember { Animacoes.de(ctx) }
+    val nivel = remember(p.categoryId) { banco.nivelDaCategoria(p.categoryId) }
+    val inicial = remember(p) { banco.escolhasDe(p.blocos) }
     var data by remember(p) { mutableStateOf(p.data) }
     var titulo by remember(p) { mutableStateOf(p.titulo) }
     var objetivo by remember(p) { mutableStateOf(p.objetivo) }
-    var blocos by remember(p) { mutableStateOf(p.blocos) }
+    var escolhas by remember(p) { mutableStateOf(inicial.first) }
+    var extras by remember(p) { mutableStateOf(inicial.second) }
+    var etapa by remember(p) { mutableStateOf(ETAPAS.first().id) }
+    var fund by remember(p) { mutableStateOf<String?>(null) }
+    var sugerindo by remember { mutableStateOf(false) }
     var excluir by remember { mutableStateOf(false) }
-    val banco = remember { BancoExercicios.de(ctx) }
-    val nivel = remember(p.categoryId) { banco.nivelDaCategoria(p.categoryId) }
-    var sugerindo by remember { mutableStateOf<Int?>(null) } // índice do bloco; -1 = treino inteiro
-    var comExercicio by remember(p) { mutableStateOf(setOf<Int>()) }
-    val anims = remember { Animacoes.de(ctx) }
     var vendo by remember { mutableStateOf<Exercicio?>(null) }
+    val cor = MaterialTheme.colorScheme.secondary
+    val total = banco.minutos(escolhas) + extras.sumOf { it.minutos }
+    val marcados = escolhas[etapa].orEmpty()
+    val funds = banco.fundamentos.filter { banco.para(nivel, etapa, it.id).isNotEmpty() }
+    val doNivel = banco.para(nivel, etapa, fund)
+    // marcados de outro nível (plano antigo ou turma trocada) continuam aparecendo
+    val lista = marcados.mapNotNull { banco.exercicio(it) }.filter { it !in doNivel && (fund == null || it.fundamento == fund) } + doNivel
+    val blocos = banco.montar(escolhas, extras)
+
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (p.id.isBlank()) "Novo plano" else "Editar plano", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Text("${blocos.sumOf { it.minutos }} min", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
-        }
-        OutlinedButton(onClick = { sugerindo = -1 }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-            Text("Montar treino sugerido (${banco.niveis.firstOrNull { it.id == nivel }?.nome.orEmpty()})")
+            Text("$total min", style = MaterialTheme.typography.titleMedium, color = cor)
         }
         OutlinedButton(onClick = { escolherData(ctx, runCatching { LocalDate.parse(data) }.getOrDefault(LocalDate.now())) { data = it.toString() } }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.CalendarMonth, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(data.dataBonita())
         }
         Campo(titulo, { titulo = it }, "Título", placeholder = "Ex.: Arremesso após drible")
         Campo(objetivo, { objetivo = it }, "Objetivo", placeholder = "O que a turma deve sair sabendo", linhas = 2)
-        Text("Blocos", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        blocos.forEachIndexed { i, b ->
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
-                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Campo(b.nome, { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(nome = v) } }, "Bloco ${i + 1}", Modifier.weight(1f))
-                        Campo(if (b.minutos == 0) "" else "${b.minutos}", { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(minutos = v.filter(Char::isDigit).take(3).toIntOrNull() ?: 0) } }, "min", Modifier.width(76.dp), numerico = true)
-                        IconButton(onClick = { blocos = blocos.toMutableList().also { it.removeAt(i) } }) { Icon(Icons.Filled.Delete, "Remover bloco", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                    Campo(b.descricao, { v -> blocos = blocos.toMutableList().also { it[i] = b.copy(descricao = v) } }, "Exercícios", linhas = if (b.descricao.length > 120) 5 else 2)
-                    // exercícios do banco citados no bloco que têm animação na quadra
-                    val animados = banco.exercicios.filter { it.id in anims && b.descricao.contains("${it.nome} (") }
-                    if (animados.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        animados.forEach { e ->
-                            TextButton(onClick = { vendo = e }) {
-                                Icon(Icons.Filled.PlayCircle, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                                Text(e.nome, style = MaterialTheme.typography.labelMedium)
-                            }
+        OutlinedButton(onClick = { sugerindo = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+            Text("Montar treino sugerido (${banco.niveis.firstOrNull { it.id == nivel }?.nome.orEmpty()})")
+        }
+
+        Text("Etapas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ETAPAS.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                par.forEach { et ->
+                    val sel = et.id == etapa
+                    val n = escolhas[et.id].orEmpty().size
+                    Surface(
+                        onClick = { etapa = et.id; fund = null },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (sel) cor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        contentColor = if (sel) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(et.nome, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (n == 0) "nenhum exercício" else "$n " + (if (n == 1) "exercício" else "exercícios") + " · ${banco.minutos(escolhas, et.id)} min",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
                         }
-                    }
-                    TextButton(onClick = { sugerindo = i }) {
-                        Icon(Icons.Filled.Lightbulb, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Sugerir exercícios")
                     }
                 }
             }
         }
-        OutlinedButton(onClick = { blocos = blocos + BlocoTreino("", 10, "") }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Adicionar bloco")
+
+        if (funds.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip(fund == null, "Todos") { fund = null }
+            funds.forEach { f -> Chip(fund == f.id, f.nome) { fund = f.id } }
         }
-        BotaoPrincipal("Salvar plano", { onSalvar(p.copy(data = data, titulo = titulo, objetivo = objetivo, blocos = blocos)) }, enabled = blocos.any { it.nome.isNotBlank() })
+        Text("Toque para marcar na ordem do treino; toque de novo para tirar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (lista.isEmpty()) Text("Nenhum exercício desta etapa para o nível da turma.", style = MaterialTheme.typography.bodyMedium)
+        lista.chunked(2).forEach { par ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                par.forEach { e ->
+                    CartaoExercicio(
+                        e, ordem = marcados.indexOf(e.id) + 1, fundamento = banco.nomeFundamento(e.fundamento), animado = e.id in anims,
+                        onClick = { escolhas = banco.alternar(escolhas, e) }, onVer = { vendo = e },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                if (par.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
+        if (extras.isNotEmpty()) {
+            Text("Texto livre (plano antigo)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            extras.forEachIndexed { i, b ->
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+                    Row(Modifier.padding(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(listOf(b.nome.ifBlank { "Bloco" }, if (b.minutos > 0) "${b.minutos} min" else null).filterNotNull().joinToString(" · "), fontWeight = FontWeight.Bold)
+                            if (b.descricao.isNotBlank()) Text(b.descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { extras = extras.toMutableList().also { it.removeAt(i) } }) {
+                            Icon(Icons.Filled.Delete, "Remover bloco", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        BotaoPrincipal("Salvar plano", { onSalvar(p.copy(data = data, titulo = titulo, objetivo = objetivo, blocos = blocos)) }, enabled = blocos.isNotEmpty())
         if (p.id.isNotBlank()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDuplicar) { Text("Usar como modelo") }
@@ -712,79 +756,60 @@ private fun EditorPlano(p: PlanoTreino, onSalvar: (PlanoTreino) -> Unit, onExclu
     }
     vendo?.let { e -> anims[e.id]?.let { JanelaQuadra(e, it) { vendo = null } } }
     if (excluir) Confirmar("Excluir plano?", "O plano de ${p.data.dataBonita()} será apagado de vez.", "Excluir", onConfirm = { excluir = false; onExcluir() }, onDismiss = { excluir = false }, perigo = true)
-
-    when (val s = sugerindo) {
-        null -> {}
-        -1 -> TreinoSugeridoDialog(banco, nivel, onFechar = { sugerindo = null }) { (t, o, novos) ->
-            blocos = novos
-            comExercicio = novos.indices.toSet()
-            if (titulo.isBlank()) titulo = t
-            if (objetivo.isBlank()) objetivo = o
-            sugerindo = null
-        }
-        else -> blocos.getOrNull(s)?.let { b ->
-            SugestoesDialog(banco, nivel, b.nome, onFechar = { sugerindo = null }) { ex ->
-                val atual = blocos[s]
-                val vazio = atual.descricao.isBlank() || s !in comExercicio
-                blocos = blocos.toMutableList().also {
-                    it[s] = atual.copy(
-                        descricao = if (vazio) ex.texto else atual.descricao + "\n\n" + ex.texto,
-                        minutos = if (vazio) ex.minutos else atual.minutos + ex.minutos,
-                    )
-                }
-                comExercicio = comExercicio + s
-            }
-        }
-    }
-}
-
-/** Exercícios do banco para um bloco, filtrados pelo nível da turma. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SugestoesDialog(banco: BancoExercicios, nivel: String, nomeBloco: String, onFechar: () -> Unit, onEscolher: (Exercicio) -> Unit) {
-    val tipo = BancoExercicios.tipoDoBloco(nomeBloco)
-    var fund by remember { mutableStateOf<String?>(null) }
-    var usados by remember { mutableStateOf(setOf<String>()) }
-    val funds = banco.fundamentos.filter { banco.para(nivel, tipo, it.id).isNotEmpty() }
-    val ctx = LocalContext.current
-    val anims = remember { Animacoes.de(ctx) }
-    var vendo by remember { mutableStateOf<Exercicio?>(null) }
-    // os que têm animação na quadra vêm primeiro
-    val lista = banco.para(nivel, tipo, fund).sortedByDescending { it.id in anims }
-    vendo?.let { e -> anims[e.id]?.let { JanelaQuadra(e, it) { vendo = null } } }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onFechar,
-        title = { Text("Exercícios · ${nomeBloco.ifBlank { "bloco" }}") },
+    if (sugerindo) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { sugerindo = false },
+        title = { Text("Treino sugerido") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Toque para acrescentar ao bloco. O tempo do bloco passa a ser a soma dos exercícios escolhidos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (funds.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip(fund == null, "Todos") { fund = null }
-                    funds.forEach { f -> Chip(fund == f.id, f.nome) { fund = f.id } }
-                }
-                if (lista.isEmpty()) Text("Nenhum exercício para este bloco e nível.")
-                lista.forEach { e ->
-                    val usado = e.id in usados
-                    Surface(
-                        onClick = { onEscolher(e); usados = usados + e.id },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (usado) MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                            Text("${e.nome} · ${e.minutos} min${if (usado) " ✓" else ""}", fontWeight = FontWeight.Bold)
-                            Text("${banco.nomeFundamento(e.fundamento)} · ${e.material}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(e.descricao, style = MaterialTheme.typography.bodySmall)
-                            if (e.dica.isNotBlank()) Text("Dica: ${e.dica}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            if (e.id in anims) TextButton(onClick = { vendo = e }) {
-                                Icon(Icons.Filled.PlayCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Ver na quadra")
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Escolha o foco do dia. A grade fica marcada com 1 aquecimento, 3 fundamentos, 1 jogo e 1 volta à calma. Dá para trocar tudo depois.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    banco.focos.forEach { f ->
+                        Chip(false, f.nome) {
+                            val s = banco.treinoSugerido(nivel, f.id)
+                            escolhas = s.escolhas
+                            if (titulo.isBlank()) titulo = s.titulo
+                            if (objetivo.isBlank()) objetivo = s.objetivo
+                            etapa = ETAPAS.first().id; fund = null; sugerindo = false
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onFechar) { Text("Pronto") } },
+        confirmButton = { TextButton(onClick = { sugerindo = false }) { Text("Cancelar") } },
     )
+}
+
+/** Cartão da grade: toque marca (mostra a ordem) e toque de novo desmarca. */
+@Composable
+private fun CartaoExercicio(e: Exercicio, ordem: Int, fundamento: String, animado: Boolean, onClick: () -> Unit, onVer: () -> Unit, modifier: Modifier) {
+    val marcado = ordem > 0
+    val cor = MaterialTheme.colorScheme.secondary
+    Surface(
+        onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp),
+        color = if (marcado) cor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = if (marcado) BorderStroke(2.dp, cor) else null,
+    ) {
+        Column(Modifier.fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(e.nome, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                if (marcado) Box(Modifier.padding(start = 4.dp).size(22.dp).background(cor, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("$ordem", color = MaterialTheme.colorScheme.onSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("${e.minutos} min · $fundamento", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            if (animado) Row(
+                Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onVer).padding(vertical = 4.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.PlayCircle, null, Modifier.size(16.dp), tint = cor); Spacer(Modifier.width(4.dp))
+                Text("Ver na quadra", style = MaterialTheme.typography.labelMedium, color = cor)
+            }
+        }
+    }
 }
 
 /** O exercício animado na quadra. */
@@ -800,37 +825,6 @@ internal fun JanelaQuadra(e: Exercicio, anim: Animacao, onFechar: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onFechar) { Text("Fechar") } },
-    )
-}
-
-/** Escolhe o foco do dia e monta o treino inteiro. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TreinoSugeridoDialog(banco: BancoExercicios, nivel: String, onFechar: () -> Unit, onUsar: (Triple<String, String, List<BlocoTreino>>) -> Unit) {
-    val focos = banco.fundamentos.filter { it.id != "fisico" && it.id != "coletivo" }
-    var foco by remember { mutableStateOf(focos.first().id) }
-    var t by remember { mutableStateOf(banco.treinoSugerido(nivel, focos.first().id)) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onFechar,
-        title = { Text("Treino sugerido · ${t.third.sumOf { it.minutos }} min") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Foco do dia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    focos.forEach { f -> Chip(foco == f.id, f.nome) { foco = f.id; t = banco.treinoSugerido(nivel, f.id) } }
-                }
-                t.third.forEach { b ->
-                    Column {
-                        Text("${b.nome} · ${b.minutos} min", fontWeight = FontWeight.Bold)
-                        Text(b.descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                TextButton(onClick = { t = banco.treinoSugerido(nivel, foco) }) { Text("Sortear outro") }
-                Text("Substitui os blocos do plano. Dá para editar tudo depois.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onUsar(t) }) { Text("Usar este treino") } },
-        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
     )
 }
 

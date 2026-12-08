@@ -1,5 +1,10 @@
 package com.basqueteac.app.ui.treino
 
+import com.basqueteac.app.ui.gestor
+import com.basqueteac.app.ui.TreinosDoTime
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,9 +133,28 @@ internal data class ConfigTreino(val drill: String, val mao: String, val reps: I
 
 // ---------------------------------------------------------------- aba Treinos
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Aba Treinos: "Do time" (planos da comissão) e "Com IA" (treino com câmera).
+ * Quem não está em turma (e não é da comissão) vê só "Com IA".
+ */
 @Composable
 internal fun TreinosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
+    val gestor = state.gestor()
+    val minhas = state.member?.takeIf { it.isActive }?.categoryIds.orEmpty()
+    if (!gestor && minhas.isEmpty()) return TreinosComIA(state, dados)
+    var aba by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = aba, containerColor = Color.Transparent) {
+            Tab(aba == 0, { aba = 0 }, text = { Text("Do time") })
+            Tab(aba == 1, { aba = 1 }, text = { Text("Com IA") })
+        }
+        if (aba == 0) TreinosDoTime(gestor, minhas) else TreinosComIA(state, dados)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TreinosComIA(state: AppState.SignedIn, dados: DadosDoGrupo) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val store = remember(state.uid) { TreinoStore(ctx.applicationContext, state.uid) }
