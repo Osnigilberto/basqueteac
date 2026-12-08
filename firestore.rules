@@ -82,10 +82,10 @@ service cloud.firestore {
         // Quem ainda não é membro entra com um código de convite válido: cria o
         // próprio cadastro como atleta pendente (a administração aprova depois).
         allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly([name, email, photoURL, roles, status,
-               categoryIds, athleteIds, suggestedCategoryId, inviteCode, createdAt])
-          && request.resource.data.status == pendente
-          && request.resource.data.roles == [atleta]
+          && request.resource.data.keys().hasOnly(['name', 'email', 'photoURL', 'roles', 'status',
+               'categoryIds', 'athleteIds', 'suggestedCategoryId', 'inviteCode', 'createdAt'])
+          && request.resource.data.status == 'pendente'
+          && request.resource.data.roles == ['atleta']
           && request.resource.data.categoryIds.size() == 0
           && request.resource.data.athleteIds.size() == 0
           && request.resource.data.createdAt == request.time
@@ -120,7 +120,7 @@ service cloud.firestore {
         allow update: if isAdmin(orgId) || coachesAny(orgId, [resource.data.categoryId])
           // quem usa o convite só soma 1 em uses
           || (signedIn()
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([uses])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
               && request.resource.data.uses == resource.data.uses + 1);
         allow delete: if isAdmin(orgId);
       }

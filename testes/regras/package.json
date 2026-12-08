@@ -1,0 +1,14 @@
+{
+  "name": "testes-regras",
+  "private": true,
+  "type": "module",
+  "description": "Testes das regras do Firestore (firestore.rules) no emulador. Ver README.md.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-farmers --config ../../firebase.json \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.15.0",
+    "firebase-tools": "^15.0.0"
+  }
+}
