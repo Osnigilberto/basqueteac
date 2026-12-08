@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { idsDosFilhos, filhoCompleto, idade } from '@/lib/responsavel'
 import { fetchGroupData, playerGameLog, computeAverages } from '@/lib/gameStats'
 import { evolucaoMensal } from '@/lib/evolucao'
+import { chamarServidor } from '@/lib/notificacoes'
 import EvolucaoMensal from '@/components/Evolucao/EvolucaoMensal'
 import BottomNav from '@/components/BottomNav/BottomNav'
 import styles from './page.module.css'
@@ -23,6 +24,7 @@ export default function FilhoPage() {
   const [f, setF] = useState(undefined)
   const [grupo, setGrupo] = useState(null)
   const [evolucao, setEvolucao] = useState(null)
+  const [trocando, setTrocando] = useState(false)
 
   useEffect(() => {
     if (!loading && !user) router.push('/app')
@@ -85,9 +87,26 @@ export default function FilhoPage() {
               ) : f.autorizadoEm ? (
                 <>
                   <p>Autorizado em {f.autorizadoEm.toLocaleDateString('pt-BR')}.</p>
-                  {f.usoDeImagem != null && (
-                    <p className={styles.sub}>Uso de imagem: {f.usoDeImagem ? 'autorizado' : 'não autorizado'}</p>
-                  )}
+                  <p className={styles.sub}>
+                    Uso de imagem: {f.usoDeImagem ? 'autorizado (fotos e vídeos nas redes da associação)' : 'não autorizado (a foto não aparece no cartão de MVP)'}
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.trocar}
+                    disabled={trocando}
+                    onClick={async () => {
+                      setTrocando(true)
+                      try {
+                        const r = await chamarServidor('/api/imagem', { body: { atletaId: f.id, autorizado: !f.usoDeImagem } })
+                        setF({ ...f, usoDeImagem: r.usoDeImagem })
+                      } catch (e) {
+                        alert(e.message || 'Não foi possível salvar.')
+                      }
+                      setTrocando(false)
+                    }}
+                  >
+                    {trocando ? 'Salvando...' : f.usoDeImagem ? 'Retirar autorização de imagem' : 'Autorizar uso de imagem'}
+                  </button>
                 </>
               ) : (
                 <p className={styles.sub}>Sem registro de autorização no sistema.</p>

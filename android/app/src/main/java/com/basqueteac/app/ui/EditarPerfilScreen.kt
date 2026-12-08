@@ -91,6 +91,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
     var nome by rememberSaveable { mutableStateOf("") }
     var apelido by rememberSaveable { mutableStateOf("") }
     var numero by rememberSaveable { mutableStateOf("") }
+    var usoDeImagem by rememberSaveable { mutableStateOf(false) }
     var cidade by rememberSaveable { mutableStateOf("") }
     var nascimento by rememberSaveable { mutableStateOf("") }
     var altura by rememberSaveable { mutableStateOf("") }
@@ -107,6 +108,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
             nome = d.getString("name") ?: state.name
             apelido = d.getString("nickname").orEmpty()
             numero = d.getLong("numero")?.toString().orEmpty()
+            usoDeImagem = d.getBoolean("usoDeImagem") == true
             cidade = d.getString("city").orEmpty()
             nascimento = d.getString("birthDate").orEmpty()
             altura = d.get("height")?.let { (it as? Number)?.toInt()?.toString() ?: it.toString() }.orEmpty()
@@ -145,6 +147,7 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
                         "name" to nome.trim(),
                         "nickname" to apelido.trim(),
                         "numero" to numero.toIntOrNull()?.coerceIn(0, 99),
+                        "usoDeImagem" to (usoDeImagem && (runCatching { Period.between(LocalDate.parse(nascimento), LocalDate.now()).years }.getOrDefault(0) >= 18)),
                         "city" to cidade.trim(),
                         "birthDate" to nascimento,
                         "height" to altura.toIntOrNull(),
@@ -214,6 +217,24 @@ internal fun EditarPerfilScreen(state: AppState.SignedIn) {
                     data?.let { "Nascimento: ${it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))} · ${Period.between(it, LocalDate.now()).years} anos" }
                         ?: "Data de nascimento",
                     modifier = Modifier.weight(1f),
+                )
+            }
+            // Uso de imagem: adulto decide aqui; menor, só o responsável (consentimento).
+            val anos = data?.let { Period.between(it, LocalDate.now()).years }
+            Spacer(Modifier.height(8.dp))
+            Text("Uso de imagem", style = MaterialTheme.typography.labelLarge)
+            if (anos != null && anos >= 18) {
+                Row(Modifier.fillMaxWidth().clickable { usoDeImagem = !usoDeImagem }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(usoDeImagem, { usoDeImagem = it })
+                    Text(
+                        "Autorizo o uso da minha foto em jogos e treinos nas redes sociais da associação (ex.: cartão de MVP). Posso desmarcar quando quiser.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            } else {
+                Text(
+                    if (anos == null) "Preencha a data de nascimento." else "Como você é menor de idade, quem autoriza o uso da sua foto é o seu responsável.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(8.dp))

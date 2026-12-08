@@ -1,5 +1,6 @@
 package com.basqueteac.app.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +105,9 @@ internal fun FilhoScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: Stri
     val nav = LocalNav.current
     var filho by remember { mutableStateOf<Filho?>(null) }
     var carregando by remember { mutableStateOf(true) }
+    var trocandoImagem by remember { mutableStateOf(false) }
+    val escopo = androidx.compose.runtime.rememberCoroutineScope()
+    val aviso = avisar()
     LaunchedEffect(id) {
         filho = runCatching { ResponsavelRepository().filho(id) }.getOrNull()
         carregando = false
@@ -145,12 +149,23 @@ internal fun FilhoScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: Stri
                                 Spacer(Modifier.width(8.dp))
                                 Text("Autorizado em ${f.autorizadoEm.toInstant().atZone(ZONA).format(DATA_COMPLETA)}", style = MaterialTheme.typography.bodyLarge)
                             }
-                            f.usoDeImagem?.let {
-                                Text(
-                                    if (it) "Uso de imagem autorizado (fotos e vídeos da associação)." else "Uso de imagem não autorizado.",
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
+                            val imagem = f.usoDeImagem == true
+                            Text(
+                                if (imagem) "Uso de imagem autorizado (fotos e vídeos nas redes da associação)." else "Uso de imagem não autorizado (a foto não aparece no cartão de MVP).",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+                            )
+                            androidx.compose.material3.TextButton(
+                                enabled = !trocandoImagem,
+                                onClick = {
+                                    trocandoImagem = true
+                                    escopo.launch {
+                                        runCatching { com.basqueteac.app.data.Avisos.autorizarImagem(f.id, !imagem) }
+                                            .onSuccess { filho = f.copy(usoDeImagem = it) }
+                                            .onFailure { aviso(it.message ?: "Não foi possível salvar.") }
+                                        trocandoImagem = false
+                                    }
+                                },
+                            ) { Text(if (trocandoImagem) "Salvando..." else if (imagem) "Retirar autorização de imagem" else "Autorizar uso de imagem") }
                         }
                         f.aguardandoAutorizacao -> TextoVazio("Aguardando sua autorização. A associação envia um link pelo WhatsApp; ao confirmar, o acesso ao app é liberado.")
                         else -> TextoVazio("Cadastro ativo na associação.")

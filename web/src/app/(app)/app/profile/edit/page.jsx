@@ -61,6 +61,7 @@
         name: '',
         nickname: '',
         numero: '',
+        usoDeImagem: false,
         city: '',
         birthDate: '',
         height: '',
@@ -97,6 +98,7 @@
             name: data.name ?? user.displayName ?? '',
             nickname: data.nickname ?? '',
             numero: data.numero != null ? String(data.numero) : '',
+            usoDeImagem: data.usoDeImagem === true,
             city: data.city ?? '',
             birthDate: data.birthDate ?? '',
             height: data.height ?? '',
@@ -190,6 +192,8 @@
         {
             name: form.name,
             nickname: form.nickname,
+            // Menor: quem decide é o responsável (consentimento); aqui só vale para 18+.
+            usoDeImagem: (calculateAge(form.birthDate) ?? 0) >= 18 && form.usoDeImagem,
             numero: form.numero !== '' ? Math.min(99, Math.max(0, Number(form.numero) || 0)) : null,
             city: form.city,
             birthDate: form.birthDate,
@@ -316,6 +320,24 @@
                 />
                 {age !== null && <p className={styles.fieldHint}>{age} anos</p>}
             </label>
+
+            <div className={styles.field}>
+                <span className={styles.label}>Uso de imagem</span>
+                {age !== null && age >= 18 ? (
+                <label className={styles.checkboxLabel} style={{ alignItems: 'flex-start' }}>
+                    <input
+                    type="checkbox"
+                    checked={form.usoDeImagem}
+                    onChange={(e) => setForm({ ...form, usoDeImagem: e.target.checked })}
+                    />
+                    <span>Autorizo o uso da minha foto em jogos e treinos nas redes sociais da associação (ex.: cartão de MVP). Posso desmarcar quando quiser.</span>
+                </label>
+                ) : (
+                <p className={styles.fieldHint}>
+                    {age === null ? 'Preencha a data de nascimento.' : 'Como você é menor de idade, quem autoriza o uso da sua foto é o seu responsável.'}
+                </p>
+                )}
+            </div>
 
             <div className={styles.row}>
                 <label className={styles.field}>

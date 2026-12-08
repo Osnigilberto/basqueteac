@@ -27,7 +27,7 @@ export const termosDeUso = [
   ['Quem pode usar', ['Atletas, responsáveis, comissão técnica e diretoria da associação. Atletas menores de 18 anos só têm o acesso liberado depois da autorização de um responsável.']],
   ['Conta', ['A entrada é feita com uma conta Google. Cada pessoa usa a própria conta e cuida dela. A diretoria aprova os cadastros e define a turma de cada atleta.']],
   ['Uso correto', ['Respeite colegas, técnicos e adversários.', 'Não publique fotos ou dados de outras pessoas sem autorização.', 'Os números de jogos e treinos servem para acompanhar a evolução, não para expor ninguém.']],
-  ['Fotos e vídeos', ['Fotos e vídeos de atletas menores só aparecem fora do app (redes sociais, cards de resultado) quando o responsável autorizou o uso de imagem. Essa autorização é separada da autorização geral e pode ser retirada a qualquer momento.']],
+  ['Fotos e vídeos', ['Fotos e vídeos de atletas menores só aparecem fora do app (redes sociais, cards de resultado) quando o responsável autorizou o uso de imagem. Essa autorização é separada da autorização geral e o responsável pode retirá-la a qualquer momento na tela do filho.', 'Atletas maiores de idade decidem por si em Editar perfil (“Uso de imagem”); a opção começa desmarcada. Sem autorização, o cartão de resultado mostra só o apelido e o número da camisa.']],
   ['Mudanças', ['Quando estes termos mudarem, avisamos no app. As autorizações registram a versão que foi aceita.']],
 ]
 

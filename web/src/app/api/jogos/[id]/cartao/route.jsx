@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- o next/og (Satori) só aceita <img> */
 // Cartão do resultado para o Instagram (1080×1350, PNG): placar, data e o MVP.
 // Privacidade (menores): do MVP só o apelido e o número da camisa; a foto só aparece
-// se o responsável autorizou o uso de imagem (members/{uid}.consent.usoDeImagem === true).
+// com autorização de imagem: menor → o responsável (members/{uid}.consent.usoDeImagem);
+// adulto → ele mesmo em Editar perfil (users/{uid}.usoDeImagem). Sem data de nascimento, sem foto.
 import { ImageResponse } from 'next/og'
 import { adminDb } from '@/lib/firebaseAdmin'
 import { ORG_ID } from '@/lib/categories'
@@ -11,6 +12,23 @@ const total = (s) => STATS.reduce((a, k) => a + (s[k] || 0), 0)
 const VERDE = '#0E3A1E'
 const VERDE_CLARO = '#1F6B3A'
 const LARANJA = '#FF6B1A'
+
+function idade(nasc) {
+  const d = /^\d{4}-\d{2}-\d{2}/.test(nasc || '') ? new Date(`${nasc.slice(0, 10)}T12:00:00Z`) : null
+  if (!d) return null
+  const h = new Date()
+  let i = h.getUTCFullYear() - d.getUTCFullYear()
+  if (h.getUTCMonth() < d.getUTCMonth() || (h.getUTCMonth() === d.getUTCMonth() && h.getUTCDate() < d.getUTCDate())) i--
+  return i
+}
+
+/** Foto só com autorização de imagem (menor: só o responsável decide; adulto: Editar perfil). */
+function podeMostrarFoto(perfil, membro) {
+  if (membro?.consent) return membro.consent.usoDeImagem === true
+  if (membro?.menor === true) return false
+  const i = idade(perfil.birthDate)
+  return i != null && i >= 18 && perfil.usoDeImagem === true
+}
 
 async function dadosDoCartao(id) {
   const db = adminDb()
@@ -27,7 +45,7 @@ async function dadosDoCartao(id) {
     ])
     const p = u.exists ? u.data() : {}
     const apelido = (p.nickname || '').trim() || (p.name || 'Jogador').trim().split(/\s+/)[0]
-    const autorizou = m.exists && m.data().consent?.usoDeImagem === true
+    const autorizou = podeMostrarFoto(p, m.exists ? m.data() : null)
     mvp = {
       apelido,
       numero: Number.isInteger(p.numero) ? p.numero : null,

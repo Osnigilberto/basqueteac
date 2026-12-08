@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versao": "1.5.0",
+  "versionCode": 9,
+  "versao": "1.5.1",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Avisos no celular: treino amanhã, resultado do jogo e novo desafio da turma. Súmula e chamada funcionam sem internet no ginásio (\"Sincronizando\"). Evolução mês a mês do atleta para pais e comissão. Cartão do resultado para o Instagram e número da camisa no perfil. Termos de uso e privacidade na Conta."
+  "novidades": "Uso de imagem: maiores de idade autorizam a própria foto em Editar perfil; o responsável autoriza ou retira a do filho na tela do filho. Também: avisos no celular, súmula e chamada sem internet, evolução mês a mês e cartão do resultado para o Instagram."
 }

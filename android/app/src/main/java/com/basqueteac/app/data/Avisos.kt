@@ -68,6 +68,10 @@ object Avisos {
     suspend fun avisarDesafio(categoryId: String, nome: String): Int =
         chamar("/api/notificacoes/desafio", "POST", JSONObject().put("categoryId", categoryId).put("nome", nome)).optInt("enviados")
 
+    /** Responsável autoriza ou retira o uso de imagem do filho (só o servidor grava o consentimento). */
+    suspend fun autorizarImagem(atletaId: String, autorizado: Boolean): Boolean =
+        chamar("/api/imagem", "POST", JSONObject().put("atletaId", atletaId).put("autorizado", autorizado)).optBoolean("usoDeImagem", autorizado)
+
     private suspend fun chamar(caminho: String, metodo: String, corpo: JSONObject): JSONObject {
         val user = FirebaseAuth.getInstance().currentUser ?: error("sem login")
         val idToken = user.getIdToken(false).await().token ?: error("sem token")
