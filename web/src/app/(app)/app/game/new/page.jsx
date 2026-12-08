@@ -295,7 +295,7 @@ export default function NewGame() {
               ))}
             </div>
           )}
-          <EscolherNoMapa valor={ponto} onMudar={setPonto} />
+          <EscolherNoMapa valor={ponto} onMudar={(p) => { setPonto(p); if (p && !location.trim()) setLocation(p.endereco.split(' · ')[0]) }} />
         </section>
 
         {/* MODALIDADE */}

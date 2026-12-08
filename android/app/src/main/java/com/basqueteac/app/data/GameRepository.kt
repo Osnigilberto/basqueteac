@@ -64,6 +64,8 @@ data class LiveGame(
     val torneio: String? = null,
     /** Rua, número, bairro (opcional): o "Como chegar" usa no mapa. */
     val endereco: String = "",
+    /** Pin marcado no mapa (o mais exato para o "Como chegar"). */
+    val localGeo: PontoMapa? = null,
 ) {
     /** Regras do jogo (jogos antigos: só o alvo de pontos). */
     val regras: RegrasJogo get() = regrasSalvas ?: modalidade?.regras ?: RegrasJogo(pontosVitoria = targetScore, posse = 24)
@@ -165,6 +167,7 @@ class GameRepository {
                     periodo = snap.getLong("periodo")?.toInt() ?: 1,
                     torneio = (snap.get("torneio") as? Map<*, *>)?.get("nome") as? String,
                     endereco = snap.getString("endereco").orEmpty(),
+                    localGeo = PontoMapa.de(snap.get("localGeo"), snap.getString("endereco")),
                     baseProrrogacao = base?.let { ((it["A"] as? Number)?.toInt() ?: 0) to ((it["B"] as? Number)?.toInt() ?: 0) },
                 ),
             )
@@ -293,12 +296,12 @@ class GameRepository {
 
     /** Locais usados nos últimos jogos (sugestões na criação). */
     /** Locais já usados (nome to endereço), o mais recente primeiro. */
-    suspend fun locaisRecentes(): List<Pair<String, String>> {
-        val vistos = LinkedHashMap<String, String>()
+    suspend fun locaisRecentes(): List<Pair<String, PontoMapa?>> {
+        val vistos = LinkedHashMap<String, PontoMapa?>()
         db.collection("games").orderBy("date", Query.Direction.DESCENDING).limit(20).get().await().documents.forEach { d ->
             val nome = d.getString("location")?.takeIf { it.isNotBlank() } ?: return@forEach
-            val end = d.getString("endereco").orEmpty()
-            if (nome !in vistos || (vistos[nome].isNullOrBlank() && end.isNotBlank())) vistos[nome] = end
+            val p = PontoMapa.de(d.get("localGeo"), d.getString("endereco"))
+            if (nome !in vistos || (vistos[nome] == null && p != null)) vistos[nome] = p
         }
         return vistos.toList()
     }
@@ -308,7 +311,7 @@ class GameRepository {
         uid: String,
         data: Instant,
         local: String,
-        endereco: String = "",
+        ponto: PontoMapa? = null,
         alvo: Int?,
         modalidade: Modalidade,
         regras: RegrasJogo,
@@ -321,7 +324,8 @@ class GameRepository {
         val base = mapOf(
             "date" to Timestamp(Date.from(data)),
             "location" to local,
-            "endereco" to endereco,
+            "endereco" to ponto?.endereco.orEmpty(),
+            "localGeo" to ponto?.paraMapa(),
             "status" to "scheduled",
             "targetScore" to alvo,
             "modalidade" to modalidade.id,

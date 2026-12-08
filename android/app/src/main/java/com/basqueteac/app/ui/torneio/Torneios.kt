@@ -276,7 +276,7 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
 
     var nome by rememberSaveable { mutableStateOf("") }
     var local by rememberSaveable { mutableStateOf("") }
-    var endereco by rememberSaveable { mutableStateOf("") }
+    var ponto by remember { mutableStateOf<com.basqueteac.app.data.PontoMapa?>(null) }
     var dia by rememberSaveable { mutableStateOf(LocalDate.now(ZONA).toString()) }
     var hora by rememberSaveable { mutableStateOf("") }
     var modId by rememberSaveable { mutableStateOf(Modalidade.TRES.id) }
@@ -336,7 +336,7 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
             grupos = nGrupos, classificam = classificam, extras = extras, turnos = turnos,
             terceiro = terceiro && formato != FormatoTorneio.PONTOS, jogadoresPorEquipe = elenco, local = local.trim(),
             data = LocalDate.parse(dia).atTime(runCatching { java.time.LocalTime.parse(hora) }.getOrDefault(java.time.LocalTime.of(9, 0))).atZone(ZONA).toInstant(),
-            hora = hora.ifBlank { null }, endereco = endereco.trim(), equipes = distribuidas, partidas = partidas, createdBy = state.uid,
+            hora = hora.ifBlank { null }, endereco = ponto?.endereco.orEmpty(), localGeo = ponto, equipes = distribuidas, partidas = partidas, createdBy = state.uid,
         )
         scope.launch {
             runCatching { repo.criar(t, state.uid) }
@@ -368,7 +368,7 @@ internal fun NovoTorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     Spacer(Modifier.height(8.dp))
                     Campo(local, { local = it }, "Nome do local", placeholder = "Ex.: Pracinha")
                     Spacer(Modifier.height(8.dp))
-                    Campo(endereco, { endereco = it }, "Endereço (opcional)", placeholder = "Rua, número, bairro")
+                    com.basqueteac.app.ui.EscolherNoMapa(ponto) { ponto = it; if (local.isBlank() && it != null) local = it.endereco.substringBefore(" · ") }
                     Spacer(Modifier.height(8.dp))
                     val d = LocalDate.parse(dia)
                     OutlinedButton(onClick = {
@@ -637,7 +637,7 @@ internal fun TorneioScreen(state: AppState.SignedIn, dados: DadosDoGrupo, id: St
                 }
             }
             item { Progresso(torneio, tabela) }
-            if ((torneio.local.isNotBlank() || torneio.endereco.isNotBlank()) && !torneio.encerrado) item { ComoChegar(torneio.local, torneio.endereco, "Como chegar ao torneio") }
+            if ((torneio.local.isNotBlank() || torneio.endereco.isNotBlank()) && !torneio.encerrado) item { ComoChegar(torneio.local, torneio.endereco, torneio.localGeo, "Como chegar ao torneio") }
             when (aba) {
                 AbaTorneio.Classificacao -> {
                     torneio.nomesGrupos.ifEmpty { listOf("A") }.forEach { g ->

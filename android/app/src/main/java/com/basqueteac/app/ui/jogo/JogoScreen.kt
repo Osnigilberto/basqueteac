@@ -316,7 +316,7 @@ internal fun JogoScreen(state: AppState.SignedIn, gameId: String) {
                     resumoRegras(j.modalidade, j.regras).take(if (j.modalidade == null) 1 else 2).forEach { (ic, t) -> Info(ic, t) }
                 }
             }
-            if (j.isScheduled && (j.location.isNotBlank() || j.endereco.isNotBlank())) item { ComoChegar(j.location, j.endereco, "Como chegar ao jogo") }
+            if (j.isScheduled && (j.location.isNotBlank() || j.endereco.isNotBlank())) item { ComoChegar(j.location, j.endereco, j.localGeo, "Como chegar ao jogo") }
 
             // MONTAR OS TIMES
             if (j.isScheduled && j.needsTeamSetup) {

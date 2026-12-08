@@ -50,9 +50,10 @@ internal fun enderecoCompleto(local: String): String {
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun ComoChegar(local: String, rua: String = "", titulo: String = "Como chegar") {
-    // rua (endereço) é opcional; sem ela o mapa procura pelo nome do local
-    val endereco = enderecoCompleto(rua.ifBlank { local })
+internal fun ComoChegar(local: String, rua: String = "", ponto: com.basqueteac.app.data.PontoMapa? = null, titulo: String = "Como chegar") {
+    // o pin do mapa é o mais exato; sem ele, o endereço; sem os dois, o nome do local
+    val geo = ponto?.let { "${it.lat},${it.lng}" }
+    val endereco = geo ?: enderecoCompleto(rua.ifBlank { local })
     if (endereco.isEmpty()) return
     val ctx = LocalContext.current
     val q = Uri.encode(endereco)
@@ -95,7 +96,7 @@ internal fun ComoChegar(local: String, rua: String = "", titulo: String = "Como 
                 Spacer(Modifier.width(6.dp))
                 Text("Abrir rota")
             }
-            OutlinedButton(onClick = { abrir("https://waze.com/ul?q=$q&navigate=yes") }) { Text("Waze") }
+            OutlinedButton(onClick = { abrir(if (geo != null) "https://waze.com/ul?ll=$q&navigate=yes" else "https://waze.com/ul?q=$q&navigate=yes") }) { Text("Waze") }
         }
     }
 }

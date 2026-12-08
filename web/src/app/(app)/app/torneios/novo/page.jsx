@@ -170,7 +170,7 @@ export default function NovoTorneioPage() {
           <span className={styles.label}>Torneio</span>
           <input className={styles.input} placeholder="Nome (ex.: Copa Farmers 3x3)" value={nome} onChange={(e) => setNome(e.target.value)} />
           <input className={styles.input} placeholder="Nome do local (ex.: Pracinha)" value={local} onChange={(e) => setLocal(e.target.value)} />
-          <EscolherNoMapa valor={ponto} onMudar={setPonto} />
+          <EscolherNoMapa valor={ponto} onMudar={(p) => { setPonto(p); if (p && !local.trim()) setLocal(p.endereco.split(' · ')[0]) }} />
           <div style={{ display: 'flex', gap: 8 }}>
             <input className={styles.input} style={{ flex: 1, minWidth: 0 }} type="date" value={data} onChange={(e) => setData(e.target.value)} aria-label="Dia" />
             <input className={styles.input} style={{ width: 110 }} type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-label="Hora" />

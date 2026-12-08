@@ -187,8 +187,8 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
     var dia by rememberSaveable { mutableStateOf(inicio.toLocalDate().toString()) }
     var hora by rememberSaveable { mutableStateOf(inicio.toLocalTime().toString()) }
     var local by rememberSaveable { mutableStateOf("") }
-    var endereco by rememberSaveable { mutableStateOf("") }
-    var recentes by remember { mutableStateOf(listOf<Pair<String, String>>()) }
+    var ponto by remember { mutableStateOf<com.basqueteac.app.data.PontoMapa?>(null) }
+    var recentes by remember { mutableStateOf(listOf<Pair<String, com.basqueteac.app.data.PontoMapa?>>()) }
 
     var modId by rememberSaveable { mutableStateOf(Modalidade.TRES.id) }
     var sub12 by rememberSaveable { mutableStateOf(false) }
@@ -257,7 +257,7 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     uid = state.uid,
                     data = LocalDateTime.of(data, horario).atZone(ZONA).toInstant(),
                     local = local.trim(),
-                    endereco = endereco.trim(),
+                    ponto = ponto,
                     alvo = regras.pontosVitoria,
                     modalidade = modalidade,
                     regras = regras,
@@ -396,19 +396,11 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     if (recentes.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            recentes.forEach { (nome, end) -> Chip(local == nome, nome) { local = nome; endereco = end } }
+                            recentes.forEach { (nome, end) -> Chip(local == nome, nome) { local = nome; ponto = end } }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Campo(endereco, { endereco = it }, "Endereço (opcional)", placeholder = "Rua, número, bairro")
-                    if (endereco.trim().length > 5) {
-                        TextButton(onClick = {
-                            val q = android.net.Uri.encode(com.basqueteac.app.ui.enderecoCompleto(endereco))
-                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=$q"))) }
-                        }) {
-                            Icon(Icons.Filled.Place, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Conferir no mapa")
-                        }
-                    }
+                    com.basqueteac.app.ui.EscolherNoMapa(ponto) { ponto = it; if (local.isBlank() && it != null) local = it.endereco.substringBefore(" · ") }
                 }
             }
             if (!umXum) {

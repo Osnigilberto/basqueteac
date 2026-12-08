@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versao": "1.5.3",
+  "versionCode": 12,
+  "versao": "1.5.4",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Local do jogo e do torneio com nome e endereço, e o \"Como chegar\" usa o endereço. Botão Criar jogo novo na aba Jogos. Também: avisos de treino, jogo e torneio e lembretes 3 horas e 30 minutos antes."
+  "novidades": "Marque o local do jogo e do torneio no mapa: busque o endereço ou arraste o pin, e o Como chegar leva ao ponto exato. Também: avisos de treino, jogo e torneio e lembretes 3 horas e 30 minutos antes."
 }

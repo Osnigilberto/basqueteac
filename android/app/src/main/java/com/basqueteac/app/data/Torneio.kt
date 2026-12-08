@@ -88,6 +88,7 @@ data class Torneio(
     val hora: String? = null,
     /** Rua, número, bairro (opcional), para o "Como chegar". */
     val endereco: String = "",
+    val localGeo: PontoMapa? = null,
 ) {
     fun equipe(id: String?) = equipes.firstOrNull { it.id == id }
     val nomesGrupos: List<String> get() = equipes.mapNotNull { it.grupo }.distinct().sorted()
@@ -486,7 +487,7 @@ class TorneioRepository(private val orgId: String = OrgRepository.ORG_ID) {
         val b = t.equipe(s.equipeB) ?: error("Equipe B indefinida")
         val games = GameRepository()
         val gid = games.criar(
-            uid = uid, data = Instant.now(), local = local.ifBlank { t.local }, endereco = if (local.isBlank()) t.endereco else "", alvo = t.regras.pontosVitoria,
+            uid = uid, data = Instant.now(), local = local.ifBlank { t.local }, ponto = if (local.isBlank()) t.localGeo else null, alvo = t.regras.pontosVitoria,
             modalidade = t.modalidade, regras = t.regras, umContraUm = null,
             nomeA = a.nome, nomeB = b.nome, roster = a.jogadores + b.jogadores,
         )
@@ -509,6 +510,7 @@ class TorneioRepository(private val orgId: String = OrgRepository.ORG_ID) {
         "jogadoresPorEquipe" to t.jogadoresPorEquipe,
         "local" to t.local.trim(),
         "endereco" to t.endereco.trim(),
+        "localGeo" to t.localGeo?.paraMapa(),
         "data" to t.data?.let { Timestamp(Date.from(it)) },
         "hora" to t.hora,
         "equipes" to t.equipes.map { it.paraMapa() },
@@ -539,7 +541,7 @@ class TorneioRepository(private val orgId: String = OrgRepository.ORG_ID) {
             formato = FormatoTorneio.de(m["formato"] as? String),
             grupos = i("grupos", 1), classificam = i("classificam", 2), extras = i("extras", 0), turnos = i("turnos", 1),
             terceiro = m["terceiro"] == true, jogadoresPorEquipe = i("jogadoresPorEquipe", mod.emQuadra?.plus(1) ?: 5),
-            local = m["local"] as? String ?: "", data = (m["data"] as? Timestamp)?.toDate()?.toInstant(), hora = m["hora"] as? String, endereco = m["endereco"] as? String ?: "",
+            local = m["local"] as? String ?: "", data = (m["data"] as? Timestamp)?.toDate()?.toInstant(), hora = m["hora"] as? String, endereco = m["endereco"] as? String ?: "", localGeo = PontoMapa.de(m["localGeo"], m["endereco"] as? String),
             equipes = equipes, partidas = partidas, createdBy = m["createdBy"] as? String ?: "", encerrado = m["encerrado"] == true,
         )
     }
