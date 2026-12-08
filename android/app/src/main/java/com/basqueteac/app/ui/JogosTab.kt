@@ -88,37 +88,38 @@ internal fun JogosTab(state: AppState.SignedIn, dados: DadosDoGrupo) {
     val setAbertos = abertos?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: setOfNotNull(porMes.firstOrNull()?.first?.toString())
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { nav.abrir("jogo/novo") },
-                    modifier = Modifier.weight(1f).height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Criar jogo", style = MaterialTheme.typography.labelLarge)
-                }
+        item { Column {
+            Button(
+                onClick = { nav.abrir("jogo/novo") },
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Criar jogo", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = { nav.abrir("torneios") },
-                    modifier = Modifier.weight(1f).height(50.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Torneios", style = MaterialTheme.typography.labelLarge)
+                    Text("Torneios", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = { nav.abrir("regras") },
-                    modifier = Modifier.size(50.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                     shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(0.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Regras", modifier = Modifier.size(22.dp))
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Regras", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
-        }
+        } }
 
         if (meusResultados.isNotEmpty()) {
             item {

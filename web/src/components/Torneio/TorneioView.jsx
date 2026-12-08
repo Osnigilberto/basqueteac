@@ -48,7 +48,7 @@ export default function TorneioView({ t, placares, nomes = {}, onPartida, linkJo
       {aba === 'chave' && <Chave t={t} calc={calc} onPartida={onPartida} />}
       {aba === 'equipes' && <Equipes t={t} nomes={nomes} />}
 
-      {t.local && !t.encerrado && <ComoChegar local={t.local} titulo="Como chegar ao torneio" />}
+      {(t.local || t.endereco) && !t.encerrado && <ComoChegar local={t.local} endereco={t.endereco} titulo="Como chegar ao torneio" />}
     </div>
   )
 }

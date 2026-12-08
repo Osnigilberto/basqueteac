@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChildCare
@@ -85,7 +86,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 internal val ALVOS = listOf(11, 15, 21, 30)
-private const val LOCAL_PADRAO = "Ginásio Municipal"
 private val PRESETS_TIMES = listOf("Time Branco" to "Time Preto", "Time Verde" to "Time Amarelo", "Time Azul" to "Time Vermelho")
 
 /** Modalidades na ordem da tela (o 3x3 sub-12 é uma chave dentro do 3x3). */
@@ -186,8 +186,9 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
     val inicio = remember { proximaMeiaHora() }
     var dia by rememberSaveable { mutableStateOf(inicio.toLocalDate().toString()) }
     var hora by rememberSaveable { mutableStateOf(inicio.toLocalTime().toString()) }
-    var local by rememberSaveable { mutableStateOf(LOCAL_PADRAO) }
-    var recentes by remember { mutableStateOf(listOf(LOCAL_PADRAO)) }
+    var local by rememberSaveable { mutableStateOf("") }
+    var endereco by rememberSaveable { mutableStateOf("") }
+    var recentes by remember { mutableStateOf(listOf<Pair<String, String>>()) }
 
     var modId by rememberSaveable { mutableStateOf(Modalidade.TRES.id) }
     var sub12 by rememberSaveable { mutableStateOf(false) }
@@ -216,7 +217,7 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
     var escolhendo by rememberSaveable { mutableStateOf(1) }
 
     LaunchedEffect(Unit) {
-        runCatching { repo.locaisRecentes() }.onSuccess { recentes = (listOf(LOCAL_PADRAO) + it).distinct().take(4) }
+        runCatching { repo.locaisRecentes() }.onSuccess { recentes = it.take(4) }
     }
 
     val jogadores = remember(dados.grupo) {
@@ -256,6 +257,7 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                     uid = state.uid,
                     data = LocalDateTime.of(data, horario).atZone(ZONA).toInstant(),
                     local = local.trim(),
+                    endereco = endereco.trim(),
                     alvo = regras.pontosVitoria,
                     modalidade = modalidade,
                     regras = regras,
@@ -390,10 +392,21 @@ internal fun NovoJogoScreen(state: AppState.SignedIn, dados: DadosDoGrupo) {
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Campo(local, { local = it }, "Local", placeholder = LOCAL_PADRAO)
-                    if (recentes.size > 1) {
+                    Campo(local, { local = it }, "Nome do local", placeholder = "Ex.: Pracinha, Ginásio Municipal")
+                    if (recentes.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            recentes.filter { it != local }.forEach { l -> Chip(false, l) { local = l } }
+                            recentes.forEach { (nome, end) -> Chip(local == nome, nome) { local = nome; endereco = end } }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Campo(endereco, { endereco = it }, "Endereço (opcional)", placeholder = "Rua, número, bairro")
+                    if (endereco.trim().length > 5) {
+                        TextButton(onClick = {
+                            val q = android.net.Uri.encode(com.basqueteac.app.ui.enderecoCompleto(endereco))
+                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=$q"))) }
+                        }) {
+                            Icon(Icons.Filled.Place, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Conferir no mapa")
                         }
                     }
                 }

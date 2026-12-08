@@ -678,7 +678,7 @@ export default function GamePage() {
           )}
         </div>
 
-        {isScheduled && game.location && <ComoChegar local={game.location} titulo="Como chegar ao jogo" />}
+        {isScheduled && (game.location || game.endereco) && <ComoChegar local={game.location} endereco={game.endereco} titulo="Como chegar ao jogo" />}
 
         {comFaltas && !needsTeamSetup && (isLive || isFinished) && (
           <div className={styles.foulsRow}>

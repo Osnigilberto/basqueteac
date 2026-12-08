@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore'
-import { ArrowLeft, Loader2, Search, CalendarDays, Settings2, Shirt, Users, Check, BookOpen } from 'lucide-react'
+import { ArrowLeft, Loader2, Search, CalendarDays, Settings2, Shirt, Users, Check, BookOpen, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { modalidade as achar, resumoRegras, OPCOES_PONTOS, OPCOES_MINUTOS, OPCOES_POSSE } from '@/lib/modalidade'
 import { useAuth } from '@/hooks/useAuth'
@@ -12,10 +12,10 @@ import { db } from '@/lib/firebase'
 import { displayName, nextHalfHour, toDateInput } from '@/lib/format'
 import { fetchGroupData, invalidateGroupData } from '@/lib/gameStats'
 import { avisarEvento } from '@/lib/notificacoes'
+import { enderecoCompleto } from '@/lib/local'
 import styles from './page.module.css'
 import AppBrand from '@/components/AppBrand/AppBrand'
 
-const DEFAULT_LOCATION = 'Ginásio Municipal'
 const TEAM_PRESETS = [
   ['Time Branco', 'Time Preto'],
   ['Time Verde', 'Time Amarelo'],
@@ -61,7 +61,8 @@ export default function NewGame() {
   const [days] = useState(todayAndTomorrow)
   const [date, setDate] = useState(defaults.date)
   const [time, setTime] = useState(defaults.time)
-  const [location, setLocation] = useState(DEFAULT_LOCATION)
+  const [location, setLocation] = useState('')
+  const [endereco, setEndereco] = useState('')
   const [recentLocations, setRecentLocations] = useState([])
 
   const [modId, setModId] = useState('3x3')
@@ -111,8 +112,13 @@ export default function NewGame() {
         })
       try {
         const snap = await getDocs(query(collection(db, 'games'), orderBy('date', 'desc'), limit(20)))
-        const places = snap.docs.map((d) => d.data().location).filter(Boolean)
-        setRecentLocations(Array.from(new Set([DEFAULT_LOCATION, ...places])).slice(0, 4))
+        // locais já usados (nome + endereço), o mais recente primeiro
+        const vistos = new Map()
+        snap.docs.forEach((d) => {
+          const { location: nome, endereco: end } = d.data()
+          if (nome && (!vistos.has(nome) || (!vistos.get(nome) && end))) vistos.set(nome, end || '')
+        })
+        setRecentLocations([...vistos].slice(0, 4).map(([nome, end]) => ({ nome, endereco: end })))
       } catch (error) {
         console.error('[NewGame → locais]', error)
       }
@@ -172,6 +178,7 @@ export default function NewGame() {
       const base = {
         date: gameDateTime,
         location: location.trim(),
+        endereco: endereco.trim(),
         status: 'scheduled',
         targetScore,
         modalidade: mod.id,
@@ -263,28 +270,44 @@ export default function NewGame() {
           </div>
 
           <label className={styles.field}>
-            <span className={styles.label}>Local</span>
+            <span className={styles.label}>Nome do local</span>
             <input
               className={styles.input}
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder={DEFAULT_LOCATION}
+              placeholder="Ex.: Pracinha, Ginásio Municipal"
             />
           </label>
-          {recentLocations.length > 1 && (
+          {recentLocations.length > 0 && (
             <div className={styles.chips}>
               {recentLocations.map((place) => (
                 <button
-                  key={place}
+                  key={place.nome}
                   type="button"
-                  className={`${styles.chip} ${location === place ? styles.chipActive : ''}`}
-                  onClick={() => setLocation(place)}
+                  className={`${styles.chip} ${location === place.nome ? styles.chipActive : ''}`}
+                  onClick={() => { setLocation(place.nome); setEndereco(place.endereco) }}
                 >
-                  {place}
+                  {place.nome}
                 </button>
               ))}
             </div>
+          )}
+          <label className={styles.field}>
+            <span className={styles.label}>Endereço (opcional)</span>
+            <input
+              className={styles.input}
+              type="text"
+              value={endereco}
+              onChange={(e) => setEndereco(e.target.value)}
+              placeholder="Rua, número, bairro"
+              autoComplete="street-address"
+            />
+          </label>
+          {endereco.trim().length > 5 && (
+            <a className={`${styles.chip} ${styles.mapaLink}`} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoCompleto(endereco))}`} target="_blank" rel="noopener noreferrer">
+              <MapPin size={14} /> Conferir no mapa
+            </a>
           )}
         </section>
 

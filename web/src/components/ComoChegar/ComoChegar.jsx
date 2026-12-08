@@ -7,8 +7,9 @@ import { MapPin, Navigation } from 'lucide-react'
 import { enderecoCompleto } from '@/lib/local'
 import styles from './ComoChegar.module.css'
 
-export default function ComoChegar({ local, titulo = 'Como chegar' }) {
-  const endereco = enderecoCompleto(local)
+// `endereco` (rua, número) é opcional; sem ele o mapa procura pelo nome do local.
+export default function ComoChegar({ local, endereco: rua, titulo = 'Como chegar' }) {
+  const endereco = enderecoCompleto(rua || local)
   if (!endereco) return null
   const q = encodeURIComponent(endereco)
   return (
@@ -17,7 +18,7 @@ export default function ComoChegar({ local, titulo = 'Como chegar' }) {
         <MapPin size={18} />
         <div>
           <strong>{titulo}</strong>
-          <small>{local}</small>
+          <small>{[local, rua].filter(Boolean).join(' · ')}</small>
         </div>
       </div>
       <iframe

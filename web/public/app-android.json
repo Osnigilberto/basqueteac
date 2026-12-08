@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versao": "1.5.2",
+  "versionCode": 11,
+  "versao": "1.5.3",
   "tamanhoMb": 53,
   "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Avisos de treino, jogo e torneio: quando é marcado ou remarcado, e lembretes 3 horas e 30 minutos antes. O plano de treino e o torneio agora têm hora."
+  "novidades": "Local do jogo e do torneio com nome e endereço, e o \"Como chegar\" usa o endereço. Botão Criar jogo novo na aba Jogos. Também: avisos de treino, jogo e torneio e lembretes 3 horas e 30 minutos antes."
 }

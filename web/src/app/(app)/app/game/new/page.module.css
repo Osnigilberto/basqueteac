@@ -470,3 +470,12 @@
   color: var(--color-text);
   line-height: 1.5;
 }
+
+.mapaLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--color-primary);
+}

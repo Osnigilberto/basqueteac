@@ -31,6 +31,7 @@ export function lerTorneio(id, d) {
     terceiro: !!d.terceiro,
     jogadoresPorEquipe: d.jogadoresPorEquipe ?? null,
     local: d.local || '',
+    endereco: d.endereco || '',
     data: ms(d.data),
     equipes: (d.equipes || []).map((e) => ({ id: e.id, nome: e.nome, jogadores: e.jogadores || [], grupo: e.grupo ?? null })),
     partidas: (d.partidas || []).map((p) => ({
@@ -98,6 +99,7 @@ export async function criarTorneio(t, uid) {
     terceiro: t.terceiro,
     jogadoresPorEquipe: t.jogadoresPorEquipe,
     local: t.local.trim(),
+    endereco: (t.endereco || '').trim(),
     data: t.data ? Timestamp.fromMillis(t.data) : null,
     hora: t.hora || null,
     equipes: t.equipes.map((e) => ({ id: e.id, nome: e.nome, jogadores: e.jogadores, grupo: e.grupo ?? null })),
@@ -134,6 +136,7 @@ export async function criarJogoDaPartida(t, s, uid) {
   batch.set(g, {
     date: Timestamp.now(),
     location: t.local || '',
+    endereco: t.endereco || '',
     status: 'scheduled',
     targetScore: t.regras?.pontosVitoria ?? null,
     modalidade: t.modalidade,

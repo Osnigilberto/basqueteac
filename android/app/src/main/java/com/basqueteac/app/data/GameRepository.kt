@@ -62,6 +62,8 @@ data class LiveGame(
     val baseProrrogacao: Pair<Int, Int>? = null,
     /** Nome do torneio, quando o jogo é de um. */
     val torneio: String? = null,
+    /** Rua, número, bairro (opcional): o "Como chegar" usa no mapa. */
+    val endereco: String = "",
 ) {
     /** Regras do jogo (jogos antigos: só o alvo de pontos). */
     val regras: RegrasJogo get() = regrasSalvas ?: modalidade?.regras ?: RegrasJogo(pontosVitoria = targetScore, posse = 24)
@@ -162,6 +164,7 @@ class GameRepository {
                     regrasSalvas = RegrasJogo.deMapa(snap.get("regras") as? Map<*, *>),
                     periodo = snap.getLong("periodo")?.toInt() ?: 1,
                     torneio = (snap.get("torneio") as? Map<*, *>)?.get("nome") as? String,
+                    endereco = snap.getString("endereco").orEmpty(),
                     baseProrrogacao = base?.let { ((it["A"] as? Number)?.toInt() ?: 0) to ((it["B"] as? Number)?.toInt() ?: 0) },
                 ),
             )
@@ -289,15 +292,23 @@ class GameRepository {
     }
 
     /** Locais usados nos últimos jogos (sugestões na criação). */
-    suspend fun locaisRecentes(): List<String> =
-        db.collection("games").orderBy("date", Query.Direction.DESCENDING).limit(20).get().await()
-            .documents.mapNotNull { it.getString("location")?.takeIf { l -> l.isNotBlank() } }
+    /** Locais já usados (nome to endereço), o mais recente primeiro. */
+    suspend fun locaisRecentes(): List<Pair<String, String>> {
+        val vistos = LinkedHashMap<String, String>()
+        db.collection("games").orderBy("date", Query.Direction.DESCENDING).limit(20).get().await().documents.forEach { d ->
+            val nome = d.getString("location")?.takeIf { it.isNotBlank() } ?: return@forEach
+            val end = d.getString("endereco").orEmpty()
+            if (nome !in vistos || (vistos[nome].isNullOrBlank() && end.isNotBlank())) vistos[nome] = end
+        }
+        return vistos.toList()
+    }
 
     /** Cria o jogo e devolve o id. 1×1 já nasce com as duas linhas de stats. */
     suspend fun criar(
         uid: String,
         data: Instant,
         local: String,
+        endereco: String = "",
         alvo: Int?,
         modalidade: Modalidade,
         regras: RegrasJogo,
@@ -310,6 +321,7 @@ class GameRepository {
         val base = mapOf(
             "date" to Timestamp(Date.from(data)),
             "location" to local,
+            "endereco" to endereco,
             "status" to "scheduled",
             "targetScore" to alvo,
             "modalidade" to modalidade.id,

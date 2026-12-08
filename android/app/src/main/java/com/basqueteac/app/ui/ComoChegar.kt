@@ -50,15 +50,16 @@ internal fun enderecoCompleto(local: String): String {
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun ComoChegar(local: String, titulo: String = "Como chegar") {
-    val endereco = enderecoCompleto(local)
+internal fun ComoChegar(local: String, rua: String = "", titulo: String = "Como chegar") {
+    // rua (endereço) é opcional; sem ela o mapa procura pelo nome do local
+    val endereco = enderecoCompleto(rua.ifBlank { local })
     if (endereco.isEmpty()) return
     val ctx = LocalContext.current
     val q = Uri.encode(endereco)
     fun abrir(url: String) = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 
     Secao(Icons.Filled.Place, titulo) {
-        Text(local, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOf(local, rua).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(10.dp))
         AndroidView(
             factory = { c ->
