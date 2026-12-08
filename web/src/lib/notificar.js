@@ -4,7 +4,7 @@
 // Coleção sem regra no firestore.rules: só o Admin SDK lê e grava (os tokens não ficam públicos).
 // Quem recebe o aviso de uma turma: membros ativos da turma + responsáveis dos atletas dela.
 import { FieldValue } from 'firebase-admin/firestore'
-import { adminAuth, adminDb, adminMessaging } from './firebaseAdmin'
+import { adminDb, adminMessaging } from './firebaseAdmin'
 import { ORG_ID } from './categories'
 
 const org = (db) => db.collection('organizations').doc(ORG_ID)
@@ -13,8 +13,15 @@ const org = (db) => db.collection('organizations').doc(ORG_ID)
 export async function quemChamou(request) {
   const h = request.headers.get('authorization') || ''
   if (!h.startsWith('Bearer ')) return null
+  // accounts:lookup só responde para ID token válido e não expirado deste projeto.
   try {
-    return (await adminAuth().verifyIdToken(h.slice(7))).uid
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.NEXT_PUBLIC_FIREBASE_API_KEY}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken: h.slice(7) }),
+    })
+    if (!r.ok) return null
+    return (await r.json()).users?.[0]?.localId || null
   } catch {
     return null
   }
@@ -83,7 +90,7 @@ export async function enviar(uids, { titulo, corpo, link = '/app' }) {
   const ruins = []
   for (let i = 0; i < tokens.length; i += 500) {
     const lote = tokens.slice(i, i + 500)
-    const r = await adminMessaging().sendEachForMulticast({
+    const r = await (await adminMessaging()).sendEachForMulticast({
       tokens: lote.map((t) => t.token),
       notification: { title: titulo, body: corpo },
       data: { titulo, corpo, link },
