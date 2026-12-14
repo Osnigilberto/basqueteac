@@ -1,12 +1,12 @@
 /* Paleta oficial — medida dos logos (modelo2) */
 :root {
-  --verde: #0e3a1e;
+  --verde: #0f3d23;
   --verde-escuro: #082714;
   --verde-medio: #17502c;
   --folha: #1f8a3a;
-  --creme: #f3ebdd;
+  --creme: #f4ead2;
   --creme-claro: #faf6ef;
-  --vermelho: #d7080a;
+  --vermelho: #c8102e;
   --vermelho-escuro: #a80607;
   --caramelo: #bc7b3d;
 
@@ -75,7 +75,7 @@ input[type='date']::-webkit-date-and-time-value {
 }
 
 select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230e3a1e' stroke-width='2'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230f3d23' stroke-width='2'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 38px !important;

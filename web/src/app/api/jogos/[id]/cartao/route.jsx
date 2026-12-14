@@ -9,7 +9,7 @@ import { ORG_ID } from '@/lib/categories'
 
 const STATS = ['points', 'rebounds', 'assists', 'blocks', 'steals']
 const total = (s) => STATS.reduce((a, k) => a + (s[k] || 0), 0)
-const VERDE = '#0E3A1E'
+const VERDE = '#0F3D23'
 const VERDE_CLARO = '#1F6B3A'
 const LARANJA = '#FF6B1A'
 

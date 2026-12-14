@@ -1,6 +1,6 @@
 .hero {
   background:
-    radial-gradient(circle at 75% 40%, rgb(215 8 10 / 0.18), transparent 45%),
+    radial-gradient(circle at 75% 40%, rgb(200 16 46 / 0.18), transparent 45%),
     linear-gradient(160deg, var(--verde-medio), var(--verde) 55%, var(--verde-escuro));
   color: var(--creme);
   overflow: hidden;

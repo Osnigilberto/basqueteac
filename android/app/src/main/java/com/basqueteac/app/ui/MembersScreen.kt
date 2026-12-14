@@ -116,11 +116,11 @@ fun MembersScreen(onBack: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color(0xFFF3EBDD))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color(0xFFF4EAD2))
                 }
                 Column {
                     Text("GESTÃO", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp), color = heroLabel())
-                    Text("Membros", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF3EBDD))
+                    Text("Membros", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF4EAD2))
                 }
             }
         }

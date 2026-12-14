@@ -28,8 +28,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // Versão nova: suba os dois e o web/public/app-android.json (aviso de atualização).
-        versionCode = 12
-        versionName = "1.5.4"
+        versionCode = 13
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

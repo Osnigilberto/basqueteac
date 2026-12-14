@@ -129,7 +129,7 @@ class AvisosService : FirebaseMessagingService() {
         )
         val n = NotificationCompat.Builder(this, Avisos.CANAL)
             .setSmallIcon(R.drawable.ic_notificacao)
-            .setColor(0xFF0E3A1E.toInt())
+            .setColor(0xFF0F3D23.toInt())
             .setContentTitle(titulo)
             .setContentText(corpo)
             .setStyle(NotificationCompat.BigTextStyle().bigText(corpo))

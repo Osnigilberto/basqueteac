@@ -10,12 +10,12 @@ export const metadata = {
 
 const simbolos = [
   {
-    titulo: 'O leão-baio',
-    texto: 'O leão-baio é o felino nativo das matas do Sul do Brasil, que tem esse nome pela cor amarelada da pelagem. É silencioso, focado e determinado, como queremos nossos atletas em quadra.',
+    titulo: 'A bola no horizonte',
+    texto: 'A bola de basquete nasce como um sol sobre o vale. É o esporte iluminando a cidade e o futuro dos nossos atletas.',
   },
   {
-    titulo: 'As folhas',
-    texto: `${site.cidade} é terra de agricultura. Os "Farmers" homenageiam quem planta e colhe, dentro e fora da quadra.`,
+    titulo: 'O caminho entre as lavouras',
+    texto: `${site.cidade} é terra de agricultura. A estrada que corta as lavouras é o caminho de quem planta e colhe, dentro e fora da quadra: o vale em movimento.`,
   },
   {
     titulo: 'As cores',

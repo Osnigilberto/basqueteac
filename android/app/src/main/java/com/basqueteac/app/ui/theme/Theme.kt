@@ -8,21 +8,24 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.basqueteac.app.R
 
 // Mesma regra do web: claro = cores da Antônio Carlos Farmers,
 // escuro = o grafite do BasqueteAC com destaque laranja.
 
 object Farmers {
-    val Verde = Color(0xFF0E3A1E)
+    val Verde = Color(0xFF0F3D23)
     val VerdeMedio = Color(0xFF17502C)
     val VerdeEscuro = Color(0xFF082714)
     val Folha = Color(0xFF1F8A3A)
-    val Creme = Color(0xFFF3EBDD)
+    val Creme = Color(0xFFF4EAD2)
     val CremeClaro = Color(0xFFFAF6EF)
-    val Vermelho = Color(0xFFD7080A)
+    val Vermelho = Color(0xFFC8102E)
     val Caramelo = Color(0xFFBC7B3D)
     val Texto = Color(0xFF13201A)
     val TextoSuave = Color(0xFF4D5A52)
@@ -76,9 +79,12 @@ private val Escuro = darkColorScheme(
     error = Color(0xFFFF453A),
 )
 
-// Títulos condensados e em caixa alta, como no site. A fonte Barlow Condensed
-// entra depois (res/font); por enquanto usa a do sistema em negrito.
-private val Titulos = FontFamily.SansSerif
+// Títulos na fonte da identidade FARMERS (Big Shoulders Display, licença OFL),
+// a mesma do site. É variável: cada peso usa o eixo wght.
+private fun peso(w: FontWeight) =
+    Font(R.font.big_shoulders_display, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+
+private val Titulos = FontFamily(peso(FontWeight.Bold), peso(FontWeight.ExtraBold), peso(FontWeight.Black))
 
 private val Tipografia = Typography(
     displaySmall = TextStyle(fontFamily = Titulos, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 42.sp, letterSpacing = 0.sp),

@@ -464,7 +464,7 @@ internal fun AtletaScreen(state: AppState.SignedIn, dados: DadosDoGrupo, uid: St
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Cabecalho(p: FichaPerfil, souEu: Boolean, onBack: () -> Unit) {
-    val creme = Color(0xFFF3EBDD)
+    val creme = Color(0xFFF4EAD2)
     Box(Modifier.fillMaxWidth().background(heroBrush())) {
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {

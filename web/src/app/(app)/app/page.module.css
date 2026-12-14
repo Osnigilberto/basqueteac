@@ -3,15 +3,15 @@
 
 .page {
   --hero-bg:
-    radial-gradient(circle at 80% 30%, rgb(215 8 10 / 0.16), transparent 45%),
-    linear-gradient(160deg, #17502c, #0e3a1e 55%, #082714);
-  --hero-text: #f3ebdd;
+    radial-gradient(circle at 80% 30%, rgb(200 16 46 / 0.16), transparent 45%),
+    linear-gradient(160deg, #17502c, #0f3d23 55%, #082714);
+  --hero-text: #f4ead2;
   --hero-text-soft: rgb(243 235 221 / 0.82);
   --hero-label: #bc7b3d;
   --hero-accent: #ff4d4f;
-  --header-bg: #0e3a1e;
-  --header-text: #f3ebdd;
-  --faixa: linear-gradient(to right, #0e3a1e 0 33.33%, #f3ebdd 33.33% 66.66%, #d7080a 66.66% 100%);
+  --header-bg: #0f3d23;
+  --header-text: #f4ead2;
+  --faixa: linear-gradient(to right, #0f3d23 0 33.33%, #f4ead2 33.33% 66.66%, #c8102e 66.66% 100%);
 
   min-height: 100vh;
   display: flex;

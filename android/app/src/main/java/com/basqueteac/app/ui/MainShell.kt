@@ -228,7 +228,7 @@ private fun Topo(
     onGestao: () -> Unit,
     onPerfil: () -> Unit,
 ) {
-    val creme = Color(0xFFF3EBDD)
+    val creme = Color(0xFFF4EAD2)
     Row(
         Modifier.fillMaxWidth().background(heroBrush()).statusBarsPadding()
             .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),

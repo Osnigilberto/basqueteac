@@ -121,7 +121,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             Text(
                 "ENTRE NA",
                 style = MaterialTheme.typography.displaySmall,
-                color = Color(0xFFF3EBDD),
+                color = Color(0xFFF4EAD2),
             )
             Text(
                 "QUADRA",
@@ -132,7 +132,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             Text(
                 "Atletas, famílias, comissão técnica e diretoria da Antônio Carlos Farmers.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFFF3EBDD).copy(alpha = 0.85f),
+                color = Color(0xFFF4EAD2).copy(alpha = 0.85f),
             )
         }
 
@@ -164,7 +164,7 @@ private fun LoginScreen(state: AppState.SignedOut, onSignIn: () -> Unit) {
             Text(
                 "Atletas menores entram depois da autorização do responsável.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFF3EBDD).copy(alpha = 0.7f),
+                color = Color(0xFFF4EAD2).copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
             )
         }

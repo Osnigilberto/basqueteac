@@ -1,4 +1,5 @@
-import { Inter, Barlow_Condensed } from 'next/font/google'
+import { Inter } from 'next/font/google'
+import localFont from 'next/font/local'
 import './site.css'
 import Header from '@/components/site/Header'
 import Footer from '@/components/site/Footer'
@@ -7,9 +8,10 @@ import ThemeScript from '@/components/theme/ThemeScript'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
-const barlow = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
+// Fonte da identidade FARMERS (Big Shoulders Display, licença OFL)
+const barlow = localFont({
+  src: '../fonts/BigShouldersDisplay.ttf',
+  weight: '100 900',
   variable: '--font-barlow',
 })
 
@@ -30,7 +32,7 @@ export const metadata = {
 
 export const viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0E3A1E' },
+    { media: '(prefers-color-scheme: light)', color: '#0F3D23' },
     { media: '(prefers-color-scheme: dark)', color: '#0A0A0B' },
   ],
   width: 'device-width',

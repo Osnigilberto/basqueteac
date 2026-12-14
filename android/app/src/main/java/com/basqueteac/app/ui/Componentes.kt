@@ -190,7 +190,7 @@ internal fun TelaInterna(
     rodape: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val creme = Color(0xFFF3EBDD)
+    val creme = Color(0xFFF4EAD2)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().background(heroBrush()).statusBarsPadding()

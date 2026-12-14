@@ -31,8 +31,8 @@
 }
 
 .barra .imprimir {
-  background: #d7080a;
-  border-color: #d7080a;
+  background: #c8102e;
+  border-color: #c8102e;
   color: #fff;
 }
 
@@ -53,9 +53,9 @@
   display: flex;
   justify-content: space-between;
   padding: 24px 48px 18px;
-  background: #0e3a1e;
-  color: #f3ebdd;
-  border-bottom: 5px solid #d7080a;
+  background: #0f3d23;
+  color: #f4ead2;
+  border-bottom: 5px solid #c8102e;
 }
 
 .topo h1 {
@@ -98,7 +98,7 @@
 
 .placar b {
   font-size: 20px;
-  color: #0e3a1e;
+  color: #0f3d23;
 }
 
 .placar small {
@@ -140,7 +140,7 @@
 }
 
 .vence {
-  color: #d7080a;
+  color: #c8102e;
 }
 
 .regras {
@@ -157,8 +157,8 @@
   display: flex;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #0e3a1e;
-  color: #f3ebdd;
+  background: #0f3d23;
+  color: #f4ead2;
   font-size: 12px;
   white-space: pre;
 }
@@ -175,7 +175,7 @@
 
 .equipe th {
   padding: 6px 8px;
-  background: #f3ebdd;
+  background: #f4ead2;
   color: #4d5a52;
   font-size: 11px;
   text-align: center;
@@ -206,8 +206,8 @@
 }
 
 .equipe tfoot td {
-  border-top: 1.5px solid #0e3a1e;
-  color: #0e3a1e;
+  border-top: 1.5px solid #0f3d23;
+  color: #0f3d23;
   font-weight: 700;
 }
 

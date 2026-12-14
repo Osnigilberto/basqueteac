@@ -54,10 +54,10 @@ export default async function Home() {
           </div>
           <div className={styles.heroImagem}>
             <Image
-              src="/img/escudo.png"
-              alt="Escudo do Antônio Carlos Farmers com o leão-baio"
+              src="/img/escudo-negativo.png"
+              alt="Escudo do Antônio Carlos Farmers: bola de basquete nascendo sobre o vale e a estrada entre as lavouras"
               width={900}
-              height={760}
+              height={990}
               preload
               sizes="(max-width: 760px) 80vw, 480px"
             />

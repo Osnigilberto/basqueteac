@@ -4,12 +4,12 @@
 :root {
   /* ========== CORES ========== */
   --color-bg: #FAF6EF;
-  --color-bg-secondary: #F3EBDD;
+  --color-bg-secondary: #F4EAD2;
   --color-surface: #FFFFFF;
   --color-border: #DDD3C0;
   --color-border-light: #EDE5D6;
 
-  --color-primary: #0E3A1E;
+  --color-primary: #0F3D23;
   --color-primary-light: #1F8A3A;
   --color-primary-dark: #082714;
 
@@ -20,16 +20,16 @@
 
   --color-success: #34C759;
   --color-success-light: #DCFCE7;
-  --color-danger: #D7080A;
+  --color-danger: #C8102E;
   --color-danger-light: #FEE2E2;
   --color-warning: #F59E0B;
 
   /* Cores da marca Farmers (iguais nos dois temas) */
-  --farmers-verde: #0E3A1E;
-  --farmers-creme: #F3EBDD;
-  --farmers-vermelho: #D7080A;
+  --farmers-verde: #0F3D23;
+  --farmers-creme: #F4EAD2;
+  --farmers-vermelho: #C8102E;
   --farmers-caramelo: #BC7B3D;
-  --color-accent: #D7080A;
+  --color-accent: #C8102E;
 
   /* ========== TIPOGRAFIA ========== */
   --font-family-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

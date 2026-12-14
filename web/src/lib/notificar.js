@@ -94,7 +94,7 @@ export async function enviar(uids, { titulo, corpo, link = '/app' }) {
       tokens: lote.map((t) => t.token),
       notification: { title: titulo, body: corpo },
       data: { titulo, corpo, link },
-      android: { priority: 'high', notification: { channelId: 'avisos', icon: 'ic_notificacao', color: '#0E3A1E' } },
+      android: { priority: 'high', notification: { channelId: 'avisos', icon: 'ic_notificacao', color: '#0F3D23' } },
       webpush: { fcmOptions: { link } },
     })
     enviados += r.successCount
