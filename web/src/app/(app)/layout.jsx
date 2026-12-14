@@ -1,5 +1,4 @@
-  import { Inter } from 'next/font/google'
-  import localFont from 'next/font/local'
+  import { Inter, Barlow_Condensed } from 'next/font/google'
   import './globals.css'
   import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import ThemeScript from '@/components/theme/ThemeScript'
@@ -11,10 +10,10 @@ import Sincronizando from '@/components/Sincronizando/Sincronizando'
   })
 
   // Tipografia condensada esportiva usada nos títulos e números dos treinos
-  // Fonte da identidade FARMERS (Big Shoulders Display, licença OFL)
-  const barlowCondensed = localFont({
-    src: '../fonts/BigShouldersDisplay.ttf',
-    weight: '100 900',
+  // Tipografia condensada esportiva usada nos títulos e números dos treinos
+  const barlowCondensed = Barlow_Condensed({
+    subsets: ['latin'],
+    weight: ['600', '700', '800'],
     variable: '--font-display',
   })
 

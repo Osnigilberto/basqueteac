@@ -8,12 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.basqueteac.app.R
 
 // Mesma regra do web: claro = cores da Antônio Carlos Farmers,
 // escuro = grafite com o vermelho FARMERS de destaque.
@@ -79,12 +76,9 @@ private val Escuro = darkColorScheme(
     error = Color(0xFFFF453A),
 )
 
-// Títulos na fonte da identidade FARMERS (Big Shoulders Display, licença OFL),
-// a mesma do site. É variável: cada peso usa o eixo wght.
-private fun peso(w: FontWeight) =
-    Font(R.font.big_shoulders_display, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
-
-private val Titulos = FontFamily(peso(FontWeight.Bold), peso(FontWeight.ExtraBold), peso(FontWeight.Black))
+// Títulos condensados e em caixa alta, como no site. A fonte Barlow Condensed
+// entra depois (res/font); por enquanto usa a do sistema em negrito.
+private val Titulos = FontFamily.SansSerif
 
 private val Tipografia = Typography(
     displaySmall = TextStyle(fontFamily = Titulos, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 42.sp, letterSpacing = 0.sp),
