@@ -569,7 +569,7 @@ internal fun SessaoCamera(
                 }
                 Button(
                     onClick = ::finalizar, modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = LARANJA),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0283F)),
                 ) { Text("Finalizar treino", fontWeight = FontWeight.Bold) }
             }
         }

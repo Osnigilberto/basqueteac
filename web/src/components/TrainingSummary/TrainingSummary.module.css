@@ -236,10 +236,10 @@
 }
 
 .saveBtn {
-  background: #F4541B;
+  background: #E0283F;
   color: #fff;
   border: none;
-  box-shadow: 0 6px 24px rgba(244, 84, 27, 0.4);
+  box-shadow: 0 6px 24px rgba(224, 40, 63, 0.4);
 }
 
 .saveBtn:disabled,

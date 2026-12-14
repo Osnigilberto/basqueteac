@@ -7,7 +7,7 @@
   --creme: #f4ead2;
   --creme-claro: #faf6ef;
   --vermelho: #c8102e;
-  --vermelho-escuro: #a80607;
+  --vermelho-escuro: #9e0b24;
   --caramelo: #bc7b3d;
 
   --texto: #13201a;
@@ -241,7 +241,7 @@ dd {
 
 /* ==========================================================================
    Tema escuro — o mesmo visual escuro do app BasqueteAC
-   (fundo grafite, laranja como destaque), mantendo os logos da Farmers.
+   (fundo grafite, vermelho FARMERS como destaque), mantendo os logos da Farmers.
    ========================================================================== */
 [data-theme='dark'] {
   color-scheme: dark;
@@ -252,9 +252,9 @@ dd {
   --folha: #30d158;
   --creme: #f5f5f5;
   --creme-claro: #111111;
-  --vermelho: #f4541b;
-  --vermelho-escuro: #d94315;
-  --caramelo: #ff7043;
+  --vermelho: #e0283f;
+  --vermelho-escuro: #c8102e;
+  --caramelo: #f2667a;
 
   --texto: #f5f5f5;
   --texto-suave: #c7c7cc;

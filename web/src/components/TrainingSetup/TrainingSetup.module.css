@@ -93,20 +93,20 @@
   min-height: 60px;
   border: none;
   border-radius: 14px;
-  background: #F4541B;
+  background: #E0283F;
   color: #fff;
   font-family: var(--font-display), 'Arial Narrow', sans-serif;
   font-size: 26px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 8px 28px rgba(244, 84, 27, 0.45);
+  box-shadow: 0 8px 28px rgba(224, 40, 63, 0.45);
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .startBtn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 34px rgba(244, 84, 27, 0.55);
+  box-shadow: 0 12px 34px rgba(224, 40, 63, 0.55);
 }
 
 .startBtn:disabled {

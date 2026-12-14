@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.basqueteac.app.R
 
 // Mesma regra do web: claro = cores da Antônio Carlos Farmers,
-// escuro = o grafite do BasqueteAC com destaque laranja.
+// escuro = grafite com o vermelho FARMERS de destaque.
 
 object Farmers {
     val Verde = Color(0xFF0F3D23)
@@ -37,8 +37,8 @@ object Basquete {
     val Superficie = Color(0xFF1C1C1E)
     val Superficie2 = Color(0xFF2C2C2E)
     val Borda = Color(0xFF3A3A3C)
-    val Laranja = Color(0xFFF4541B)
-    val LaranjaClaro = Color(0xFFFF7043)
+    val Laranja = Color(0xFFE0283F) // vermelho FARMERS clareado para fundo escuro
+    val LaranjaClaro = Color(0xFFF2667A)
     val Texto = Color(0xFFF5F5F5)
     val TextoSuave = Color(0xFFC7C7CC)
 }

@@ -92,9 +92,9 @@
   --color-border: #3A3A3C;
   --color-border-light: #2C2C2E;
 
-  --color-primary: #F4541B;
-  --color-primary-light: #FF7043;
-  --color-primary-dark: #D94315;
+  --color-primary: #E0283F;
+  --color-primary-light: #F2667A;
+  --color-primary-dark: #C8102E;
 
   --color-text: #F5F5F5;
   --color-text-secondary: #C7C7CC;
@@ -107,7 +107,7 @@
   --color-danger-light: rgba(255, 69, 58, 0.15);
   --color-warning: #FFD60A;
 
-  --color-accent: #F4541B;
+  --color-accent: #E0283F;
 }
 
 /* ==========================================
