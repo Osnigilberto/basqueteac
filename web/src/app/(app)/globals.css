@@ -164,3 +164,12 @@ input, textarea, select {
     transition-duration: 0.01ms !important;
   }
 }
+/* Avatar sem foto: inicial em creme sobre o verde FARMERS, com as linhas da bola ao fundo.
+   Mesmo desenho no app Android (ui/Componentes.kt → AvatarInicial). */
+span.avatar-farmers {
+  background-color: #0F3D23;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23F4EAD2' stroke-opacity='.2' stroke-width='3.5'%3E%3Cpath d='M50 0v100M0 50h100M28 3Q4 50 28 97M72 3Q96 50 72 97'/%3E%3C/svg%3E");
+  background-size: cover;
+  color: #F4EAD2;
+  text-transform: uppercase;
+}

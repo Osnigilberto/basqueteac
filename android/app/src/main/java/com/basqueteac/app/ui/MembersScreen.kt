@@ -112,15 +112,16 @@ fun MembersScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxWidth().background(heroBrush()).statusBarsPadding()
-                .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
         ) {
+            // Mesmo cabeçalho das outras telas de Gestão (TelaInterna)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color(0xFFF4EAD2))
                 }
                 Column {
                     Text("GESTÃO", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp), color = heroLabel())
-                    Text("Membros", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF4EAD2))
+                    Text("Membros", style = MaterialTheme.typography.titleLarge, color = Color(0xFFF4EAD2))
                 }
             }
         }
@@ -229,15 +230,10 @@ private fun MembroLinha(m: MemberRow, categorias: List<Category>, onClick: () ->
 @Composable
 private fun Avatar(m: MemberRow, size: Dp) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)),
+        Modifier.size(size).clip(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            m.displayName.take(1).uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Bold,
-        )
+        AvatarInicial(m.displayName, size)
         if (m.photoURL.isNotBlank()) {
             AsyncImage(
                 model = m.photoURL,

@@ -1181,7 +1181,7 @@ function SetupChip({ player, team, onClick, styles }) {
       {player.photoURL ? (
         <Image src={player.photoURL} alt={name} width={28} height={28} className={styles.playerAvatar} />
       ) : (
-        <span className={styles.avatarFallback}>{name.charAt(0)}</span>
+        <span className={`${styles.avatarFallback} avatar-farmers`}>{name.charAt(0)}</span>
       )}
       <span className={styles.playerName}>{name}</span>
     </button>

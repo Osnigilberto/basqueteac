@@ -24,7 +24,7 @@ export default function RankingBoard({ rankings, categories = RANKING_CATEGORIES
                 {p.photoURL ? (
                   <Image src={p.photoURL} alt={p.name} width={24} height={24} className={styles.avatar} />
                 ) : (
-                  <span className={styles.avatarFallback}>{p.name.charAt(0)}</span>
+                  <span className={`${styles.avatarFallback} avatar-farmers`}>{p.name.charAt(0)}</span>
                 )}
                 <span className={styles.name}>{p.name}</span>
                 <span className={styles.value}>{p.value}</span>

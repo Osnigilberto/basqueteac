@@ -209,7 +209,7 @@ export default function Dashboard() {
             {profilePhoto ? (
               <Image src={profilePhoto} alt={user.displayName || ''} width={32} height={32} className={styles.avatar} />
             ) : (
-              <span className={styles.avatarFallback}>{firstName.charAt(0)}</span>
+              <span className={`${styles.avatarFallback} avatar-farmers`}>{firstName.charAt(0)}</span>
             )}
           </Link>
         </div>

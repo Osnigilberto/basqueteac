@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PageHeader from '@/components/site/PageHeader'
+import { site } from '@/lib/site'
 import { getActiveCategories } from '@/lib/orgServer'
 import styles from '../interno.module.css'
 
@@ -7,6 +8,8 @@ export const metadata = {
   title: 'Turmas',
   description: 'Turmas de basquete por faixa etária do Antônio Carlos Farmers.',
 }
+// Na prévia do link (WhatsApp etc.) o título da página, não só o nome do site
+metadata.openGraph = { title: `${metadata.title} · ${site.nome}`, description: metadata.description, locale: 'pt_BR', type: 'website' }
 
 // Relê as categorias ativas a cada 5 minutos
 export const revalidate = 300

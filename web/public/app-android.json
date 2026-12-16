@@ -1,7 +1,1 @@
-{
-  "versionCode": 15,
-  "versao": "1.6.2",
-  "tamanhoMb": 53,
-  "pagina": "https://basqueteac.vercel.app/baixar-app",
-  "novidades": "Identidade nova da FARMERS: escudo \"Vale em Movimento\", ícone e cores novos. No modo escuro, o destaque agora é o vermelho do time."
-}
+{"versionCode":16,"versao":"1.6.3","tamanhoMb":53,"pagina":"https://basqueteac.vercel.app/baixar-app","novidades":"Avatar novo da FARMERS para quem não tem foto, ajustes de cores no tema (claro e escuro), ranking com empate do jeito certo (1º, 2º, 2º, 4º), idade dos atletas na Gestão e cartão do resultado nas cores do time."}

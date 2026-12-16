@@ -381,6 +381,7 @@ suspend fun perfisDe(uids: Collection<String>): Map<String, Profile> {
                         name = d?.getString("name").orEmpty(),
                         nickname = d?.getString("nickname").orEmpty(),
                         photoURL = d?.getString("photoURL").orEmpty(),
+                        birthDate = d?.getString("birthDate")?.ifBlank { null },
                     )
                 }
             }

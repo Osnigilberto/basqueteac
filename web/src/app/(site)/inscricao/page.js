@@ -7,6 +7,8 @@ export const metadata = {
   title: 'Pré-inscrição',
   description: `Pré-inscrição nas turmas de basquete do ${site.nome}.`,
 }
+// Na prévia do link (WhatsApp etc.) o título da página, não só o nome do site
+metadata.openGraph = { title: `${metadata.title} · ${site.nome}`, description: metadata.description, locale: 'pt_BR', type: 'website' }
 
 export const revalidate = 300
 

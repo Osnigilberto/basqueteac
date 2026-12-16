@@ -279,7 +279,12 @@ class GestaoRepository(private val orgId: String = OrgRepository.ORG_ID) {
         val perfis = runCatching { perfisDe(lista.map { it.id }.toSet()) }.getOrDefault(emptyMap())
         (lista.map { m ->
             val p = perfis[m.id]
-            m.copy(nome = p?.displayName ?: m.nome, foto = p?.photoURL?.ifBlank { null } ?: m.foto)
+            // Nascimento também vem do perfil: o members só guarda o do cadastro.
+            m.copy(
+                nome = p?.displayName ?: m.nome,
+                foto = p?.photoURL?.ifBlank { null } ?: m.foto,
+                birthDate = p?.birthDate ?: m.birthDate?.ifBlank { null },
+            )
         } + semConta.await()).sortedBy { it.nome.lowercase() }
     }
 

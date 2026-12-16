@@ -9,6 +9,8 @@ export const metadata = {
   description: `Baixe o app do ${site.nome} para Android: treinos, desafios, jogos, torneios e a gestão da associação.`,
   alternates: { canonical: '/baixar-app' },
 }
+// Na prévia do link (WhatsApp etc.) o título da página, não só o nome do site
+metadata.openGraph = { title: `${metadata.title} · ${site.nome}`, description: metadata.description, locale: 'pt_BR', type: 'website' }
 
 const PASSOS_ANDROID = [
   { titulo: 'Baixe o app', texto: `Toque em "Baixar o app" aqui em cima. O arquivo tem cerca de ${APP_ANDROID.tamanhoMb} MB: se puder, use o Wi-Fi.` },

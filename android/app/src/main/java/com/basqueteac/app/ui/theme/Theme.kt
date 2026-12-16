@@ -55,6 +55,17 @@ private val Claro = lightColorScheme(
     surfaceVariant = Farmers.Creme,
     onSurfaceVariant = Farmers.TextoSuave,
     outline = Farmers.Borda,
+    outlineVariant = Farmers.Borda,
+    // Sem estas, o Material usa o lilás padrão (interruptor desligado,
+    // trilho das barras de progresso, divisórias).
+    // Neutro: é o trilho das barras de progresso, que têm cores variadas.
+    secondaryContainer = Color(0xFFEDE3D0),
+    onSecondaryContainer = Farmers.Verde,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Farmers.CremeClaro,
+    surfaceContainer = Color(0xFFF6EFE2),
+    surfaceContainerHigh = Color(0xFFF1E8D7),
+    surfaceContainerHighest = Color(0xFFEDE3D0),
     error = Farmers.Vermelho,
 )
 
@@ -63,7 +74,9 @@ private val Escuro = darkColorScheme(
     onPrimary = Color.White,
     primaryContainer = Basquete.Superficie2,
     onPrimaryContainer = Basquete.Texto,
-    secondary = Basquete.LaranjaClaro,
+    // Botões cheios usam secondary com texto branco: o vermelho forte
+    // mantém o contraste (o rosa claro ficava com texto ilegível).
+    secondary = Basquete.Laranja,
     onSecondary = Color.White,
     tertiary = Basquete.LaranjaClaro,
     background = Basquete.Fundo,
@@ -73,6 +86,14 @@ private val Escuro = darkColorScheme(
     surfaceVariant = Basquete.Superficie2,
     onSurfaceVariant = Basquete.TextoSuave,
     outline = Basquete.Borda,
+    outlineVariant = Basquete.Borda,
+    secondaryContainer = Basquete.Superficie2,
+    onSecondaryContainer = Basquete.Texto,
+    surfaceContainerLowest = Basquete.Fundo,
+    surfaceContainerLow = Basquete.Superficie,
+    surfaceContainer = Basquete.Superficie,
+    surfaceContainerHigh = Basquete.Superficie2,
+    surfaceContainerHighest = Basquete.Superficie2,
     error = Color(0xFFFF453A),
 )
 

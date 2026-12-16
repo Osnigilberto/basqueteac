@@ -27,7 +27,7 @@ export default function MeusFilhos({ uid }) {
         const i = idade(f.birthDate)
         return (
           <Link key={f.id} href={`/app/filhos/${f.id}`} className={styles.linha}>
-            <span className={styles.avatar}>{f.nome.charAt(0)}</span>
+            <span className={`${styles.avatar} avatar-farmers`}>{f.nome.charAt(0)}</span>
             <span className={styles.info}>
               <strong>{f.nome}</strong>
               <small>

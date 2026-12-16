@@ -33,6 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -46,19 +50,47 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.basqueteac.app.data.ZONA
 
+/**
+ * Avatar de quem não tem foto: inicial em creme sobre o verde FARMERS, com as linhas
+ * da bola de basquete bem suaves ao fundo. Mesmo desenho do site (span.avatar-farmers).
+ */
+@Composable
+internal fun AvatarInicial(nome: String, size: Dp) {
+    val creme = Color(0xFFF4EAD2)
+    Box(Modifier.fillMaxSize().background(Color(0xFF0F3D23)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = this.size.width
+            val h = this.size.height
+            val linha = Stroke(width = w * 0.035f)
+            val cor = creme.copy(alpha = 0.2f)
+            drawLine(cor, Offset(w / 2, 0f), Offset(w / 2, h), strokeWidth = linha.width)
+            drawLine(cor, Offset(0f, h / 2), Offset(w, h / 2), strokeWidth = linha.width)
+            for (lado in listOf(-1f, 1f)) {
+                val x = w / 2 + lado * w * 0.22f
+                val path = Path().apply {
+                    moveTo(x, h * 0.03f)
+                    quadraticTo(w / 2 + lado * w * 0.46f, h / 2, x, h * 0.97f)
+                }
+                drawPath(path, cor, style = linha)
+            }
+        }
+        Text(
+            nome.trim().take(1).uppercase(),
+            fontSize = (size.value * 0.42f).sp,
+            color = creme,
+            fontWeight = FontWeight.ExtraBold,
+        )
+    }
+}
+
 /** Foto redonda com a inicial por baixo (aparece enquanto carrega ou se não houver foto). */
 @Composable
 internal fun Foto(nome: String, url: String, size: Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)),
+        modifier.size(size).clip(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            nome.take(1).uppercase(),
-            style = if (size > 48.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Bold,
-        )
+        AvatarInicial(nome, size)
         if (url.isNotBlank()) {
             AsyncImage(
                 model = url,

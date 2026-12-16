@@ -102,7 +102,7 @@ export default function ProfilePage() {
             {photo ? (
               <Image src={photo} alt={name} width={76} height={76} className={styles.avatar} />
             ) : (
-              <span className={styles.avatarFallback}>{name.charAt(0)}</span>
+              <span className={`${styles.avatarFallback} avatar-farmers`}>{name.charAt(0)}</span>
             )}
             <div className={styles.playerNames}>
               <h1>{name}</h1>

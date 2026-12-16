@@ -7,6 +7,8 @@ export const metadata = {
   title: 'Sobre',
   description: `Quem somos e por que o ${site.nome} existe.`,
 }
+// Na prévia do link (WhatsApp etc.) o título da página, não só o nome do site
+metadata.openGraph = { title: `${metadata.title} · ${site.nome}`, description: metadata.description, locale: 'pt_BR', type: 'website' }
 
 const simbolos = [
   {

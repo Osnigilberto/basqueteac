@@ -11,7 +11,10 @@ const STATS = ['points', 'rebounds', 'assists', 'blocks', 'steals']
 const total = (s) => STATS.reduce((a, k) => a + (s[k] || 0), 0)
 const VERDE = '#0F3D23'
 const VERDE_CLARO = '#1F6B3A'
-const LARANJA = '#FF6B1A'
+// Identidade FARMERS: vermelho nos selos, creme nos destaques de texto
+// (vermelho como texto some no verde escuro).
+const VERMELHO = '#C8102E'
+const CREME = '#F4EAD2'
 
 function idade(nasc) {
   const d = /^\d{4}-\d{2}-\d{2}/.test(nasc || '') ? new Date(`${nasc.slice(0, 10)}T12:00:00Z`) : null
@@ -73,7 +76,7 @@ export async function GET(request, { params }) {
   const time = (t, venceu) => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 400 }}>
       <div style={{ display: 'flex', fontSize: 200, fontWeight: 800, lineHeight: 1, color: venceu ? '#fff' : 'rgba(255,255,255,0.55)' }}>{t.placar}</div>
-      <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, marginTop: 16, textAlign: 'center', color: venceu ? LARANJA : 'rgba(255,255,255,0.75)' }}>{t.nome}</div>
+      <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, marginTop: 16, textAlign: 'center', color: venceu ? CREME : 'rgba(255,255,255,0.75)' }}>{t.nome}</div>
     </div>
   )
   return new ImageResponse(
@@ -86,7 +89,7 @@ export async function GET(request, { params }) {
             <div style={{ display: 'flex', fontSize: 28, opacity: 0.8 }}>Antônio Carlos · Basquete</div>
           </div>
         </div>
-        <div style={{ display: 'flex', marginTop: 64, fontSize: 36, fontWeight: 700, letterSpacing: 8, color: LARANJA }}>RESULTADO</div>
+        <div style={{ display: 'flex', marginTop: 64, fontSize: 36, fontWeight: 700, letterSpacing: 8, color: CREME, opacity: 0.85 }}>RESULTADO</div>
         <div style={{ display: 'flex', alignItems: 'center', marginTop: 40 }}>
           {time(c.a, venceuA)}
           <div style={{ display: 'flex', fontSize: 80, opacity: 0.5, margin: '0 24px' }}>×</div>
@@ -96,14 +99,14 @@ export async function GET(request, { params }) {
         {c.mvp && (
           <div style={{ marginTop: 'auto', width: '100%', display: 'flex', alignItems: 'center', gap: 36, padding: 40, borderRadius: 36, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)' }}>
             {c.mvp.foto ? (
-              <img src={c.mvp.foto} width={190} height={190} alt="" style={{ borderRadius: 95, objectFit: 'cover', border: `6px solid ${LARANJA}` }} />
+              <img src={c.mvp.foto} width={190} height={190} alt="" style={{ borderRadius: 95, objectFit: 'cover', border: `6px solid ${VERMELHO}` }} />
             ) : (
-              <div style={{ width: 190, height: 190, borderRadius: 95, display: 'flex', alignItems: 'center', justifyContent: 'center', background: LARANJA, fontSize: c.mvp.numero != null ? 110 : 64, fontWeight: 800 }}>
+              <div style={{ width: 190, height: 190, borderRadius: 95, display: 'flex', alignItems: 'center', justifyContent: 'center', background: VERMELHO, border: `4px solid ${CREME}`, fontSize: c.mvp.numero != null ? 110 : 64, fontWeight: 800 }}>
                 {c.mvp.numero != null ? c.mvp.numero : 'MVP'}
               </div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, letterSpacing: 6, color: LARANJA }}>MVP DO JOGO</div>
+              <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, letterSpacing: 6, color: CREME, opacity: 0.85 }}>MVP DO JOGO</div>
               <div style={{ display: 'flex', fontSize: 72, fontWeight: 800, lineHeight: 1.1 }}>
                 {c.mvp.numero != null ? `${c.mvp.apelido} #${c.mvp.numero}` : c.mvp.apelido}
               </div>

@@ -33,7 +33,7 @@ function Avatar({ player, size = 32 }) {
   return player?.photoURL ? (
     <Image src={player.photoURL} alt={name} width={size} height={size} className={styles.playerAvatar} />
   ) : (
-    <span className={styles.avatarFallback} style={{ width: size, height: size }}>
+    <span className={`${styles.avatarFallback} avatar-farmers`} style={{ width: size, height: size }}>
       {name.charAt(0)}
     </span>
   )

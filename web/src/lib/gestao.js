@@ -225,7 +225,8 @@ export async function turma(categorias) {
   const comConta = membros.map(({ id, x }, i) => {
     const p = perfis[i]?.exists() ? perfis[i].data() : null
     return {
-      id, uid: id, temConta: true, categoryIds: x.categoryIds || [], birthDate: x.birthDate || null,
+      // Nascimento do perfil primeiro: o members só guarda o do cadastro.
+      id, uid: id, temConta: true, categoryIds: x.categoryIds || [], birthDate: p?.birthDate || x.birthDate || null,
       nome: p?.nickname || p?.name || x.name || x.nickname || 'Atleta', foto: p?.photoURL || x.photoURL || '',
     }
   })

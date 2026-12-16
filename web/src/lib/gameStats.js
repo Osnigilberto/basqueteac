@@ -159,7 +159,7 @@ export function computeRankings(games, profiles, { limit } = {}) {
 
     const ranked = []
     sorted.forEach((p, i) => {
-      const rank = i === 0 ? 1 : sorted[i - 1].value === p.value ? ranked[i - 1].rank : ranked[i - 1].rank + 1
+      const rank = i === 0 ? 1 : sorted[i - 1].value === p.value ? ranked[i - 1].rank : i + 1 // empate: 1º, 2º, 2º, 4º
       ranked.push({ ...p, rank })
     })
     return limit ? ranked.slice(0, limit) : ranked

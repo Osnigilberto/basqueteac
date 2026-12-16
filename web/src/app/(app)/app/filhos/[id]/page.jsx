@@ -68,7 +68,7 @@ export default function FilhoPage() {
         {f && (
           <>
             <section className={styles.top}>
-              <span className={styles.avatar}>{f.nome.charAt(0)}</span>
+              <span className={`${styles.avatar} avatar-farmers`}>{f.nome.charAt(0)}</span>
               <div>
                 <strong>{f.nome}</strong>
                 <small>

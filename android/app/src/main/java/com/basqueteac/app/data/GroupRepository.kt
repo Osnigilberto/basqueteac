@@ -47,7 +47,7 @@ data class Game(
     val month: YearMonth get() = YearMonth.from(date.atZone(ZONA))
 }
 
-data class Profile(val name: String, val nickname: String, val photoURL: String) {
+data class Profile(val name: String, val nickname: String, val photoURL: String, val birthDate: String? = null) {
     val displayName get() = nickname.ifBlank { name.ifBlank { "Jogador" } }
 }
 
@@ -194,7 +194,7 @@ fun rankings(games: List<Game>, profiles: Map<String, Profile>, limit: Int? = nu
             val rank = when {
                 i == 0 -> 1
                 sorted[i - 1].second == v -> ranked[i - 1].rank
-                else -> ranked[i - 1].rank + 1
+                else -> i + 1 // empate divide a posição e a próxima pula (1º, 2º, 2º, 4º)
             }
             val p = profiles[uid]
             ranked += RankEntry(uid, p?.displayName ?: "Jogador", p?.photoURL.orEmpty(), v, rank)
